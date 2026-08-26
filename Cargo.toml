@@ -1,0 +1,9 @@
+[workspace]
+resolver = "2"
+members = [
+    "modules/paint-wasm",
+    "modules/paint-desktop",
+]
+
+[profile.release]
+opt-level = "s"

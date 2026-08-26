@@ -1,0 +1,8 @@
+/target/
+node_modules/
+dist/
+modules/paint-web/src/wasm/
+modules/paint-desktop/gen/
+.DS_Store
+.idea/
+*.iml
