@@ -1,0 +1,57 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  rust:
+    name: Rust tests
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: rustfmt, clippy
+      - uses: Swatinem/rust-cache@v2
+      - run: cargo fmt -p paint-wasm --check
+      - run: cargo clippy -p paint-wasm --all-targets -- -D warnings
+      - run: cargo test -p paint-wasm
+
+  web:
+    name: WASM and web build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: wasm32-unknown-unknown
+      - uses: Swatinem/rust-cache@v2
+      - uses: taiki-e/install-action@v2
+        with:
+          tool: wasm-pack,just
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 11
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+          cache-dependency-path: modules/paint-web/pnpm-lock.yaml
+      - run: pnpm install --frozen-lockfile
+        working-directory: modules/paint-web
+      # build-web = wasm-pack release build + `tsc -b` (type check) + `vite build`.
+      - run: just build-web
+      - run: pnpm lint
+        working-directory: modules/paint-web
+      - run: pnpm test
+        working-directory: modules/paint-web

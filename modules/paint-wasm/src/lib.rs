@@ -28,6 +28,10 @@ impl Canvas {
         self.pixels.len()
     }
 
+    pub fn is_empty(&self) -> bool {
+        self.pixels.is_empty()
+    }
+
     pub fn width(&self) -> u32 {
         self.width
     }
