@@ -14,7 +14,7 @@
 mod dab;
 mod fill;
 
-pub use dab::DabTool;
+pub use dab::{draw_disc, DabTool};
 pub use fill::FillTool;
 
 use crate::bitmap::Bitmap;

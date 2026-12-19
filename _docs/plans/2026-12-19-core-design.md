@@ -73,6 +73,9 @@ pub trait Tool {
 - Tools in this phase only exercise the design. `Dab` keeps today's behavior (one round dab per point, diameter = thickness). `Fill` keeps today's 4-way flood fill, but now paints into the preview and commits as one undo step. The real pencil, with points joined by lines, is phase 4.
 
 ### History (`history.rs`)
+
+> **Revised 2026-12-19:** the undo stacks moved to the web layer (`paint-web/src/canvas/history.ts`). Rust keeps the commit and applying patches. See [2026-12-19-reload-recovery](2026-12-19-reload-recovery.md).
+
 - A step is `{ rect, pixels }`: the pixels that `rect` held before the commit.
 - **Undo** swaps `pixels` with the image's pixels in `rect`, so the step now holds the "after" pixels, and moves it to the redo stack. **Redo** does the same swap back. One buffer per step serves both directions.
 - History is limited by a **memory budget** (default 128 MiB) rather than a step count. The oldest steps are dropped first, unlike the Swift app, which clears all history on overflow. The newest step is always kept, even if it alone exceeds the budget.

@@ -13,61 +13,89 @@ export type Call =
   | ['undo']
   | ['redo']
 
-const DEFAULT_KEY = 'paint-forever:call-log'
+/** An action with its sequence number (the engine numbers every action). */
+export type Entry = [seq: number, call: Call]
+
+const DEFAULT_KEY = 'paint-forever:log-tail'
+const LEGACY_KEY = 'paint-forever:call-log'
 const PERSIST_DEBOUNCE_MS = 300
 
 /**
- * Dev convenience: records every engine action in `sessionStorage`, so that
- * after a reload (a Rust rebuild reloads the page and wipes WASM memory) the
- * engine can replay them and rebuild the drawing, undo history included.
+ * The actions since the last saved snapshot, kept in `sessionStorage`.
  *
- * Remove once open/save exists; a PNG snapshot can take its place.
+ * After a reload, the engine restores the snapshot (IndexedDB) and replays
+ * the entries newer than it. The autosaver trims the tail after each save,
+ * so it holds only a few seconds of actions. `sessionStorage` writes are
+ * synchronous, so the tail is flushed reliably on `pagehide`.
  */
 export class CallLog {
-  private calls: Call[] = []
+  private entries: Entry[] = []
   private timer: ReturnType<typeof setTimeout> | null = null
   private readonly key: string
   private readonly onPageHide = () => this.flush()
 
   constructor(key: string = DEFAULT_KEY) {
     this.key = key
-    // pagehide also fires on location.reload(), so pending calls survive it.
+    sessionStorage.removeItem(LEGACY_KEY) // the old full log, before snapshots
+    // pagehide also fires on location.reload(), so pending entries survive it.
     window.addEventListener('pagehide', this.onPageHide)
   }
 
-  /** Returns the stored calls and continues recording after them. */
-  load(): Call[] {
+  /** Returns the stored entries and continues recording after them. */
+  load(): Entry[] {
     const stored = sessionStorage.getItem(this.key)
-    if (!stored) return []
-    try {
-      this.calls = JSON.parse(stored) as Call[]
-    } catch {
-      sessionStorage.removeItem(this.key)
-      this.calls = []
+    this.entries = []
+    if (stored) {
+      try {
+        this.entries = JSON.parse(stored) as Entry[]
+      } catch {
+        sessionStorage.removeItem(this.key)
+      }
     }
-    return this.calls.slice()
+    return this.entries.slice()
   }
 
-  record(call: Call): void {
-    this.calls.push(call)
-    if (this.timer) clearTimeout(this.timer)
-    this.timer = setTimeout(() => this.flush(), PERSIST_DEBOUNCE_MS)
+  record(seq: number, call: Call): void {
+    this.entries.push([seq, call])
+    this.schedule()
   }
 
-  /** Writes pending calls now. */
+  /** Drops the entries a snapshot already includes (`seq <= upTo`). */
+  trim(upTo: number): void {
+    const kept = this.entries.filter(([seq]) => seq > upTo)
+    if (kept.length === this.entries.length) return
+    this.entries = kept
+    this.writeNow()
+  }
+
+  /** Drops every entry. */
+  clear(): void {
+    this.entries = []
+    this.writeNow()
+  }
+
+  /** Writes pending entries now. */
   flush(): void {
-    if (!this.timer) return
-    clearTimeout(this.timer)
-    this.timer = null
-    try {
-      sessionStorage.setItem(this.key, JSON.stringify(this.calls))
-    } catch {
-      // Quota exceeded: the log is a dev convenience, so just stop persisting.
-    }
+    if (this.timer) this.writeNow()
   }
 
   dispose(): void {
     this.flush()
     window.removeEventListener('pagehide', this.onPageHide)
+  }
+
+  private schedule(): void {
+    if (this.timer) clearTimeout(this.timer)
+    this.timer = setTimeout(() => this.writeNow(), PERSIST_DEBOUNCE_MS)
+  }
+
+  private writeNow(): void {
+    if (this.timer) clearTimeout(this.timer)
+    this.timer = null
+    try {
+      sessionStorage.setItem(this.key, JSON.stringify(this.entries))
+    } catch {
+      // Quota exceeded: snapshots still cover everything up to the last save.
+    }
   }
 }

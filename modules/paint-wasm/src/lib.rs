@@ -7,9 +7,9 @@ pub mod bitmap;
 pub mod color;
 pub mod document;
 pub mod geom;
-pub mod history;
 pub mod layer;
+pub mod patch;
 pub mod tools;
 mod wasm_api;
 
-pub use wasm_api::{Editor, Tool};
+pub use wasm_api::{Editor, Patch, Tool};

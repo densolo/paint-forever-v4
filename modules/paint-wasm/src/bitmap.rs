@@ -108,6 +108,18 @@ impl Bitmap {
         }
     }
 
+    /// Writes a tightly packed buffer (as produced by `copy_rect`) into a
+    /// clipped rect.
+    pub fn write_rect(&mut self, rect: Rect, buffer: &[u8]) {
+        assert_eq!(buffer.len(), rect.area() * 4, "buffer does not match rect");
+        let row_bytes = rect.w as usize * 4;
+        for row in 0..rect.h {
+            let range = self.row_range(&rect, row);
+            let start = row as usize * row_bytes;
+            self.data[range].copy_from_slice(&buffer[start..start + row_bytes]);
+        }
+    }
+
     /// Composites `src` over `self` inside `rect`. Both bitmaps must have the
     /// same size.
     pub fn blend_from(&mut self, src: &Bitmap, rect: Rect) {

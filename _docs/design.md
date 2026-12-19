@@ -1,22 +1,25 @@
 # Design overview
 
-How Paint Forever is put together at runtime: who creates the document, where it lives, and how its pixels reach the screen. For the reasoning behind the core design, see the [phase 2 plan](plans/2026-12-19-core-design.md); for the overall roadmap, see the [port plan](plans/2026-11-14-port-plan.md).
+How Paint Forever is put together at runtime: who creates the document, where it lives, how its pixels reach the screen, and how it survives a reload. For the reasoning behind the core design, see the [phase 2 plan](plans/2026-12-19-core-design.md) and the [history and recovery plan](plans/2026-12-19-reload-recovery.md); for the overall roadmap, see the [port plan](plans/2026-11-14-port-plan.md).
 
 ## Who owns the document
 
-There is one `Document` per page. It lives inside WebAssembly memory; JavaScript holds a handle to it through `Engine`, and React holds the `Engine`.
+There is one `Document` per page. It lives inside WebAssembly memory; JavaScript holds a handle to it through `Engine`, and React holds the `Engine`. The undo history lives on the JavaScript side, next to the `Editor`.
 
 ```
 App.tsx                   canvas size (800 × 600)
-└─ EngineProvider.tsx     creates the Engine once, provides it via context, disposes on unmount
-   ├─ Engine              canvas/engine.ts: owns the Editor, exposes the actions and the undo state
-   │  ├─ CallLog          canvas/callLog.ts: dev only, records actions in sessionStorage
+└─ EngineProvider.tsx     creates the Engine once (restoring this tab's save), starts the Autosaver,
+   │                      provides the Engine via context, disposes on unmount
+   ├─ Engine              canvas/engine.ts: owns the Editor and the History, exposes the actions
+   │  ├─ History          canvas/history.ts: undo and redo stacks of patches, 128 MiB budget
+   │  ├─ CallLog          canvas/callLog.ts: the actions since the last save, in sessionStorage
    │  └─ Editor           paint-wasm/src/wasm_api/editor.rs, field `doc: Document`
    │     └─ Document      paint-wasm/src/document.rs
    │        ├─ image: Layer     the committed picture, Vec<u8> (800 × 600 × 4 ≈ 1.9 MB)
    │        ├─ preview: Layer   the tool's work in progress, transparent (≈ 1.9 MB)
    │        ├─ tool, settings   active tool; primary and secondary colors, thickness
-   │        └─ history          undo steps: only the changed rectangles' pixels
+   │        └─ outbox           patches of new commits, until the Engine takes them
+   ├─ Autosaver           canvas/persistence/autosaver.ts: saves changed tiles and steps to IndexedDB
    └─ MainWindow.tsx      UI settings (tool, colors, size) in React state, keyboard shortcuts
       ├─ Toolbar.tsx      tool and color controls; Undo/Redo enabled from engine.getHistory()
       └─ PaintCanvas.tsx  pointer events → engine actions; starts a Renderer
@@ -24,52 +27,68 @@ App.tsx                   canvas size (800 × 600)
 ```
 
 ### Who creates it
-`EngineProvider` runs `Engine.create(800, 600, log)` when it mounts. That loads the WASM module (once per page, shared by all engines), runs `new Editor(width, height)`, which runs `Document::new` in Rust, and replays the `CallLog` in dev. The provider renders its children only once the engine is ready, so every component that calls `useEngine()` gets a working engine. On unmount it calls `engine.dispose()`, which flushes the log and frees the `Editor`.
+`EngineProvider` first opens this tab's persistence session (`openPersistence`: the tab id, the IndexedDB store and the tab's last save). Then it runs `Engine.create(800, 600, { log, snapshot })`, which:
+1. loads the WASM module (once per page, shared by all engines) and runs `new Editor(width, height)`, which runs `Document::new` in Rust;
+2. restores the save, if there is one: its image tiles go into the image, its steps into the `History`;
+3. replays the `CallLog` entries newer than the save, and cancels a stroke the reload cut off.
 
-React's StrictMode mounts twice in dev. The first engine is disposed as soon as it resolves, and only the second is used.
+The provider then starts an `Autosaver` and renders its children, so every component that calls `useEngine()` gets a working engine. On unmount it stops the autosaver and calls `engine.dispose()`, which flushes the log and frees the `Editor`.
+
+React's StrictMode mounts twice in dev. The first engine is disposed as soon as it resolves, and only the second is used. Both restore from the same loaded save, so restoring never changes the save's objects.
 
 ### Where it lives
-- **In WASM linear memory.** The `Editor`, the `Document` and every pixel buffer live in the module's linear memory, one large `ArrayBuffer` managed by Rust's allocator.
-- **A thin handle on the JS side.** `Engine` holds the wasm-bindgen `Editor` object, a small JS wrapper around a pointer into that memory. A call such as `editor.begin_stroke(...)` runs the Rust method on that pointer.
-- **Reached through context.** Components get the engine with `useEngine()`; there are no module-level singletons. The one exception is the shared WASM module load, which is page-wide by nature.
+- **Pixels in WASM linear memory.** The `Editor`, the `Document` and both layers live in the module's linear memory, one large `ArrayBuffer` managed by Rust's allocator.
+- **Undo steps in JS memory.** Each step's pixels are a JS `Uint8Array`, freed by the garbage collector when the step is dropped. WASM memory can grow but never shrink, so keeping history out of it keeps it at about the size of the two layers.
+- **A thin handle on the JS side.** `Engine` holds the wasm-bindgen `Editor` object, a small JS wrapper around a pointer into WASM memory. A call such as `editor.begin_stroke(...)` runs the Rust method on that pointer.
+- **Reached through context.** Components get the engine with `useEngine()`. The only page-wide singletons are the WASM module load and the persistence session (the tab identity), which are page-wide by nature.
 - **No pixels in React.** `MainWindow` keeps only UI settings and pushes them into the engine (`engine.setTool`, `engine.setPrimaryColor`, ...).
 
 ### The layers in between
-- **`Engine`** (JS) is the single owner of the `Editor`. Every action goes through one private `run` method: apply it to the editor, record it in the `CallLog` (if any), update the undo state for the UI.
+- **`Engine`** (JS) is the single owner of the `Editor` and the `History`. Every action goes through one private `run` method: apply it to the editor, move the patches of new commits into the history, number the action and record it in the `CallLog`, update the undo state for the UI, and notify the autosaver.
+- **`History`** (JS) decides what undo and redo do: which step, which stack, what to drop when over budget. It never touches pixels itself; it hands a step to `Editor.apply_patch` and keeps what comes back.
 - **`Renderer`** (JS) only reads: version, dirty rectangle, pixel views. It never changes the drawing. There is one per pair of canvases.
-- **`Editor`** (`wasm_api/`) is the Rust binding layer. It converts JS values into core types (`Point`, `Button`, `ToolId`), forwards each call to `Document`, and converts the results back. It holds no editing logic.
-- **`Document`** holds the logic: it dispatches pointer events to the active tool, commits the preview into the image as one undo step, runs undo and redo, and tracks what changed for the display.
+- **`Editor`** (`wasm_api/`) is the Rust binding layer. It converts JS values into core types (`Point`, `Button`, `ToolId`, `Patch`), forwards each call to `Document`, and converts the results back. It holds no editing logic.
+- **`Document`** holds the pixel logic: it dispatches pointer events to the active tool, commits the preview into the image (producing a patch), applies patches, and tracks what changed for the display and for persistence.
 
 ## How pixels reach the screen
 
 1. Pointer events in `PaintCanvas.tsx` become engine actions: `engine.beginStroke`, `addPoint`, `endStroke`, `cancel`.
-2. The active tool paints into the **preview** layer. When the stroke ends, `Document` blends the preview over the **image**, saves the pixels it replaced as an undo step, and clears the preview.
+2. The active tool paints into the **preview** layer. When the stroke ends, `Document` blends the preview over the **image**, puts a patch with the pixels it replaced into its outbox, and clears the preview. The `Engine` moves the patch into the `History`.
 3. Every visible change bumps `Document`'s **version** and grows its **dirty rectangle**.
 4. Each animation frame, the `Renderer` compares `engine.version()`. On a change, it takes the dirty rectangle, gets each layer as `ImageData` backed directly by WASM memory (`engine.layerImageData`), and puts just that rectangle onto two stacked `<canvas>` elements: the image below, the preview above. The browser composites the preview's transparency.
 
-Nothing is copied into JS-owned arrays, and the view on WASM memory is never cached, because `memory.grow()` detaches the old `ArrayBuffer`.
+Nothing is copied into JS-owned arrays for drawing, and the view on WASM memory is never cached, because `memory.grow()` detaches the old `ArrayBuffer`.
+
+## Undo and redo
+
+A **patch** is a rectangle plus the pixels on the other side of a change. A commit produces one holding the pixels from *before* the commit. Applying a patch swaps its pixels into the image and returns the pixels it replaced, which is the patch that reverts it. So undo and redo are the same operation:
+
+1. `editor.settle()`: cancel a stroke in progress, and commit a tool's pending work (its patch goes into the history first, so this undo removes it).
+2. `history.undo(...)` pops the newest step and calls `editor.apply_patch(step)`.
+3. The returned pixels replace the step's pixels, and the step moves to the redo stack.
+
+A new commit clears the redo stack. Over 128 MiB, the oldest steps are dropped; the newest is always kept.
 
 ## Lifetime and persistence
 
 - **One page.** The engine lives as long as the `EngineProvider`, which is the whole page today.
-- **No saving yet.** The drawing is not stored anywhere; open and save through Tauri come in phase 5.
-- **Dev reload.** In dev, the `CallLog` records every action in `sessionStorage` (see below). After a reload, or a Rust rebuild, which reloads the page, a fresh engine replays it. `sessionStorage` is per tab, so the drawing disappears when the tab closes. Production builds have no call log.
+- **Reload recovery.** A reload wipes WASM memory, but the drawing and its undo history come back, in dev and in production:
+  - The **`Autosaver`** saves the document to IndexedDB 1 s after the last change, at least every 5 s during continuous editing, and right away when the page is hidden; never during a stroke, and not at all when nothing changed. A save writes only the 256 × 256 image tiles and the undo steps that changed since the previous save, plus a manifest (the stack layout and `seq`, the number of actions it includes), in one transaction.
+  - The **`CallLog`** keeps the actions since the last save in `sessionStorage`, numbered by `seq`, and drops them once a save includes them. It is flushed on `pagehide`, so an action just before a reload isn't lost.
+  - **On load**, the engine restores the save and replays the newer actions.
+- **Per tab.** Records are keyed by a tab id kept in `sessionStorage`, which survives a reload and is separate per tab. A Web Lock per tab id detects a duplicated tab ("Duplicate tab" copies `sessionStorage`); the duplicate takes a new id and copies the original's records. Records of closed tabs are deleted after 7 days.
+- **No files yet.** Open and save through Tauri come in phase 5, and a "New image" command should then clear the tab's records.
 - **Multiple windows (later).** Each Tauri window is its own webview, so each gets its own WASM instance and its own `Document`. No shared global state is needed, unlike the Swift app's `ContentModel.shared`.
 
-## Undo history vs. the call log
+## The history, the save and the call log
 
-Both remember "what happened", but they are independent and solve different problems.
+| | `History` (`history.ts`) | Save (IndexedDB, `snapshotStore.ts`) | `CallLog` (`callLog.ts`) |
+|---|---|---|---|
+| Purpose | Undo and redo | Restore the document after a reload | Cover the actions since the last save |
+| Stores | Patches: rectangle + pixels | Image tiles, history steps, manifest | Inputs: the actions (`begin`, `point`, `undo`, ...) |
+| Lives in | JS memory | IndexedDB, per tab | `sessionStorage`, per tab |
+| Survives a reload | Through the save | Yes | Yes |
+| Size | 128 MiB budget | Same as the history, plus the image | A few seconds of actions |
 
-| | `History` (Rust, `history.rs`) | `CallLog` (JS, `callLog.ts`) |
-|---|---|---|
-| Purpose | Undo and redo | Rebuild the drawing after WASM memory is wiped (dev reload) |
-| Stores | Pixels: for each step, the changed rectangle and the pixels on the other side of the change | Inputs: the actions (`begin`, `point`, `end`, `tool`, `undo`, ...) |
-| Lives in | WASM memory, inside the `Document` | `sessionStorage` |
-| Survives a reload | No | Yes, within the tab |
-| Size limit | Memory budget (128 MiB), oldest steps dropped | Grows without limit until the tab closes |
-| Builds | Production and dev | Dev only |
-
-- **Neither knows about the other.** The `CallLog` never reads the history, and the `Document` doesn't know a log exists.
-- **The log rebuilds the history as a side effect.** Replaying the actions re-runs every commit, so the history is recreated step by step, and recorded `undo` and `redo` actions are replayed too. That is why Undo still works after a dev reload.
-- **Why not undo by replay?** The phase 2 plan weighed that option: undo by replaying the log from the start gets slower as the history grows, and it requires every tool to be deterministic forever. Changed regions were chosen instead; the log survives only as a dev convenience.
-- **When the log goes,** after open/save exists, a reload will restore the picture but not its undo history, as in MS Paint.
+- **Why not undo by replaying the log?** It gets slower as the history grows, and it requires every tool to stay deterministic forever. The log is only replayed for the few seconds after the last save.
+- **Why not `sessionStorage` for pixels?** It holds about 5 MB of strings per origin; one 800 × 600 image is 1.9 MB raw and about 5 MB as a string. IndexedDB stores binary data directly and has a far larger quota.

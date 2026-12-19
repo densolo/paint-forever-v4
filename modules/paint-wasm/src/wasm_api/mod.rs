@@ -11,7 +11,9 @@
 
 mod button;
 mod editor;
+mod patch;
 mod tool;
 
 pub use editor::Editor;
+pub use patch::Patch;
 pub use tool::Tool;

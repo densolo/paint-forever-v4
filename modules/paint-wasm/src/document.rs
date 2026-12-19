@@ -1,11 +1,17 @@
 //! The document: committed image, preview layer, active tool, settings,
-//! undo history, and change tracking for the display.
+//! and change tracking for the display and for persistence.
+//!
+//! The undo history lives in the web layer. The document hands it a
+//! `Patch` for every commit (`take_patch`) and applies patches it gets back
+//! (`apply_patch`).
+
+use std::collections::VecDeque;
 
 use crate::bitmap::Bitmap;
 use crate::color::Rgba;
 use crate::geom::{union_into, Point, Rect};
-use crate::history::History;
 use crate::layer::Layer;
+use crate::patch::{Patch, PatchError};
 use crate::tools::{make_tool, Button, Outcome, Settings, Tool, ToolContext, ToolId};
 
 pub struct Document {
@@ -16,21 +22,20 @@ pub struct Document {
     tool: Box<dyn Tool>,
     tool_id: ToolId,
     settings: Settings,
-    history: History,
+    /// Patches of commits not yet taken by the history.
+    outbox: VecDeque<Patch>,
     /// True between `begin_stroke` and `end_stroke` / `cancel`.
     in_gesture: bool,
     /// Bumped on every visible change.
     version: u32,
     /// Union of the changes not yet taken by the display.
     dirty: Option<Rect>,
+    /// Union of the image changes not yet taken by persistence.
+    image_changes: Option<Rect>,
 }
 
 impl Document {
     pub fn new(width: u32, height: u32) -> Document {
-        Document::with_history(width, height, History::default())
-    }
-
-    pub fn with_history(width: u32, height: u32, history: History) -> Document {
         let tool_id = ToolId::Dab;
         Document {
             image: Layer::new(width, height, Rgba::WHITE),
@@ -38,10 +43,11 @@ impl Document {
             tool: make_tool(tool_id),
             tool_id,
             settings: Settings::default(),
-            history,
+            outbox: VecDeque::new(),
             in_gesture: false,
             version: 0,
             dirty: None,
+            image_changes: None,
         }
     }
 
@@ -71,12 +77,9 @@ impl Document {
         self.tool_id
     }
 
-    pub fn can_undo(&self) -> bool {
-        self.history.can_undo()
-    }
-
-    pub fn can_redo(&self) -> bool {
-        self.history.can_redo()
+    /// True between `begin_stroke` and `end_stroke` / `cancel`.
+    pub fn in_gesture(&self) -> bool {
+        self.in_gesture
     }
 
     pub fn version(&self) -> u32 {
@@ -86,6 +89,12 @@ impl Document {
     /// Returns the area changed since the last call, and forgets it.
     pub fn take_dirty(&mut self) -> Option<Rect> {
         self.dirty.take()
+    }
+
+    /// Returns the image area changed by commits and patches since the last
+    /// call, and forgets it. Persistence uses it to save only changed tiles.
+    pub fn take_image_changes(&mut self) -> Option<Rect> {
+        self.image_changes.take()
     }
 
     // --- Settings ------------------------------------------------------------
@@ -106,11 +115,21 @@ impl Document {
     /// (Swift's `switchInstrument`). Selecting the active tool again also
     /// commits it.
     pub fn set_tool(&mut self, id: ToolId) {
-        self.cancel_gesture();
-        self.commit_pending();
-        self.tool.clean();
-        self.tool = make_tool(id);
+        self.replace_tool(make_tool(id));
         self.tool_id = id;
+    }
+
+    /// Installs a tool instance directly (tests use tools the JS API can't
+    /// select), with the same lifecycle as `set_tool`.
+    #[cfg(test)]
+    pub(crate) fn set_tool_instance(&mut self, tool: Box<dyn Tool>) {
+        self.replace_tool(tool);
+    }
+
+    fn replace_tool(&mut self, tool: Box<dyn Tool>) {
+        self.settle();
+        self.tool.clean();
+        self.tool = tool;
     }
 
     // --- Gestures ------------------------------------------------------------
@@ -140,7 +159,7 @@ impl Document {
         }
     }
 
-    /// Drops the work in progress; nothing reaches the image or the history.
+    /// Drops the work in progress; nothing reaches the image.
     pub fn cancel(&mut self) {
         self.in_gesture = false;
         self.tool.clean();
@@ -148,27 +167,60 @@ impl Document {
         self.collect_preview_damage();
     }
 
-    // --- Undo ------------------------------------------------------------------
-
-    /// Undoes the last committed step. A gesture in progress is cancelled
-    /// first; pending work between gestures is committed first, so this
-    /// undo removes it.
-    pub fn undo(&mut self) -> bool {
+    /// Brings the document to a stable state before history work: cancels a
+    /// gesture in progress, and commits a tool's pending work between
+    /// gestures (its patch lands in the outbox).
+    pub fn settle(&mut self) {
         self.cancel_gesture();
-        self.commit_pending();
-        let rect = self.history.undo(self.image.bitmap_mut());
-        self.image.mark_damage(rect);
-        self.collect_image_damage();
-        rect.is_some()
+        if self.tool.has_drawing() {
+            self.commit();
+        }
     }
 
-    pub fn redo(&mut self) -> bool {
-        self.cancel_gesture();
-        self.commit_pending();
-        let rect = self.history.redo(self.image.bitmap_mut());
-        self.image.mark_damage(rect);
+    // --- Patches -----------------------------------------------------------------
+
+    /// The oldest commit patch not yet taken, if any.
+    pub fn take_patch(&mut self) -> Option<Patch> {
+        self.outbox.pop_front()
+    }
+
+    /// Applies a patch (undo or redo): settles first, swaps the patch's
+    /// pixels into the image, and returns the patch that reverts it.
+    ///
+    /// Callers drain `take_patch` after `settle` and before this call, so a
+    /// commit made by the settle is recorded before the patch is applied.
+    pub fn apply_patch(&mut self, mut patch: Patch) -> Result<Patch, PatchError> {
+        self.check(&patch)?;
+        self.settle();
+        self.image
+            .bitmap_mut()
+            .swap_rect(patch.rect, &mut patch.pixels);
+        self.image.mark_damage(Some(patch.rect));
+        union_into(&mut self.image_changes, Some(patch.rect));
         self.collect_image_damage();
-        rect.is_some()
+        Ok(patch)
+    }
+
+    /// Writes saved pixels into the image without creating a patch (used to
+    /// restore a document after a reload).
+    pub fn write_image(&mut self, patch: &Patch) -> Result<(), PatchError> {
+        self.check(patch)?;
+        self.image
+            .bitmap_mut()
+            .write_rect(patch.rect, &patch.pixels);
+        self.image.mark_damage(Some(patch.rect));
+        self.collect_image_damage();
+        Ok(())
+    }
+
+    fn check(&self, patch: &Patch) -> Result<(), PatchError> {
+        if self.image.bitmap().clip(patch.rect) != Some(patch.rect) {
+            return Err(PatchError::OutOfBounds);
+        }
+        if patch.pixels.len() != patch.rect.area() * 4 {
+            return Err(PatchError::WrongSize);
+        }
+        Ok(())
     }
 
     // --- Internals ---------------------------------------------------------------
@@ -191,13 +243,7 @@ impl Document {
         }
     }
 
-    fn commit_pending(&mut self) {
-        if self.tool.has_drawing() {
-            self.commit();
-        }
-    }
-
-    /// Bakes the preview into the image as one undo step
+    /// Bakes the preview into the image and records a patch
     /// (Swift's `InstrumentUtils.persistInstrument`).
     fn commit(&mut self) {
         self.with_tool(|tool, ctx| tool.finish(ctx));
@@ -207,7 +253,11 @@ impl Document {
                 .bitmap_mut()
                 .blend_from(self.preview.bitmap(), rect);
             self.image.mark(Some(rect));
-            self.history.push(rect, before);
+            union_into(&mut self.image_changes, Some(rect));
+            self.outbox.push_back(Patch {
+                rect,
+                pixels: before,
+            });
         }
         self.tool.clean();
         self.preview.clear();

@@ -3,10 +3,11 @@
 use wasm_bindgen::prelude::*;
 
 use super::button::button_from_js;
+use super::patch::{core_patch, Patch};
 use super::tool::Tool;
 use crate::color::Rgba;
 use crate::document::Document;
-use crate::geom::Point;
+use crate::geom::{Point, Rect};
 
 #[wasm_bindgen]
 pub struct Editor {
@@ -81,20 +82,58 @@ impl Editor {
         self.doc.cancel();
     }
 
-    pub fn undo(&mut self) -> bool {
-        self.doc.undo()
+    /// True between `begin_stroke` and `end_stroke` / `cancel`.
+    pub fn in_gesture(&self) -> bool {
+        self.doc.in_gesture()
     }
 
-    pub fn redo(&mut self) -> bool {
-        self.doc.redo()
+    // --- History primitives (the history itself lives in JS) ---------------
+
+    /// Cancels a gesture in progress and commits a tool's pending work.
+    /// Call before undo or redo, then drain `take_patch`.
+    pub fn settle(&mut self) {
+        self.doc.settle();
     }
 
-    pub fn can_undo(&self) -> bool {
-        self.doc.can_undo()
+    /// The oldest commit patch not yet taken, or `undefined`. Drain it after
+    /// every action.
+    pub fn take_patch(&mut self) -> Option<Patch> {
+        self.doc.take_patch().map(Patch::from)
     }
 
-    pub fn can_redo(&self) -> bool {
-        self.doc.can_redo()
+    /// Swaps a patch's pixels into the image (undo or redo) and returns the
+    /// pixels it replaced, which revert it.
+    pub fn apply_patch(
+        &mut self,
+        x: i32,
+        y: i32,
+        w: i32,
+        h: i32,
+        pixels: Vec<u8>,
+    ) -> Result<Vec<u8>, JsError> {
+        let patch = core_patch(x, y, w, h, pixels).ok_or_else(|| JsError::new("empty patch"))?;
+        Ok(self.doc.apply_patch(patch)?.pixels)
+    }
+
+    // --- Persistence -------------------------------------------------------
+
+    /// The image area changed by commits and patches since the last call, as
+    /// `[x, y, w, h]`, or an empty array.
+    pub fn take_image_changes(&mut self) -> Vec<i32> {
+        rect_to_js(self.doc.take_image_changes())
+    }
+
+    /// Writes saved pixels into the image without creating a patch.
+    pub fn write_image(
+        &mut self,
+        x: i32,
+        y: i32,
+        w: i32,
+        h: i32,
+        pixels: Vec<u8>,
+    ) -> Result<(), JsError> {
+        let patch = core_patch(x, y, w, h, pixels).ok_or_else(|| JsError::new("empty patch"))?;
+        Ok(self.doc.write_image(&patch)?)
     }
 
     /// Bumped on every visible change. Compare it each frame to skip
@@ -106,9 +145,13 @@ impl Editor {
     /// The area changed since the last call, as `[x, y, w, h]`, or an empty
     /// array when nothing changed. Redraw that area of both layers.
     pub fn take_dirty(&mut self) -> Vec<i32> {
-        match self.doc.take_dirty() {
-            Some(r) => vec![r.x, r.y, r.w, r.h],
-            None => Vec::new(),
-        }
+        rect_to_js(self.doc.take_dirty())
+    }
+}
+
+fn rect_to_js(rect: Option<Rect>) -> Vec<i32> {
+    match rect {
+        Some(r) => vec![r.x, r.y, r.w, r.h],
+        None => Vec::new(),
     }
 }

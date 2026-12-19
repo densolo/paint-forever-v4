@@ -28,6 +28,7 @@ dev-desktop:
     cd modules/paint-desktop && cargo tauri dev
 
 # Run tests for both the wasm crate and the web frontend (stubs for now).
-test:
+# The web tests run the engine on the real WASM module, so build it first.
+test: build-wasm
     cargo test -p paint-wasm
     cd modules/paint-web && pnpm test

@@ -3,6 +3,8 @@ import type { ReactNode } from 'react'
 import { CallLog } from './callLog'
 import { Engine } from './engine'
 import { EngineContext } from './engineContext'
+import { Autosaver } from './persistence/autosaver'
+import { openPersistence } from './persistence/session'
 
 interface EngineProviderProps {
   width: number
@@ -14,7 +16,9 @@ interface EngineProviderProps {
  * Creates the engine once, renders its children only when it is ready, and
  * disposes of it on unmount. Children get it with `useEngine()`.
  *
- * In dev, a `CallLog` makes the drawing survive reloads and Rust rebuilds.
+ * The engine starts from this tab's saved snapshot plus the call-log tail,
+ * and an `Autosaver` keeps the snapshot current, so the drawing and its undo
+ * history survive reloads (and Rust rebuilds in dev).
  */
 export function EngineProvider({ width, height, children }: EngineProviderProps) {
   const [engine, setEngine] = useState<Engine | null>(null)
@@ -24,17 +28,27 @@ export function EngineProvider({ width, height, children }: EngineProviderProps)
     // as soon as it resolves, and only the second one is used.
     let cancelled = false
     let created: Engine | null = null
-    const log = import.meta.env.DEV ? new CallLog() : null
-    Engine.create(width, height, log).then((e) => {
+    let autosaver: Autosaver | null = null
+    const log = new CallLog()
+
+    void (async () => {
+      const persistence = await openPersistence()
+      const e = await Engine.create(width, height, { log, snapshot: persistence?.snapshot })
       if (cancelled) {
         e.dispose()
-      } else {
-        created = e
-        setEngine(e)
+        return
       }
-    })
+      created = e
+      if (persistence) {
+        autosaver = new Autosaver(e, persistence.store, persistence.tabId, log, { fullSave: !e.restored })
+        autosaver.start()
+      }
+      setEngine(e)
+    })()
+
     return () => {
       cancelled = true
+      autosaver?.stop()
       created?.dispose()
       setEngine(null)
     }

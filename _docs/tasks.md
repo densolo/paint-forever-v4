@@ -4,27 +4,26 @@ Plans for larger tasks live in [plans/](plans/), named `YYYY-MM-DD-<slug>.md`. T
 
 ## Active
 
-### Phase 2: core design in Rust ([plan](plans/2026-12-19-core-design.md))
-- [x] Fix the CI trigger (`master`, not `main`).
-- [x] Document and preview layer.
-- [x] `Tool` trait modeled on `BaseInstrument`, with the switch → persist lifecycle.
-- [x] JS API: `begin_stroke` / `add_point` / `end_stroke` / `cancel`, `undo` / `redo`; a version counter and dirty rectangle.
-- [x] Undo by changed regions, with a memory budget.
-- [x] Web on the new API; the `sessionStorage` replay records API calls, and a WASM rebuild reloads the page.
-- [x] Committed and pushed (`9f61d09`, `72e8699`). Both CI runs failed: CI used Rust 1.100, whose new clippy lint `chunks_exact_to_as_chunks` flagged the pixel loops in `bitmap.rs`.
-- [x] Fix: `as_chunks::<4>()` instead of `chunks_exact(4)`; upgraded local Rust to 1.100.1 and pinned it in `rust-toolchain.toml`; CI uses `actions-rust-lang/setup-rust-toolchain`, which reads the pin.
-- [x] Committed and pushed the fix (`f1c3c2f`); CI is green on Rust 1.100.1.
+### Undo history in the web layer, and reload recovery ([plan](plans/2026-12-19-reload-recovery.md))
+- [x] Install Vitest (5.1.2); `pnpm test` runs it.
+- [x] Rust: patch outbox, `settle`, `apply_patch`, `in_gesture`, `take_image_changes`, `write_image`; removed `history.rs`.
+- [x] JS `History` with Vitest tests; `Engine` uses it.
+- [x] Persistence: tab identity, IndexedDB store, autosaver, call-log tail (now in production too).
+- [x] Browser checks (found and fixed a StrictMode restore bug); `design.md`, CLAUDE.md.
+- [x] Integration tests with the real WASM in Vitest (`engine.test.ts`, `persistence/recovery.test.ts`; `fake-indexeddb` for the store). They found a known bug, marked in `dab_tests.rs`: a 1 px dab at whole coordinates paints nothing.
+- [x] Committed and pushed; CI checked.
 
 ## Backlog
 
 ### Phase 3: test harness
+- [ ] Playwright end-to-end tests (real reload, IndexedDB, Web Locks, two tabs, pointer input), with phase 4's UI.
 - [ ] Rust driver modeled on `PaintDriver`, with pixel readback.
 - [ ] `BrushStrokeCase`, `BrushInputMode`, `StrokeReading`.
 - [ ] Brush picture sheet (PNG from `cargo test`, opt-in).
 - [ ] Port `PencilToolTests`, `FillToolTests`, `UndoHistoryTests`.
 
 ### Phase 4: first complete slice
-- [ ] Pencil with points joined by lines.
+- [ ] Pencil with points joined by lines (fixes the 1 px dab known bug in `dab_tests.rs`).
 - [ ] Fill.
 - [ ] Palette with primary and secondary colors.
 - [ ] Undo/redo, one stroke per step.
@@ -38,9 +37,10 @@ Plans for larger tasks live in [plans/](plans/), named `YYYY-MM-DD-<slug>.md`. T
 
 ### Smaller items
 - [ ] Replace the placeholder `modules/paint-desktop/icons/icon.png`.
-- [ ] Web tests: `pnpm test` is a stub.
 
 ## Done
+
+- **2026-12-19 Phase 2: core design in Rust** ([plan](plans/2026-12-19-core-design.md)): document and preview layer, `Tool` trait, stroke API, undo by changed regions, version and dirty tracking; Rust pinned to 1.100.1. Commits `9f61d09`, `72e8699`, `f1c3c2f`, `eadbebb`.
 
 ### 2026-11-16: Phase 0, groundwork (`fec2524`)
 - `CLAUDE.md`, `_docs/tasks.md`, and the [port plan](plans/2026-11-14-port-plan.md).

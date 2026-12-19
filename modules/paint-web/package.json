@@ -8,7 +8,7 @@
     "build": "tsc -b && vite build",
     "lint": "oxlint",
     "preview": "vite preview",
-    "test": "echo \"no tests yet\" && exit 0"
+    "test": "vitest run"
   },
   "dependencies": {
     "react": "^19.2.8",
@@ -20,11 +20,13 @@
     "@types/react-dom": "^19.2.3",
     "@vitejs/plugin-react": "^6.0.4",
     "esbuild": "^0.28.2",
+    "fake-indexeddb": "^6.2.9",
     "oxlint": "^1.75.0",
     "rollup": "^4.62.5",
     "typescript": "~6.0.2",
     "vite": "^8.2.0",
     "vite-plugin-top-level-await": "^1.6.0",
-    "vite-plugin-wasm": "^3.6.0"
+    "vite-plugin-wasm": "^3.6.0",
+    "vitest": "^5.1.2"
   }
 }

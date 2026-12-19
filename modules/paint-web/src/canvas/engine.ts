@@ -1,5 +1,7 @@
 import init, { Editor, Tool } from '../wasm/paint_wasm.js'
-import type { Call, CallLog } from './callLog'
+import type { Call, CallLog, Entry } from './callLog'
+import { History, type Step } from './history'
+import type { Snapshot } from './persistence/snapshotStore'
 
 export { Tool }
 
@@ -20,17 +22,31 @@ export interface DirtyRect {
   h: number
 }
 
+export interface EngineOptions {
+  /** Records actions so a reload can replay the ones after the last snapshot. */
+  log?: CallLog | null
+  /** A saved document to restore before replaying the log. */
+  snapshot?: Snapshot | null
+}
+
 /**
- * Owns one WASM `Editor` (and through it one `Document`) and exposes the
- * actions the UI sends. Pixels stay in WASM memory: the `Renderer` reads
- * them through `layerImageData`, and React never holds them.
+ * Owns one WASM `Editor` (and through it one `Document`) and the undo
+ * `History`, and exposes the actions the UI sends. Pixels stay in WASM
+ * memory: the `Renderer` reads them through `layerImageData`, and React
+ * never holds them.
  *
  * Create with `Engine.create`; call `dispose` when done.
  */
 export class Engine {
-  private history: HistoryState = { canUndo: false, canRedo: false }
+  /** The undo stacks. Rust hands over a patch per commit; see `drainPatches`. */
+  readonly history = new History()
+  /** True if `create` restored a snapshot (so a save can be incremental). */
+  restored = false
+  private historyState: HistoryState = { canUndo: false, canRedo: false }
   private readonly listeners = new Set<() => void>()
+  private readonly actionListeners = new Set<() => void>()
   private disposed = false
+  private lastSeq = 0
   private readonly editor: Editor
   private readonly memory: WebAssembly.Memory
   private readonly log: CallLog | null
@@ -42,13 +58,21 @@ export class Engine {
   }
 
   /**
-   * Loads the WASM module (once per page), creates an editor of the given
-   * size, and replays the log's stored calls, if a log is given.
+   * Loads the WASM module (once per page) and creates an editor of the given
+   * size. Then restores the snapshot, if one is given and fits, and replays
+   * the log entries newer than it. A replay that ends inside a stroke (the
+   * page reloaded mid-stroke) cancels that stroke.
    */
-  static async create(width: number, height: number, log: CallLog | null = null): Promise<Engine> {
+  static async create(width: number, height: number, options: EngineOptions = {}): Promise<Engine> {
     const memory = await loadWasm()
+    const log = options.log ?? null
     const engine = new Engine(new Editor(width, height), memory, log)
-    for (const call of log?.load() ?? []) engine.apply(call)
+    const snapshot = options.snapshot
+    if (snapshot && snapshot.manifest.width === width && snapshot.manifest.height === height) {
+      engine.restoreSnapshot(snapshot)
+    }
+    engine.replay(log?.load() ?? [])
+    if (engine.editor.in_gesture()) engine.cancel()
     engine.refreshHistory()
     return engine
   }
@@ -111,7 +135,41 @@ export class Engine {
     return () => this.listeners.delete(listener)
   }
 
-  readonly getHistory = (): HistoryState => this.history
+  readonly getHistory = (): HistoryState => this.historyState
+
+  /** Calls `listener` after every action. Returns an unsubscribe function. */
+  onAction(listener: () => void): () => void {
+    this.actionListeners.add(listener)
+    return () => this.actionListeners.delete(listener)
+  }
+
+  // --- For persistence -------------------------------------------------------
+
+  /** The sequence number of the last action (0 before the first). */
+  get seq(): number {
+    return this.lastSeq
+  }
+
+  inGesture(): boolean {
+    return this.editor.in_gesture()
+  }
+
+  /** The image area changed since the last call, or `null`. */
+  takeImageChanges(): DirtyRect | null {
+    return toRect(this.editor.take_image_changes())
+  }
+
+  /** A copy of an image rectangle, as tightly packed RGBA rows. */
+  copyImageRect(x: number, y: number, w: number, h: number): Uint8Array {
+    const src = new Uint8Array(this.memory.buffer, this.editor.image_ptr(), this.editor.byte_len())
+    const out = new Uint8Array(w * h * 4)
+    const stride = this.width * 4
+    for (let row = 0; row < h; row++) {
+      const start = (y + row) * stride + x * 4
+      out.set(src.subarray(start, start + w * 4), row * w * 4)
+    }
+    return out
+  }
 
   // --- For the renderer ------------------------------------------------------
 
@@ -122,8 +180,7 @@ export class Engine {
 
   /** The area changed since the last call, or `null` if nothing changed. */
   takeDirty(): DirtyRect | null {
-    const [x, y, w, h] = this.editor.take_dirty()
-    return w > 0 && h > 0 ? { x, y, w, h } : null
+    return toRect(this.editor.take_dirty())
   }
 
   /**
@@ -145,6 +202,7 @@ export class Engine {
     this.disposed = true
     this.log?.dispose()
     this.listeners.clear()
+    this.actionListeners.clear()
     this.editor.free()
   }
 
@@ -154,45 +212,98 @@ export class Engine {
   private run(call: Call): void {
     if (this.disposed) return
     this.apply(call)
-    this.log?.record(call)
+    this.lastSeq += 1
+    this.log?.record(this.lastSeq, call)
     this.refreshHistory()
+    for (const listener of this.actionListeners) listener()
+  }
+
+  private replay(entries: Entry[]): void {
+    // Without a snapshot, only a tail that starts at the first action is complete.
+    if (this.lastSeq === 0 && entries.length > 0 && entries[0][0] !== 1) {
+      this.log?.clear()
+      return
+    }
+    for (const [seq, call] of entries) {
+      if (seq <= this.lastSeq) continue
+      this.apply(call)
+      this.lastSeq = seq
+    }
+  }
+
+  private restoreSnapshot({ manifest, tiles, steps }: Snapshot): void {
+    const columns = Math.ceil(manifest.width / manifest.tileSize)
+    for (const [index, pixels] of tiles) {
+      const x = (index % columns) * manifest.tileSize
+      const y = Math.floor(index / columns) * manifest.tileSize
+      const w = Math.min(manifest.tileSize, manifest.width - x)
+      const h = Math.min(manifest.tileSize, manifest.height - y)
+      this.editor.write_image(x, y, w, h, pixels)
+    }
+    this.history.restore(steps, manifest)
+    this.lastSeq = manifest.seq
+    this.restored = true
   }
 
   private apply(call: Call): void {
     const e = this.editor
     switch (call[0]) {
       case 'tool':
-        return e.set_tool(call[1])
+        e.set_tool(call[1])
+        break
       case 'primary':
-        return e.set_primary_color(call[1], call[2], call[3])
+        e.set_primary_color(call[1], call[2], call[3])
+        break
       case 'secondary':
-        return e.set_secondary_color(call[1], call[2], call[3])
+        e.set_secondary_color(call[1], call[2], call[3])
+        break
       case 'thickness':
-        return e.set_thickness(call[1])
+        e.set_thickness(call[1])
+        break
       case 'begin':
-        return e.begin_stroke(call[1], call[2], call[3])
+        e.begin_stroke(call[1], call[2], call[3])
+        break
       case 'point':
-        return e.add_point(call[1], call[2])
+        e.add_point(call[1], call[2])
+        break
       case 'end':
-        return e.end_stroke(call[1], call[2])
+        e.end_stroke(call[1], call[2])
+        break
       case 'cancel':
-        return e.cancel()
+        e.cancel()
+        break
       case 'undo':
-        e.undo()
-        return
-      case 'redo':
-        e.redo()
-        return
+      case 'redo': {
+        // Commit pending work first, so the undo removes it.
+        e.settle()
+        this.drainPatches()
+        const applyStep = (step: Step) => e.apply_patch(step.x, step.y, step.w, step.h, step.pixels)
+        if (call[0] === 'undo') this.history.undo(applyStep)
+        else this.history.redo(applyStep)
+        break
+      }
+    }
+    this.drainPatches()
+  }
+
+  /** Moves the patches of new commits from Rust into the history. */
+  private drainPatches(): void {
+    for (let patch = this.editor.take_patch(); patch; patch = this.editor.take_patch()) {
+      this.history.push({ x: patch.x, y: patch.y, w: patch.w, h: patch.h, pixels: patch.pixels })
+      patch.free()
     }
   }
 
   private refreshHistory(): void {
-    const canUndo = this.editor.can_undo()
-    const canRedo = this.editor.can_redo()
-    if (canUndo === this.history.canUndo && canRedo === this.history.canRedo) return
-    this.history = { canUndo, canRedo }
+    const { canUndo, canRedo } = this.history
+    if (canUndo === this.historyState.canUndo && canRedo === this.historyState.canRedo) return
+    this.historyState = { canUndo, canRedo }
     for (const listener of this.listeners) listener()
   }
+}
+
+function toRect([x, y, w, h]: Int32Array | number[]): DirtyRect | null {
+  return w > 0 && h > 0 ? { x, y, w, h } : null
 }
 
 // The WASM module is one per page. Two concurrent init() calls (StrictMode
@@ -213,7 +324,7 @@ function hexToRgb(hex: string): [number, number, number] {
 if (import.meta.hot) {
   // A Rust rebuild replaces paint_wasm.js, and Vite re-runs this module.
   // Components updated in place would then mix two engines, so reload the
-  // page instead; the CallLog flushes on pagehide and the new engine
-  // replays it.
+  // page instead; the CallLog flushes on pagehide, and the new engine
+  // restores the snapshot and replays the log.
   import.meta.hot.accept(() => location.reload())
 }
