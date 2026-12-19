@@ -1,0 +1,7 @@
+# The Rust toolchain for this repo, used by rustup locally and by CI.
+# Upgrade on purpose: bump the version, fix any new clippy lints, commit.
+[toolchain]
+channel = "1.100.1"
+targets = ["wasm32-unknown-unknown"]
+components = ["clippy", "rustfmt"]
+profile = "minimal"

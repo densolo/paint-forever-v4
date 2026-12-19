@@ -11,7 +11,9 @@ Plans for larger tasks live in [plans/](plans/), named `YYYY-MM-DD-<slug>.md`. T
 - [x] JS API: `begin_stroke` / `add_point` / `end_stroke` / `cancel`, `undo` / `redo`; a version counter and dirty rectangle.
 - [x] Undo by changed regions, with a memory budget.
 - [x] Web on the new API; the `sessionStorage` replay records API calls, and a WASM rebuild reloads the page.
-- [ ] Commit (waiting for the user's OK), and check that CI runs on the push.
+- [x] Committed and pushed (`9f61d09`, `72e8699`). Both CI runs failed: CI used Rust 1.100, whose new clippy lint `chunks_exact_to_as_chunks` flagged the pixel loops in `bitmap.rs`.
+- [x] Fix: `as_chunks::<4>()` instead of `chunks_exact(4)`; upgraded local Rust to 1.100.1 and pinned it in `rust-toolchain.toml`; CI uses `actions-rust-lang/setup-rust-toolchain`, which reads the pin.
+- [ ] Commit and push the fix; check that CI is green.
 
 ## Backlog
 

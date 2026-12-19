@@ -81,8 +81,8 @@ impl Bitmap {
         let Some(rect) = self.clip(rect) else { return };
         for row in 0..rect.h {
             let range = self.row_range(&rect, row);
-            for px in self.data[range].chunks_exact_mut(4) {
-                px.copy_from_slice(&color.0);
+            for px in self.data[range].as_chunks_mut::<4>().0 {
+                *px = color.0;
             }
         }
     }
@@ -119,12 +119,10 @@ impl Bitmap {
         let Some(rect) = self.clip(rect) else { return };
         for row in 0..rect.h {
             let range = self.row_range(&rect, row);
-            let src_row = &src.data[range.clone()];
-            let dst_row = &mut self.data[range];
-            for (d, s) in dst_row.chunks_exact_mut(4).zip(src_row.chunks_exact(4)) {
-                let s = Rgba(s.try_into().unwrap());
-                let out = s.over(Rgba(d.try_into().unwrap()));
-                d.copy_from_slice(&out.0);
+            let src_row = src.data[range.clone()].as_chunks::<4>().0;
+            let dst_row = self.data[range].as_chunks_mut::<4>().0;
+            for (d, s) in dst_row.iter_mut().zip(src_row) {
+                *d = Rgba(*s).over(Rgba(*d)).0;
             }
         }
     }

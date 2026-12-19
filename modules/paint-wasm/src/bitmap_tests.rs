@@ -25,7 +25,8 @@ fn copy_and_swap_round_trip() {
     b.fill_rect(r, Rgba::rgb(255, 0, 0));
     b.swap_rect(r, &mut saved);
     assert_eq!(b, original, "swap restores the copied pixels");
-    assert!(saved.chunks_exact(4).all(|p| p == [255, 0, 0, 255]));
+    let (pixels, _) = saved.as_chunks::<4>();
+    assert!(pixels.iter().all(|p| *p == [255, 0, 0, 255]));
 }
 
 #[test]

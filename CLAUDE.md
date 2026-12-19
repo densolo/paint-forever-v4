@@ -55,7 +55,7 @@ Design: [`_docs/plans/2026-12-19-core-design.md`](_docs/plans/2026-12-19-core-de
 `.claude/launch.json` defines a `dev` configuration (`just dev` on port 5173) for the app's browser preview.
 `.run/` holds shared IntelliJ IDEA / RustRover run configurations: one per `just` recipe (Shell Script, run in the IDE terminal so `~/.cargo/bin` is on `PATH`), `cargo test paint-wasm` (needs the Rust plugin), `Debug web (Chrome)` (JavaScript debugger on the dev server), and the compound `Dev + desktop` (`tauri dev` waits for the Vite server).
 
-Toolchain: Rust with the `wasm32-unknown-unknown` target, `wasm-pack`, `cargo-watch`, `just`, Node 22 with `pnpm`, and `tauri-cli` 2 for the desktop recipes.
+Toolchain: Rust (pinned in `rust-toolchain.toml`, with the `wasm32-unknown-unknown` target, clippy and rustfmt; rustup installs it on the first `cargo` run), `wasm-pack`, `cargo-watch`, `just`, Node 22 with `pnpm`, and `tauri-cli` 2 for the desktop recipes. CI reads the same file, so local and CI clippy always agree. Upgrade Rust on purpose: bump `channel`, fix any new clippy lints, and commit both together.
 
 ## Conventions
 - **Rust-native tests are the main spec.** Behavior tests drive the core through a test driver modeled on the Swift `PaintDriver` (press/drag/release/stroke in top-left image coordinates, then read pixels back). When the core API changes, update the driver, not the tests. Known bugs are marked as such in the test (an `#[ignore = "known bug: ..."]` or an expected-failure table, as the Swift `BrushGapTests` does), and the marker is removed with the fix.
