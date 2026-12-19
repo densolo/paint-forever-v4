@@ -1,77 +1,110 @@
 import { useEffect, useRef, useState } from 'react'
 import type { PointerEvent as ReactPointerEvent } from 'react'
-import { initEngine, render, stroke } from '../canvas/engine'
+import {
+  addPoint,
+  beginStroke,
+  cancel,
+  endStroke,
+  initEngine,
+  startRenderLoop,
+} from '../canvas/engine'
 
 interface PaintCanvasProps {
   width: number
   height: number
-  color: string
-  brushSize: number
+  onReady?: () => void
 }
 
-function hexToRgb(hex: string): [number, number, number] {
-  const value = parseInt(hex.slice(1), 16)
-  return [(value >> 16) & 255, (value >> 8) & 255, value & 255]
-}
-
-export function PaintCanvas({ width, height, color, brushSize }: PaintCanvasProps) {
-  const canvasRef = useRef<HTMLCanvasElement>(null)
-  const drawingRef = useRef(false)
+/**
+ * Two stacked canvases: the committed image below, the tool's work in
+ * progress (transparent) above. Pixels never pass through React: pointer
+ * events go to the engine, and the engine's render loop draws.
+ */
+export function PaintCanvas({ width, height, onReady }: PaintCanvasProps) {
+  const imageRef = useRef<HTMLCanvasElement>(null)
+  const previewRef = useRef<HTMLCanvasElement>(null)
+  const activePointer = useRef<number | null>(null)
   const [ready, setReady] = useState(false)
 
   useEffect(() => {
     let cancelled = false
     initEngine(width, height).then(() => {
-      if (!cancelled) setReady(true)
+      if (cancelled) return
+      setReady(true)
+      onReady?.()
     })
     return () => {
       cancelled = true
     }
-  }, [width, height])
+  }, [width, height, onReady])
 
   useEffect(() => {
     if (!ready) return
-    const ctx = canvasRef.current?.getContext('2d')
-    if (ctx) render(ctx, width, height)
-  }, [ready, width, height])
+    const imageCtx = imageRef.current?.getContext('2d')
+    const previewCtx = previewRef.current?.getContext('2d')
+    if (!imageCtx || !previewCtx) return
+    return startRenderLoop(imageCtx, previewCtx)
+  }, [ready])
 
-  function drawAt(e: ReactPointerEvent<HTMLCanvasElement>) {
-    const rect = e.currentTarget.getBoundingClientRect()
-    const x = Math.round(e.clientX - rect.left)
-    const y = Math.round(e.clientY - rect.top)
-    const [r, g, b] = hexToRgb(color)
-    stroke(x, y, brushSize, r, g, b)
-
-    const ctx = canvasRef.current?.getContext('2d')
-    if (ctx) render(ctx, width, height)
+  function toImage(e: { clientX: number; clientY: number }, target: Element): [number, number] {
+    const rect = target.getBoundingClientRect()
+    return [e.clientX - rect.left, e.clientY - rect.top]
   }
 
-  function handlePointerDown(e: ReactPointerEvent<HTMLCanvasElement>) {
+  function handlePointerDown(e: ReactPointerEvent<HTMLDivElement>) {
+    if (activePointer.current !== null) return
+    if (e.button !== 0 && e.button !== 2) return
     e.currentTarget.setPointerCapture(e.pointerId)
-    drawingRef.current = true
-    drawAt(e)
+    activePointer.current = e.pointerId
+    beginStroke(...toImage(e, e.currentTarget), e.button)
   }
 
-  function handlePointerMove(e: ReactPointerEvent<HTMLCanvasElement>) {
-    if (!drawingRef.current) return
-    drawAt(e)
+  function handlePointerMove(e: ReactPointerEvent<HTMLDivElement>) {
+    if (activePointer.current !== e.pointerId) return
+    // Coalesced events keep the full input resolution when the browser
+    // batches pointer moves into one event per frame.
+    const events = e.nativeEvent.getCoalescedEvents?.() ?? []
+    const target = e.currentTarget
+    if (events.length === 0) {
+      addPoint(...toImage(e, target))
+    } else {
+      for (const ev of events) addPoint(...toImage(ev, target))
+    }
   }
 
-  function handlePointerUp(e: ReactPointerEvent<HTMLCanvasElement>) {
-    drawingRef.current = false
-    e.currentTarget.releasePointerCapture(e.pointerId)
+  function handlePointerUp(e: ReactPointerEvent<HTMLDivElement>) {
+    if (activePointer.current !== e.pointerId) return
+    activePointer.current = null
+    endStroke(...toImage(e, e.currentTarget))
   }
+
+  function handlePointerCancel(e: ReactPointerEvent<HTMLDivElement>) {
+    if (activePointer.current !== e.pointerId) return
+    activePointer.current = null
+    cancel()
+  }
+
+  const layerStyle = { position: 'absolute', inset: 0 } as const
 
   return (
-    <canvas
-      ref={canvasRef}
-      width={width}
-      height={height}
+    <div
+      data-testid="canvas"
       onPointerDown={handlePointerDown}
       onPointerMove={handlePointerMove}
       onPointerUp={handlePointerUp}
-      onPointerLeave={handlePointerUp}
-      style={{ touchAction: 'none', border: '1px solid #ccc', cursor: 'crosshair' }}
-    />
+      onPointerCancel={handlePointerCancel}
+      onContextMenu={(e) => e.preventDefault()}
+      style={{
+        position: 'relative',
+        width,
+        height,
+        touchAction: 'none',
+        cursor: 'crosshair',
+        outline: '1px solid #ccc',
+      }}
+    >
+      <canvas ref={imageRef} width={width} height={height} style={layerStyle} />
+      <canvas ref={previewRef} width={width} height={height} style={layerStyle} />
+    </div>
   )
 }

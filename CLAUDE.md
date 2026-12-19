@@ -21,15 +21,21 @@ _docs/            Tasks and plans (see the last section).
 - **Bitmap format:** 8-bit RGBA, **unpremultiplied**, origin at the **top-left**, 1 unit = 1 image pixel. (The Swift app uses BGRA premultiplied with a bottom-left origin. Convert coordinates and channel order when porting code or test expectations.)
 
 ### paint-wasm (`modules/paint-wasm/src`)
-- `Canvas`: the RGBA buffer, `pixels_ptr()` / `len()` / `width()` / `height()`, and the first actions, `stroke` (one round dab) and `flood_fill`.
-- The core design (document, preview layer, `Tool` trait, stroke API, undo by changed regions, version counter) is planned in phase 2 of the port plan and is not built yet.
-- Keep pure logic in plain Rust modules that compile and test natively; keep `#[wasm_bindgen]` to a thin API layer.
+Design: [`_docs/plans/2026-12-19-core-design.md`](_docs/plans/2026-12-19-core-design.md).
+- `document.rs`: `Document` owns the committed `image` layer, a transparent `preview` layer for the tool's work in progress, the active tool, `Settings` (primary and secondary colors, thickness), the `History`, a `version` counter and a dirty rectangle. Gestures: `begin_stroke` / `add_point` / `end_stroke` / `cancel`; `undo` / `redo`; `set_tool`.
+- **Commit** (Swift's `persistInstrument`): `tool.finish` → save the image pixels under `preview.content()` → blend the preview over the image → push an undo step → clear the preview. It happens when `pointer_up` returns `Outcome::Commit` (stroke tools: one stroke = one undo step), or on `set_tool` / `undo` / `redo` while the tool `has_drawing()`.
+- `tools/`: the `Tool` trait (Swift's `BaseInstrument`): pointer events in image coordinates, painting only into the preview through `ToolContext`. UI chrome (frames, grips, cursors) belongs to the web layer. `DabTool` and `FillTool` are placeholders until the phase 4 pencil.
+- `history.rs`: each step stores only the changed rectangle; undo and redo swap those pixels with the image. Limited by a memory budget (128 MiB); the oldest steps go first.
+- `bitmap.rs` (`Bitmap`, `Layer` with `content` and `damage` rectangles), `geom.rs` (`Point` in `f64`, `Rect`), `color.rs` (`Rgba`, unpremultiplied "source over").
+- `wasm_api.rs`: the only `#[wasm_bindgen]` code. `Editor` wraps `Document`; `image_ptr` / `preview_ptr` / `byte_len` expose the layers; `version()` and `take_dirty()` drive redraws.
+- Keep pure logic in plain Rust modules that compile and test natively; keep `#[wasm_bindgen]` to the thin `wasm_api` layer.
 
 ### paint-web (`modules/paint-web/src`)
-- `canvas/engine.ts`: initializes WASM, keeps an action log that is replayed from `sessionStorage` after a WASM reload in dev, and renders with `putImageData`.
-- `components/PaintCanvas.tsx`: pointer events → engine actions. `components/Toolbar.tsx`: color and size.
+- `canvas/engine.ts`: wraps `Editor`. Actions (`beginStroke`, `undo`, `setTool`, ...) are recorded in a call log, persisted to `sessionStorage` and replayed after a reload, which rebuilds the drawing and its undo history in dev. A WASM rebuild hot-updates `engine.ts`, and the module reloads the page instead of running two engines side by side. `startRenderLoop` checks `version()` every animation frame and puts only the dirty rectangle of each layer.
+- `components/PaintCanvas.tsx`: two stacked `<canvas>` elements (the image below, the preview above, composited by the browser). Pointer events (coalesced moves included) → engine actions; the right button paints with the secondary color.
+- `components/Toolbar.tsx`: tools, the two colors, size, undo/redo (state through `useSyncExternalStore`). `App.tsx` holds the UI settings and the keyboard shortcuts (Ctrl/Cmd+Z, Ctrl+Y, Shift+Cmd+Z, Escape).
 - `src/wasm/` is wasm-pack output: generated, gitignored, never edited by hand.
-- **Never cache the typed-array view on WASM memory.** `memory.grow()` detaches the `ArrayBuffer`, so `getPixelView()` re-derives it on every read.
+- **Never cache the typed-array view on WASM memory.** `memory.grow()` detaches the `ArrayBuffer`, so the engine builds a fresh view for every read.
 
 ### paint-desktop (`modules/paint-desktop`)
 - `tauri.conf.json`: `devUrl` is `http://localhost:5173`, `frontendDist` is `../paint-web/dist`. macOS bundle targets only.
@@ -46,10 +52,15 @@ _docs/            Tasks and plans (see the last section).
 | `just build-desktop` | `build-web` + `cargo tauri build` (release `.app` and `.dmg`) |
 | `just test` | `cargo test -p paint-wasm`, then `pnpm test` in paint-web (a stub so far) |
 
+`.claude/launch.json` defines a `dev` configuration (`just dev` on port 5173) for the app's browser preview.
+`.run/` holds shared IntelliJ IDEA / RustRover run configurations: one per `just` recipe (Shell Script, run in the IDE terminal so `~/.cargo/bin` is on `PATH`), `cargo test paint-wasm` (needs the Rust plugin), `Debug web (Chrome)` (JavaScript debugger on the dev server), and the compound `Dev + desktop` (`tauri dev` waits for the Vite server).
+
 Toolchain: Rust with the `wasm32-unknown-unknown` target, `wasm-pack`, `cargo-watch`, `just`, Node 22 with `pnpm`, and `tauri-cli` 2 for the desktop recipes.
 
 ## Conventions
 - **Rust-native tests are the main spec.** Behavior tests drive the core through a test driver modeled on the Swift `PaintDriver` (press/drag/release/stroke in top-left image coordinates, then read pixels back). When the core API changes, update the driver, not the tests. Known bugs are marked as such in the test (an `#[ignore = "known bug: ..."]` or an expected-failure table, as the Swift `BrushGapTests` does), and the marker is removed with the fix.
+- **Unit tests** live next to their module in a sibling `<name>_tests.rs` file, declared at the end of `<name>.rs` with `#[cfg(test)] #[path = "<name>_tests.rs"] mod tests;`. The file is a child module, so `use super::*;` reaches private items. Don't put these files in `tests/`: Cargo compiles every `tests/*.rs` as a separate crate.
+- **Behavior tests** that use only the public API (the phase 3 `PaintDriver` ports) go in `modules/paint-wasm/tests/`, with shared helpers in `tests/support/`.
 - Image-producing tests (picture sheets) write PNGs under `target/` and are opt-in through an environment variable, as in the Swift app (`BRUSH_SHEETS=1`).
 - When porting Swift code or tests, name the Swift source in the plan, and port its findings (thresholds, known bugs) along with the code.
 - Prefer small pure functions and plain data in Rust; avoid global state, so tests can run in parallel.

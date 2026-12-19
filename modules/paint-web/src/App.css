@@ -17,3 +17,13 @@
   align-items: center;
   gap: 0.5rem;
 }
+
+.toolbar .group {
+  display: flex;
+  gap: 0.25rem;
+}
+
+.toolbar button[aria-pressed='true'] {
+  outline: 2px solid #0a64d8;
+  outline-offset: -2px;
+}

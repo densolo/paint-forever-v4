@@ -1,28 +1,74 @@
+import { useSyncExternalStore } from 'react'
+import { getHistoryState, redo, subscribeHistory, Tool, undo } from '../canvas/engine'
+
 interface ToolbarProps {
-  color: string
-  onColorChange: (color: string) => void
-  brushSize: number
-  onBrushSizeChange: (size: number) => void
+  tool: Tool
+  onToolChange: (tool: Tool) => void
+  primary: string
+  onPrimaryChange: (color: string) => void
+  secondary: string
+  onSecondaryChange: (color: string) => void
+  thickness: number
+  onThicknessChange: (size: number) => void
 }
 
-export function Toolbar({ color, onColorChange, brushSize, onBrushSizeChange }: ToolbarProps) {
+const TOOLS: { tool: Tool; label: string }[] = [
+  { tool: Tool.Dab, label: 'Dab' },
+  { tool: Tool.Fill, label: 'Fill' },
+]
+
+export function Toolbar(props: ToolbarProps) {
+  const history = useSyncExternalStore(subscribeHistory, getHistoryState)
+
   return (
     <div className="toolbar">
+      <div className="group" role="group" aria-label="Tools">
+        {TOOLS.map(({ tool, label }) => (
+          <button
+            key={tool}
+            type="button"
+            aria-pressed={props.tool === tool}
+            onClick={() => props.onToolChange(tool)}
+          >
+            {label}
+          </button>
+        ))}
+      </div>
       <label>
-        Color
-        <input type="color" value={color} onChange={(e) => onColorChange(e.target.value)} />
+        Color 1
+        <input
+          type="color"
+          value={props.primary}
+          onChange={(e) => props.onPrimaryChange(e.target.value)}
+        />
       </label>
       <label>
-        Brush size
+        Color 2
+        <input
+          type="color"
+          value={props.secondary}
+          onChange={(e) => props.onSecondaryChange(e.target.value)}
+        />
+      </label>
+      <label>
+        Size
         <input
           type="range"
           min={1}
           max={40}
-          value={brushSize}
-          onChange={(e) => onBrushSizeChange(Number(e.target.value))}
+          value={props.thickness}
+          onChange={(e) => props.onThicknessChange(Number(e.target.value))}
         />
-        {brushSize}px
+        {props.thickness}px
       </label>
+      <div className="group" role="group" aria-label="History">
+        <button type="button" disabled={!history.canUndo} onClick={undo} title="Undo (Ctrl+Z)">
+          Undo
+        </button>
+        <button type="button" disabled={!history.canRedo} onClick={redo} title="Redo (Ctrl+Y)">
+          Redo
+        </button>
+      </div>
     </div>
   )
 }
