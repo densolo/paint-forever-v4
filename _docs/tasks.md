@@ -13,7 +13,7 @@ Plans for larger tasks live in [plans/](plans/), named `YYYY-MM-DD-<slug>.md`. T
 - [x] Web on the new API; the `sessionStorage` replay records API calls, and a WASM rebuild reloads the page.
 - [x] Committed and pushed (`9f61d09`, `72e8699`). Both CI runs failed: CI used Rust 1.100, whose new clippy lint `chunks_exact_to_as_chunks` flagged the pixel loops in `bitmap.rs`.
 - [x] Fix: `as_chunks::<4>()` instead of `chunks_exact(4)`; upgraded local Rust to 1.100.1 and pinned it in `rust-toolchain.toml`; CI uses `actions-rust-lang/setup-rust-toolchain`, which reads the pin.
-- [ ] Commit and push the fix; check that CI is green.
+- [x] Committed and pushed the fix (`f1c3c2f`); CI is green on Rust 1.100.1.
 
 ## Backlog
 

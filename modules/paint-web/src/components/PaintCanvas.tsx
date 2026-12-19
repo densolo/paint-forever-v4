@@ -1,50 +1,28 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useRef } from 'react'
 import type { PointerEvent as ReactPointerEvent } from 'react'
-import {
-  addPoint,
-  beginStroke,
-  cancel,
-  endStroke,
-  initEngine,
-  startRenderLoop,
-} from '../canvas/engine'
-
-interface PaintCanvasProps {
-  width: number
-  height: number
-  onReady?: () => void
-}
+import { useEngine } from '../canvas/engineContext'
+import { Renderer } from '../canvas/renderer'
 
 /**
  * Two stacked canvases: the committed image below, the tool's work in
  * progress (transparent) above. Pixels never pass through React: pointer
- * events go to the engine, and the engine's render loop draws.
+ * events go to the engine, and a `Renderer` draws.
  */
-export function PaintCanvas({ width, height, onReady }: PaintCanvasProps) {
+export function PaintCanvas() {
+  const engine = useEngine()
   const imageRef = useRef<HTMLCanvasElement>(null)
   const previewRef = useRef<HTMLCanvasElement>(null)
   const activePointer = useRef<number | null>(null)
-  const [ready, setReady] = useState(false)
+  const { width, height } = engine
 
   useEffect(() => {
-    let cancelled = false
-    initEngine(width, height).then(() => {
-      if (cancelled) return
-      setReady(true)
-      onReady?.()
-    })
-    return () => {
-      cancelled = true
-    }
-  }, [width, height, onReady])
-
-  useEffect(() => {
-    if (!ready) return
-    const imageCtx = imageRef.current?.getContext('2d')
-    const previewCtx = previewRef.current?.getContext('2d')
-    if (!imageCtx || !previewCtx) return
-    return startRenderLoop(imageCtx, previewCtx)
-  }, [ready])
+    const image = imageRef.current?.getContext('2d')
+    const preview = previewRef.current?.getContext('2d')
+    if (!image || !preview) return
+    const renderer = new Renderer(engine, image, preview)
+    renderer.start()
+    return () => renderer.stop()
+  }, [engine])
 
   function toImage(e: { clientX: number; clientY: number }, target: Element): [number, number] {
     const rect = target.getBoundingClientRect()
@@ -56,7 +34,7 @@ export function PaintCanvas({ width, height, onReady }: PaintCanvasProps) {
     if (e.button !== 0 && e.button !== 2) return
     e.currentTarget.setPointerCapture(e.pointerId)
     activePointer.current = e.pointerId
-    beginStroke(...toImage(e, e.currentTarget), e.button)
+    engine.beginStroke(...toImage(e, e.currentTarget), e.button)
   }
 
   function handlePointerMove(e: ReactPointerEvent<HTMLDivElement>) {
@@ -66,22 +44,22 @@ export function PaintCanvas({ width, height, onReady }: PaintCanvasProps) {
     const events = e.nativeEvent.getCoalescedEvents?.() ?? []
     const target = e.currentTarget
     if (events.length === 0) {
-      addPoint(...toImage(e, target))
+      engine.addPoint(...toImage(e, target))
     } else {
-      for (const ev of events) addPoint(...toImage(ev, target))
+      for (const ev of events) engine.addPoint(...toImage(ev, target))
     }
   }
 
   function handlePointerUp(e: ReactPointerEvent<HTMLDivElement>) {
     if (activePointer.current !== e.pointerId) return
     activePointer.current = null
-    endStroke(...toImage(e, e.currentTarget))
+    engine.endStroke(...toImage(e, e.currentTarget))
   }
 
   function handlePointerCancel(e: ReactPointerEvent<HTMLDivElement>) {
     if (activePointer.current !== e.pointerId) return
     activePointer.current = null
-    cancel()
+    engine.cancel()
   }
 
   const layerStyle = { position: 'absolute', inset: 0 } as const

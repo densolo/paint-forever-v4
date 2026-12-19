@@ -1,5 +1,6 @@
 import { useSyncExternalStore } from 'react'
-import { getHistoryState, redo, subscribeHistory, Tool, undo } from '../canvas/engine'
+import { Tool } from '../canvas/engine'
+import { useEngine } from '../canvas/engineContext'
 
 interface ToolbarProps {
   tool: Tool
@@ -18,7 +19,8 @@ const TOOLS: { tool: Tool; label: string }[] = [
 ]
 
 export function Toolbar(props: ToolbarProps) {
-  const history = useSyncExternalStore(subscribeHistory, getHistoryState)
+  const engine = useEngine()
+  const history = useSyncExternalStore(engine.subscribe, engine.getHistory)
 
   return (
     <div className="toolbar">
@@ -62,10 +64,10 @@ export function Toolbar(props: ToolbarProps) {
         {props.thickness}px
       </label>
       <div className="group" role="group" aria-label="History">
-        <button type="button" disabled={!history.canUndo} onClick={undo} title="Undo (Ctrl+Z)">
+        <button type="button" disabled={!history.canUndo} onClick={() => engine.undo()} title="Undo (Ctrl+Z)">
           Undo
         </button>
-        <button type="button" disabled={!history.canRedo} onClick={redo} title="Redo (Ctrl+Y)">
+        <button type="button" disabled={!history.canRedo} onClick={() => engine.redo()} title="Redo (Ctrl+Y)">
           Redo
         </button>
       </div>

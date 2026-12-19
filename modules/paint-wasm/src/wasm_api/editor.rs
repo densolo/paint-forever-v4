@@ -1,43 +1,12 @@
-//! The JS API: a thin `wasm_bindgen` layer over `Document`.
-//!
-//! JS sends small actions and reads pixels through views on WASM memory
-//! (`image_ptr` / `preview_ptr`, `byte_len` bytes each). The pointers stay
-//! valid for the editor's lifetime, but `memory.grow()` detaches JS views,
-//! so JS must build a fresh view on every read.
+//! `Editor`: the object JS creates and calls, wrapping one `Document`.
 
 use wasm_bindgen::prelude::*;
 
+use super::button::button_from_js;
+use super::tool::Tool;
 use crate::color::Rgba;
 use crate::document::Document;
 use crate::geom::Point;
-use crate::tools::{Button, ToolId};
-
-/// Tools selectable from JS.
-#[wasm_bindgen]
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum Tool {
-    Dab = 0,
-    Fill = 1,
-}
-
-impl From<Tool> for ToolId {
-    fn from(tool: Tool) -> ToolId {
-        match tool {
-            Tool::Dab => ToolId::Dab,
-            Tool::Fill => ToolId::Fill,
-        }
-    }
-}
-
-/// Maps `PointerEvent.button`: 2 (right) paints with the secondary color,
-/// everything else with the primary color.
-fn button_from_js(button: u8) -> Button {
-    if button == 2 {
-        Button::Secondary
-    } else {
-        Button::Primary
-    }
-}
 
 #[wasm_bindgen]
 pub struct Editor {

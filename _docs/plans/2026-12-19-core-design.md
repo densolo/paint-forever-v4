@@ -78,7 +78,7 @@ pub trait Tool {
 - History is limited by a **memory budget** (default 128 MiB) rather than a step count. The oldest steps are dropped first, unlike the Swift app, which clears all history on overflow. The newest step is always kept, even if it alone exceeds the budget.
 - Undo or redo during a gesture cancels the gesture first. A tool that holds an uncommitted drawing between gestures (a future selection) is committed first, so undo removes it.
 
-### JS API (`wasm_api.rs`, a thin `#[wasm_bindgen]` layer)
+### JS API (`wasm_api/`, a thin `#[wasm_bindgen]` layer)
 `Editor`:
 - `new(width, height)`
 - `set_tool(ToolId)`, `set_primary_color(r, g, b)`, `set_secondary_color(r, g, b)`, `set_thickness(n)`
