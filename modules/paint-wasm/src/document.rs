@@ -1,10 +1,11 @@
 //! The document: committed image, preview layer, active tool, settings,
 //! undo history, and change tracking for the display.
 
-use crate::bitmap::{Bitmap, Layer};
+use crate::bitmap::Bitmap;
 use crate::color::Rgba;
 use crate::geom::{union_into, Point, Rect};
 use crate::history::History;
+use crate::layer::Layer;
 use crate::tools::{make_tool, Button, Outcome, Settings, Tool, ToolContext, ToolId};
 
 pub struct Document {

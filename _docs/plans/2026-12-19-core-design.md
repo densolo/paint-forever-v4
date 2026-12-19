@@ -26,7 +26,7 @@ Today `modules/paint-wasm/src/lib.rs` has a single `Canvas` with `stroke` (one r
 
 ## Design
 
-### Pixels and layers (`bitmap.rs`, `geom.rs`, `color.rs`)
+### Pixels and layers (`bitmap.rs`, `layer.rs`, `geom.rs`, `color.rs`)
 - `Bitmap`: width, height, and RGBA bytes (unpremultiplied, top-left origin). Helpers: get/set a pixel, fill a rect, copy a rect out, swap a rect with a buffer, and blend another bitmap over it ("source over", unpremultiplied) inside a rect.
 - `Rect` (integer, `x, y, w, h`) with `union`, `intersect` and clipping to the image. `Point` is `f64`, because pointer positions are fractional once zoom exists.
 - `Layer` = a `Bitmap` plus two rectangles:

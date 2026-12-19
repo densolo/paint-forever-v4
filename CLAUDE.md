@@ -26,7 +26,7 @@ Design: [`_docs/plans/2026-12-19-core-design.md`](_docs/plans/2026-12-19-core-de
 - **Commit** (Swift's `persistInstrument`): `tool.finish` → save the image pixels under `preview.content()` → blend the preview over the image → push an undo step → clear the preview. It happens when `pointer_up` returns `Outcome::Commit` (stroke tools: one stroke = one undo step), or on `set_tool` / `undo` / `redo` while the tool `has_drawing()`.
 - `tools/`: the `Tool` trait (Swift's `BaseInstrument`): pointer events in image coordinates, painting only into the preview through `ToolContext`. UI chrome (frames, grips, cursors) belongs to the web layer. `DabTool` and `FillTool` are placeholders until the phase 4 pencil.
 - `history.rs`: each step stores only the changed rectangle; undo and redo swap those pixels with the image. Limited by a memory budget (128 MiB); the oldest steps go first.
-- `bitmap.rs` (`Bitmap`, `Layer` with `content` and `damage` rectangles), `geom.rs` (`Point` in `f64`, `Rect`), `color.rs` (`Rgba`, unpremultiplied "source over").
+- `bitmap.rs` (`Bitmap`, the pixel primitive), `layer.rs` (`Layer`: a `Bitmap` with `content` and `damage` rectangles), `geom.rs` (`Point` in `f64`, `Rect`), `color.rs` (`Rgba`, unpremultiplied "source over").
 - `wasm_api.rs`: the only `#[wasm_bindgen]` code. `Editor` wraps `Document`; `image_ptr` / `preview_ptr` / `byte_len` expose the layers; `version()` and `take_dirty()` drive redraws.
 - Keep pure logic in plain Rust modules that compile and test natively; keep `#[wasm_bindgen]` to the thin `wasm_api` layer.
 

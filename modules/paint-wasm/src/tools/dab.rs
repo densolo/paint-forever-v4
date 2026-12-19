@@ -5,9 +5,9 @@
 //! joined by lines, comes in phase 4.
 
 use super::{Button, Outcome, Tool, ToolContext};
-use crate::bitmap::Layer;
 use crate::color::Rgba;
 use crate::geom::{Point, Rect};
+use crate::layer::Layer;
 
 #[derive(Default)]
 pub struct DabTool {

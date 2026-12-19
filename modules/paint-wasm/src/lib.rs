@@ -8,6 +8,7 @@ pub mod color;
 pub mod document;
 pub mod geom;
 pub mod history;
+pub mod layer;
 pub mod tools;
 mod wasm_api;
 

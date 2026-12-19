@@ -17,9 +17,10 @@ mod fill;
 pub use dab::DabTool;
 pub use fill::FillTool;
 
-use crate::bitmap::{Bitmap, Layer};
+use crate::bitmap::Bitmap;
 use crate::color::Rgba;
 use crate::geom::Point;
+use crate::layer::Layer;
 
 /// The pointer button that started a gesture.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
