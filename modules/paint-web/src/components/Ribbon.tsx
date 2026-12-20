@@ -6,7 +6,7 @@ import { ShapeGallery } from './ShapeGallery'
 import { Dropdown, MenuItem } from './Dropdown'
 import { Icon } from './icons'
 import { CUSTOM_SLOTS, PALETTE } from './palette'
-import type { TextStyle, UiTool, ViewOptions } from './ui'
+import { openHelp, type TextStyle, type UiTool, type ViewOptions } from './ui'
 
 export type RibbonTab = 'home' | 'view' | 'text'
 
@@ -26,6 +26,7 @@ interface RibbonProps {
   zoom: number
   onZoom: (zoom: number) => void
   onResizeDialog: () => void
+  onAbout: () => void
   customColors: string[]
   onCustomColor: (hex: string) => void
 }
@@ -42,6 +43,8 @@ export function Ribbon(props: RibbonProps) {
   return (
     <header className="ribbon">
       <div className="quick-access">
+        <img className="app-icon" src="/favicon-32.png" srcSet="/favicon-32.png 1x, /icon-256.png 2x" width={18} height={18} alt="" />
+        <span className="quick-divider" aria-hidden="true" />
         <button type="button" className="icon-button" title="Save (Ctrl+S)" onClick={() => void commands.saveFile(engine)}>
           <Icon name="save" />
         </button>
@@ -60,6 +63,9 @@ export function Ribbon(props: RibbonProps) {
               <MenuItem shortcut="Ctrl+N" onClick={() => (close(), commands.newFile(engine))}>New</MenuItem>
               <MenuItem shortcut="Ctrl+O" onClick={() => (close(), void commands.openFile(engine))}>Open…</MenuItem>
               <MenuItem shortcut="Ctrl+S" onClick={() => (close(), void commands.saveFile(engine))}>Save as PNG</MenuItem>
+              <div className="menu-separator" role="separator" />
+              <MenuItem shortcut="F1" onClick={() => (close(), openHelp())}>Help</MenuItem>
+              <MenuItem onClick={() => (close(), props.onAbout())}>About Paint Forever</MenuItem>
             </>
           )}
         </Dropdown>
@@ -70,6 +76,7 @@ export function Ribbon(props: RibbonProps) {
             Text
           </TabButton>
         )}
+        <button type="button" className="help-button" title="Help (F1)" aria-label="Help" onClick={openHelp}>?</button>
       </nav>
       <div className="panel">
         {tab === 'home' && <HomeTab {...props} />}

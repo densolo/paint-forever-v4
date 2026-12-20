@@ -43,3 +43,14 @@ export function textBoxFor(x0: number, y0: number, x1: number, y1: number, width
   h = Math.max(1, Math.min(h, height - y))
   return { x, y, w, h }
 }
+
+/** The app's source code (File > About). */
+export const REPO_URL = 'https://github.com/densolo/paint-forever-v4'
+
+/** The help page, a static file in public/. */
+export const HELP_URL = '/help.html'
+
+/** Opens the help page in a new tab (the ? button, File > Help, F1). */
+export function openHelp(): void {
+  window.open(HELP_URL, '_blank', 'noopener')
+}

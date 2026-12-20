@@ -1,0 +1,27 @@
+/** File > About Paint Forever: what the app is, where its code lives, the license. */
+import { HELP_URL, REPO_URL } from './ui'
+
+export function AboutDialog({ onClose }: { onClose: () => void }) {
+  return (
+    <div className="dialog-backdrop" onPointerDown={(e) => e.target === e.currentTarget && onClose()}>
+      <div className="dialog about-dialog" role="dialog" aria-labelledby="about-title" onKeyDown={(e) => e.key === 'Escape' && onClose()}>
+        <img className="about-icon" src="/icon-256.png" width={64} height={64} alt="" />
+        <h2 id="about-title">Paint Forever</h2>
+        <p>A simple paint program in the spirit of the classic Windows Paint, for the Mac and the web.</p>
+        <p>
+          <a href={REPO_URL} target="_blank" rel="noreferrer">Source code on GitHub</a>
+          {' · '}
+          <a href={HELP_URL} target="_blank" rel="noreferrer">Help</a>
+          {' · '}
+          <a href="/privacy.html" target="_blank" rel="noreferrer">Privacy</a>
+          {' · '}
+          <a href="https://dc8.app" target="_blank" rel="noreferrer">dc8.app</a>
+        </p>
+        <p className="about-small">MIT license. Not affiliated with Microsoft.</p>
+        <div className="buttons">
+          <button type="button" onClick={onClose} autoFocus>OK</button>
+        </div>
+      </div>
+    </div>
+  )
+}

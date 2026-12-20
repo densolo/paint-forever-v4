@@ -4,10 +4,11 @@ import { Tool } from '../canvas/engine'
 import { renderText } from '../canvas/textRaster'
 import { DEFAULT_ZOOM, zoomIn, zoomOut } from '../canvas/zoom'
 import * as commands from './commands'
+import { AboutDialog } from './AboutDialog'
 import { ResizeDialog } from './ResizeDialog'
 import { Ribbon, type RibbonTab } from './Ribbon'
 import { StatusBar } from './StatusBar'
-import { DEFAULT_TEXT_STYLE, type TextBox, type TextStyle, type UiTool, type ViewOptions } from './ui'
+import { DEFAULT_TEXT_STYLE, type TextBox, type TextStyle, type UiTool, type ViewOptions, openHelp } from './ui'
 import { useOverlay } from './useOverlay'
 import { Workspace } from './Workspace'
 
@@ -30,6 +31,7 @@ export function MainWindow() {
   const [text, setText] = useState<TextBox | null>(null)
   const [textStyle, setTextStyle] = useState<TextStyle>(DEFAULT_TEXT_STYLE)
   const [resizeOpen, setResizeOpen] = useState(false)
+  const [aboutOpen, setAboutOpen] = useState(false)
   const [customColors, setCustomColors] = useState<string[]>([])
   const [pointer, setPointer] = useState<{ x: number; y: number } | null>(null)
   const [gripSize, setGripSize] = useState<{ w: number; h: number } | null>(null)
@@ -111,6 +113,11 @@ export function MainWindow() {
         return
       }
       if (inField) return
+      if (e.key === 'F1') {
+        e.preventDefault()
+        openHelp()
+        return
+      }
       const run = (action: () => void) => {
         e.preventDefault()
         action()
@@ -154,6 +161,7 @@ export function MainWindow() {
         zoom={zoom}
         onZoom={setZoom}
         onResizeDialog={() => (commitText(), setResizeOpen(true))}
+        onAbout={() => setAboutOpen(true)}
         customColors={customColors}
         onCustomColor={(hex) => setCustomColors((list) => [hex, ...list.filter((c) => c !== hex)].slice(0, 10))}
       />
@@ -186,6 +194,7 @@ export function MainWindow() {
           }}
         />
       )}
+      {aboutOpen && <AboutDialog onClose={() => setAboutOpen(false)} />}
     </div>
   )
 }

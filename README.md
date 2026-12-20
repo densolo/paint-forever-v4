@@ -1,9 +1,26 @@
+<p align="center">
+  <img src="modules/paint-web/public/icon-256.png" width="128" alt="Paint Forever icon">
+</p>
+
 # Paint Forever
 
 A cross-platform drawing app (MS Paint analog) targeting web, macOS desktop
 (via Tauri), and later iOS/Android (via Tauri mobile). All drawing compute
 happens in a Rust/WASM module (`modules/paint-wasm`), loaded by the same
 webview on every platform.
+
+Try the web version at **https://paint-forever.dc8.app**.
+
+![Paint Forever with a drawing made of shapes, brush strokes, fill and text](_docs/images/screenshot-drawing.png)
+
+Pasting and annotating images, the everyday use: two pasted images, a box,
+an arrow and text.
+
+![A pasted web page and the app icon, annotated with a red box, an arrow and text](_docs/images/screenshot-annotate.png)
+
+Both pictures are drawn with the page API (`window.paintForever`, see
+[`api.md`](modules/paint-web/public/api.md)); `node scripts/readme-screenshots.mjs`
+regenerates them from the live site (or `--url http://localhost:5173`).
 
 ## Layout
 
