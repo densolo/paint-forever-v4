@@ -204,7 +204,22 @@ function HomeTab({ engine, state, uiTool, onTool, onResizeDialog, customColors, 
       </Group>
 
       <Group label="Size">
-        <Dropdown label={<span className="size-icon"><span style={{ height: Math.min(currentSize, 12) }} /></span>} title="Size" disabled={!sizeEnabled}>
+        {/* A large button like Select and Brushes: lines of growing width, as in MS Paint. */}
+        <Dropdown
+          buttonClassName="large"
+          title={sizeEnabled ? `Size: ${currentSize} px` : 'Size'}
+          disabled={!sizeEnabled}
+          label={
+            <>
+              <span className="size-icon" aria-hidden>
+                {[1, 2, 3, 5].map((h) => (
+                  <span key={h} style={{ height: h }} />
+                ))}
+              </span>
+              <span>Size</span>
+            </>
+          }
+        >
           {(close) => (
             <div className="size-menu">
               {sizes.map((size) => (
