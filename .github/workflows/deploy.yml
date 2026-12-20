@@ -1,13 +1,11 @@
 name: Deploy web
 
 # Publishes the web version to Cloudflare Pages (project `paint-forever`,
-# served at https://paint-forever.dc8.app) when a version tag is pushed:
-#   git tag v0.1.0 && git push origin v0.1.0
-# It can also be run by hand from the Actions tab. Pushes to master only run
-# CI (ci.yml); nothing is published without a tag.
+# served at https://paint-forever.dc8.app) on pushes to `master` or by hand
+# from the Actions tab.
 on:
   push:
-    tags: ['v*']
+    branches: [master]
   workflow_dispatch:
 
 permissions:
@@ -39,7 +37,7 @@ jobs:
           cache-dependency-path: modules/paint-web/pnpm-lock.yaml
       - run: pnpm install --frozen-lockfile
         working-directory: modules/paint-web
-      # The same checks as CI, so a tag never publishes a broken build.
+      # The same checks as CI, so a push never publishes a broken build.
       - run: cargo test -p paint-wasm
       - run: just build-web
       - run: pnpm test
