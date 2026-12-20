@@ -48,7 +48,7 @@ Design: [`_docs/plans/2026-12-19-core-design.md`](_docs/plans/2026-12-19-core-de
 
 ### paint-desktop (`modules/paint-desktop`)
 - `tauri.conf.json`: `devUrl` is `http://localhost:5173`, `frontendDist` is `../paint-web/dist`. macOS bundle targets only. The app identifier is `app.dc8.paintforever.v4` (the `dc8.app` domain reversed; the Swift app is `app.dc8.paintforever`, so both install side by side). Don't change it after a release: the webview keeps its data, reload recovery included, in a folder named after it.
-- `icons/icon.png` is the Swift app's icon (`AppIcon.appiconset/paint-forever-icon3.png`, 1024 px); paint-web's favicons (`public/favicon-16.png`, `favicon-32.png`, `icon-256.png`) are the same icon cropped to its rounded square (`sips -c 824 824 --cropOffset 100 101`, then `sips -z`), so they fill the tab icon like other sites' favicons. iOS and Android are not scaffolded yet (`cargo tauri ios init` / `android init` later).
+- `icons/icon.png` is the Swift app's icon (`AppIcon.appiconset/paint-forever-icon3.png`, 1024 px); paint-web's favicons (`public/favicon-16.png`, `favicon-32.png`, `icon-256.png`) are the same icon cropped to its rounded square (`sips -c 824 824 --cropOffset 100 101`, then `sips -z`), so they fill the tab icon like other sites' favicons. `public/favicon.ico` packs the 16 and 32 px files and a 48 px copy as PNG entries, for Safari and bookmarks, which ask for `/favicon.ico` directly. iOS and Android are not scaffolded yet (`cargo tauri ios init` / `android init` later).
 
 ## Build and test
 

@@ -4,7 +4,10 @@ Plans for larger tasks live in [plans/](plans/), named `YYYY-MM-DD-<slug>.md`. T
 
 ## Active
 
-(nothing in progress)
+### Web hosting on Cloudflare Pages ([plan](plans/2026-12-20-web-hosting.md))
+- [x] Landing page repo `~/dc8/dc8-site` (GitHub `densolo/dc8-site`); deploy workflows; `_headers`.
+- [x] User: Cloudflare zone, nameservers, Worker/Pages setup, secrets, custom domains; both sites live.
+- [ ] `favicon.ico` for both sites (Safari, bookmarks); commit and deploy.
 
 ## Backlog
 
