@@ -1,4 +1,4 @@
-import init, { Brush, brush_thicknesses, Editor, Rotation, Tool } from '../wasm/paint_wasm.js'
+import init, { Brush, brush_sample, brush_thicknesses, Editor, Rotation, Tool } from '../wasm/paint_wasm.js'
 import type { Call, CallLog, Entry } from './callLog'
 import { fromBase64, hexToRgb, rgbToHex, toBase64 } from './codec'
 import { History, type Step, type Swapped } from './history'
@@ -127,6 +127,13 @@ export class Engine {
   /** Brush sizes the Size menu offers for a brush style. */
   static brushSizes(brush: Brush): number[] {
     return Array.from(brush_thicknesses(brush))
+  }
+
+  /** An example stroke of a brush style in `hex`, as RGBA pixels of a white
+   * `width` x `height` image (drawn by the core, for the brush picker). */
+  static brushSample(brush: Brush, width: number, height: number, hex: string): Uint8ClampedArray<ArrayBuffer> {
+    const [r, g, b] = hexToRgb(hex)
+    return new Uint8ClampedArray(brush_sample(brush, width, height, r, g, b))
   }
 
   get width(): number {

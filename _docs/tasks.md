@@ -12,12 +12,18 @@ Plans for larger tasks live in [plans/](plans/), named `YYYY-MM-DD-<slug>.md`. T
 - [x] Browser check of the tools and commands.
 - [x] Reviewed by the user; committed and pushed.
 
+### Brush picker with stroke previews ([plan](plans/2026-12-20-brush-picker.md))
+- [x] Core `brush_sample` with unit tests; `Engine.brushSample`.
+- [x] `BrushPicker`: the Brushes button opens a 3 x 3 grid of samples in Color 1.
+- [x] The big Select and Brushes buttons open their menus.
+- [x] App icon and favicons from the Swift app's icon (replaces Vite's favicon and the placeholder desktop icon).
+- [x] Reviewed; committed and pushed.
+
 ## Backlog
 
 - [ ] Playwright end-to-end tests (real reload, IndexedDB, Web Locks, two tabs, pointer input).
 - [ ] Tauri: native open/save dialogs and multiple windows (needs the dialog and window plugins; ask before adding).
 - [ ] Shapes beyond Line (Swift's `RectInstrument` was a stub).
-- [ ] Replace the placeholder `modules/paint-desktop/icons/icon.png`.
 
 ## Done
 

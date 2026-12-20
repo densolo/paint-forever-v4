@@ -1,6 +1,7 @@
-import { Brush, Engine, Rotation, Tool, type EngineState } from '../canvas/engine'
+import { Engine, Rotation, Tool, type EngineState } from '../canvas/engine'
 import { ZOOM_LEVELS, zoomIn, zoomOut, DEFAULT_ZOOM } from '../canvas/zoom'
 import * as commands from './commands'
+import { BrushPicker } from './BrushPicker'
 import { Dropdown, MenuItem } from './Dropdown'
 import { Icon } from './icons'
 import { CUSTOM_SLOTS, PALETTE } from './palette'
@@ -28,17 +29,6 @@ interface RibbonProps {
   onCustomColor: (hex: string) => void
 }
 
-const BRUSHES: [Brush, string][] = [
-  [Brush.Brush, 'Brush'],
-  [Brush.Calligraphy1, 'Calligraphy brush 1'],
-  [Brush.Calligraphy2, 'Calligraphy brush 2'],
-  [Brush.Airbrush, 'Airbrush'],
-  [Brush.Oil, 'Oil brush'],
-  [Brush.Crayon, 'Crayon'],
-  [Brush.Marker, 'Marker'],
-  [Brush.NaturalPencil, 'Natural pencil'],
-  [Brush.Watercolor, 'Watercolor brush'],
-]
 
 const LINE_SIZES = [1, 3, 5, 8]
 const ERASER_SIZES = [4, 6, 8, 10]
@@ -139,12 +129,18 @@ function HomeTab({ engine, state, uiTool, onTool, onResizeDialog, customColors, 
       </Group>
 
       <Group label="Image">
-        <div className="split">
-          <ToolButton large active={isSelectTool} title="Select" onClick={() => onTool(coreTool === Tool.FreeSelect ? Tool.FreeSelect : Tool.RectSelect)}>
-            <Icon name={coreTool === Tool.FreeSelect ? "freeSelect" : "rectSelect"} />
-            <span>Select</span>
-          </ToolButton>
-          <Dropdown label="" title="Selection options">
+        {/* The whole button opens the menu, like the Brushes button. */}
+        <Dropdown
+          buttonClassName="large"
+          active={isSelectTool}
+          title="Select"
+          label={
+            <>
+              <Icon name={coreTool === Tool.FreeSelect ? 'freeSelect' : 'rectSelect'} />
+              <span>Select</span>
+            </>
+          }
+        >
             {(close) => (
               <>
                 <div className="menu-heading">Selection shapes</div>
@@ -156,8 +152,7 @@ function HomeTab({ engine, state, uiTool, onTool, onResizeDialog, customColors, 
                 <MenuItem checked={state.transparent} onClick={() => (close(), engine.setTransparentSelection(!state.transparent))}>Transparent selection</MenuItem>
               </>
             )}
-          </Dropdown>
-        </div>
+        </Dropdown>
         <div className="stack">
           <button type="button" className="ribbon-button" title="Crop (Ctrl+Shift+X)" disabled={!state.hasSelection} onClick={() => engine.crop()}>
             <Icon name="crop" /> Crop
@@ -191,23 +186,15 @@ function HomeTab({ engine, state, uiTool, onTool, onResizeDialog, customColors, 
       </Group>
 
       <Group label="Brushes">
-        <div className="split">
-          <ToolButton large active={coreTool === Tool.Brush} title={BRUSHES.find(([b]) => b === state.brush)?.[1] ?? 'Brushes'} onClick={() => onTool(Tool.Brush)}>
-            <Icon name="brush" />
-            <span>Brushes</span>
-          </ToolButton>
-          <Dropdown label="" title="Brush styles">
-            {(close) => (
-              <div className="brush-menu">
-                {BRUSHES.map(([brush, name]) => (
-                  <MenuItem key={brush} checked={state.brush === brush} onClick={() => (close(), engine.setBrush(brush))}>
-                    {name}
-                  </MenuItem>
-                ))}
-              </div>
-            )}
-          </Dropdown>
-        </div>
+        <BrushPicker
+          brush={state.brush}
+          active={coreTool === Tool.Brush}
+          primary={state.primary}
+          onPick={(brush) => {
+            onTool(Tool.Brush) // commits open text and leaves the magnifier, like any tool button
+            engine.setBrush(brush)
+          }}
+        />
       </Group>
 
       <Group label="Shapes">

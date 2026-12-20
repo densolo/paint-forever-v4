@@ -11,6 +11,7 @@ pub mod layer;
 pub mod ops;
 pub mod patch;
 pub mod raster;
+pub mod sample;
 pub mod tools;
 mod wasm_api;
 

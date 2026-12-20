@@ -9,6 +9,7 @@
 //! types only convert between JS values and core types and forward to
 //! `Document`; editing logic belongs in the core, where native tests reach it.
 
+mod brush_sample;
 mod button;
 mod editor;
 mod patch;

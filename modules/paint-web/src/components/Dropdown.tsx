@@ -7,10 +7,16 @@ interface DropdownProps {
   /** Renders the menu; call `close` after a choice. */
   children: (close: () => void) => ReactNode
   className?: string
+  /** Extra classes for the button, e.g. `large`. */
+  buttonClassName?: string
+  /** Shows the button as pressed (the tool it belongs to is active). */
+  active?: boolean
+  /** Extra classes for the popup, e.g. a grid instead of a list. */
+  menuClassName?: string
 }
 
-/** A ribbon button that opens a menu below it; closes on outside click or Escape. */
-export function Dropdown({ label, title, disabled, children, className }: DropdownProps) {
+/** A ribbon button that opens a menu (or any popup) below it; closes on outside click or Escape. */
+export function Dropdown({ label, title, disabled, children, className, buttonClassName, active, menuClassName }: DropdownProps) {
   const [open, setOpen] = useState(false)
   const ref = useRef<HTMLDivElement>(null)
 
@@ -32,11 +38,17 @@ export function Dropdown({ label, title, disabled, children, className }: Dropdo
 
   return (
     <div className={`dropdown ${className ?? ''}`} ref={ref}>
-      <button type="button" className="ribbon-button" title={title} disabled={disabled} aria-expanded={open} onClick={() => setOpen(!open)}>
+      <button
+        type="button"
+        className={`ribbon-button${buttonClassName ? ` ${buttonClassName}` : ''}${active ? ' active' : ''}`}
+        title={title} disabled={disabled}
+        aria-expanded={open}
+        onClick={() => setOpen(!open)}
+      >
         {label}
         <span className="caret">▾</span>
       </button>
-      {open && <div className="menu" role="menu">{children(() => setOpen(false))}</div>}
+      {open && <div className={`menu${menuClassName ? ` ${menuClassName}` : ''}`} role="menu">{children(() => setOpen(false))}</div>}
     </div>
   )
 }
