@@ -17,8 +17,13 @@ function imagePixels(engine: Engine): Pixels {
   return { width: engine.width, height: engine.height, pixels: engine.copyImageRect(0, 0, engine.width, engine.height) }
 }
 
+/**
+ * Puts the selection's pixels on the clipboard. It doesn't settle first: a
+ * pasted, moved or scaled image is still floating, and committing it would
+ * drop the selection, so nothing would be copied. As in MS Paint, the
+ * selection stays as it is.
+ */
 export async function copy(engine: Engine): Promise<boolean> {
-  engine.settle()
   const selection = engine.copySelection()
   if (!selection) return false
   try {

@@ -9,7 +9,7 @@
 use paint_wasm::bitmap::Bitmap;
 use paint_wasm::color::Rgba;
 use paint_wasm::document::Document;
-use paint_wasm::geom::{Point, RectF};
+use paint_wasm::geom::{Point, Rect, RectF};
 use paint_wasm::ops::Rotation;
 use paint_wasm::patch::Patch;
 use paint_wasm::tools::{BrushStyle, Button, Event, ShapeKind, ShapePaint, ToolId};
@@ -292,6 +292,31 @@ impl PaintDriver {
     pub fn paste_image(&mut self, image: Bitmap) {
         self.doc.paste(image, Point::new(0.0, 0.0));
         self.settle();
+    }
+
+    /// Places an image as a floating selection with its top-left at `(x, y)`
+    /// (a paste into the visible area, or a drop).
+    pub fn paste_image_at(&mut self, image: Bitmap, x: f64, y: f64) {
+        self.doc.paste(image, Point::new(x, y));
+        self.settle();
+    }
+
+    /// Blends pixels into the image with their top-left at `(x, y)`, as one
+    /// undo step: the text tool's committed text box.
+    pub fn stamp(&mut self, x: i32, y: i32, pixels: &Bitmap) {
+        let rect = Rect::new(x, y, pixels.width() as i32, pixels.height() as i32)
+            .expect("non-empty stamp");
+        self.doc
+            .stamp(rect, pixels.data())
+            .expect("stamp size matches");
+        self.settle();
+    }
+
+    /// Ctrl+C: what the web layer's `copy` command puts on the clipboard, the
+    /// selection's pixels as they look now. It commits nothing, so a floating
+    /// (pasted, moved, scaled) selection stays selected.
+    pub fn copy_selection(&mut self) -> Option<Bitmap> {
+        self.doc.copy_selection()
     }
 
     pub fn undo(&mut self) {

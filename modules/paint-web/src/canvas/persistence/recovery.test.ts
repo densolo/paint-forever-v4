@@ -5,6 +5,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { CallLog } from '../callLog'
 import { Engine, Shape, Tool } from '../engine'
+import { pasteImage } from '../../components/commands'
 import { Autosaver } from './autosaver'
 import { SnapshotStore, type SnapshotDelta } from './snapshotStore'
 
@@ -371,6 +372,34 @@ describe('SnapshotStore', () => {
       slot: 2,
       brushThickness: before.brushThickness,
     })
+  })
+
+  it('rebuilds a composed picture (pastes, a grip resize, an arrow, text) from the log', async () => {
+    const a = await openTab()
+    a.saver.stop()
+    const solid = (w: number, h: number, c: number[]) => {
+      const pixels = new Uint8Array(w * h * 4)
+      for (let i = 0; i < pixels.length; i += 4) pixels.set(c, i)
+      return { width: w, height: h, pixels }
+    }
+    pasteImage(a.engine, solid(60, 40, [255, 0, 0, 255]))
+    pasteImage(a.engine, solid(40, 20, [0, 255, 0, 255]), { x: 100, y: 10 })
+    a.engine.beginStroke(143, 33, 0) // the second image's bottom-right grip
+    a.engine.addPoint(163, 43)
+    a.engine.endStroke(163, 43)
+    a.engine.setShape(Shape.ArrowRight)
+    a.engine.beginStroke(20, 80, 0)
+    a.engine.addPoint(80, 120)
+    a.engine.endStroke(80, 120)
+    a.engine.stamp(110, 100, 2, 2, solid(2, 2, [0, 0, 255, 255]).pixels) // text ink
+    const before = image(a.engine)
+    reload(a.log)
+
+    const b = await openTab()
+    expect(image(b.engine)).toEqual(before)
+    for (let i = 0; i < 4; i++) b.engine.undo()
+    expect(image(b.engine).every((v) => v === 255)).toBe(true)
+    expect(undoState(b.engine).canUndo).toBe(false)
   })
 
   it('replays pasted pixels from the log', async () => {

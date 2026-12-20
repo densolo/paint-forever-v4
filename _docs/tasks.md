@@ -20,6 +20,7 @@ Plans for larger tasks live in [plans/](plans/), named `YYYY-MM-DD-<slug>.md`. T
 
 ## Done
 
+- **2026-12-20 Compose workflow tests**: paste → scale → annotate → copy (`tests/compose.rs`, `components/commands.test.ts`, a reload replay in `recovery.test.ts`). Fixed: Copy right after a paste, move or grip resize copied nothing (it committed the floating image first).
 - **2026-12-20 Shapes** ([plan](plans/2026-12-20-shapes.md)): shared `tools/frame.rs`; `tools/shapes/` with one geometry file per box shape (18) and the line; editable in a frame, Outline and Fill (none or solid, mitered thick outlines), Shift, rotate and flip; Shapes gallery that folds into a button in narrow windows; the autosaver waits for uncommitted tool work. Also the IDEA run configurations on the Just plugin. Commit `7fee5c3`.
 - **2026-12-20 Ribbon polish**: large Size button, top-aligned ribbon buttons, color slot padding. Commit `03b6654`.
 - **2026-12-20 Brush picker with stroke previews** ([plan](plans/2026-12-20-brush-picker.md)): `brush_sample` in the core, a 3 x 3 grid of samples, big Select and Brushes buttons open their menus, app icon and favicons, desktop identifier `app.dc8.paintforever.v4`. Commits `e70358c`, `26f47c9`.
