@@ -770,6 +770,11 @@ select {
   font-size: 11px;
 }
 
+.about-dialog .about-version {
+  margin-top: -4px;
+  font-variant-numeric: tabular-nums;
+}
+
 .about-dialog .buttons {
   justify-content: center;
 }
