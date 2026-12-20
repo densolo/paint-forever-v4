@@ -17,20 +17,21 @@
 pub mod brush;
 mod eraser;
 mod fill;
-mod line;
+pub mod frame;
 mod none;
 mod pencil;
 mod picker;
 pub mod selection;
+pub mod shapes;
 
 pub use brush::{BrushStyle, BrushTool};
 pub use eraser::EraserTool;
 pub use fill::FillTool;
-pub use line::LineTool;
 pub use none::NoTool;
 pub use pencil::PencilTool;
 pub use picker::PickerTool;
 pub use selection::{SelectMode, SelectionTool};
+pub use shapes::{LineTool, ShapeKind, ShapePaint, ShapeTool};
 
 use crate::bitmap::Bitmap;
 use crate::color::Rgba;
@@ -73,6 +74,13 @@ pub struct Settings {
     /// Image pixels per screen pixel (1 / zoom). Grips and hit areas are
     /// defined in screen pixels, like Swift's `GripCursorExtra`.
     pub screen_scale: f64,
+    /// The shape the shape tool draws next.
+    pub shape: ShapeKind,
+    /// Shape outline (button color, line size) and fill (other color).
+    pub outline: ShapePaint,
+    pub fill: ShapePaint,
+    /// Shift is held: square shapes, 45° lines, kept ratios.
+    pub shift: bool,
 }
 
 impl Default for Settings {
@@ -86,6 +94,10 @@ impl Default for Settings {
             brush: BrushStyle::Brush,
             transparent_selection: false,
             screen_scale: 1.0,
+            shape: ShapeKind::Rectangle,
+            outline: ShapePaint::Solid,
+            fill: ShapePaint::None,
+            shift: false,
         }
     }
 }
@@ -171,6 +183,12 @@ pub trait Tool {
     fn as_selection(&mut self) -> Option<&mut SelectionTool> {
         None
     }
+
+    /// The shape tool, when it is the active tool (Image > Rotate turns an
+    /// editable shape).
+    fn as_shape(&mut self) -> Option<&mut ShapeTool> {
+        None
+    }
 }
 
 /// The tools JS can select.
@@ -184,6 +202,8 @@ pub enum ToolId {
     RectSelect,
     FreeSelect,
     Brush,
+    /// The box shapes (`Settings::shape` says which).
+    Shape,
     /// No pixel tool: zoom and text are handled by the web layer.
     None,
 }
@@ -198,6 +218,7 @@ pub fn make_tool(id: ToolId) -> Box<dyn Tool> {
         ToolId::RectSelect => Box::new(SelectionTool::new(SelectMode::Rect)),
         ToolId::FreeSelect => Box::new(SelectionTool::new(SelectMode::FreeForm)),
         ToolId::Brush => Box::new(BrushTool::default()),
+        ToolId::Shape => Box::new(ShapeTool::default()),
         ToolId::None => Box::new(NoTool),
     }
 }

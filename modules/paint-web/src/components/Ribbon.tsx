@@ -2,6 +2,7 @@ import { Engine, Rotation, Tool, type EngineState } from '../canvas/engine'
 import { ZOOM_LEVELS, zoomIn, zoomOut, DEFAULT_ZOOM } from '../canvas/zoom'
 import * as commands from './commands'
 import { BrushPicker } from './BrushPicker'
+import { ShapeGallery } from './ShapeGallery'
 import { Dropdown, MenuItem } from './Dropdown'
 import { Icon } from './icons'
 import { CUSTOM_SLOTS, PALETTE } from './palette'
@@ -109,7 +110,7 @@ function HomeTab({ engine, state, uiTool, onTool, onResizeDialog, customColors, 
   const isSelectTool = coreTool === Tool.RectSelect || coreTool === Tool.FreeSelect
   const sizes = state.tool === Tool.Brush ? Engine.brushSizes(state.brush) : state.tool === Tool.Eraser ? ERASER_SIZES : LINE_SIZES
   const currentSize = state.tool === Tool.Brush ? state.brushThickness : state.tool === Tool.Eraser ? state.eraserThickness : state.lineThickness
-  const sizeEnabled = !uiTool && [Tool.Pencil, Tool.Eraser, Tool.Line, Tool.Brush].includes(state.tool)
+  const sizeEnabled = !uiTool && [Tool.Pencil, Tool.Eraser, Tool.Line, Tool.Shape, Tool.Brush].includes(state.tool)
 
   return (
     <>
@@ -198,9 +199,19 @@ function HomeTab({ engine, state, uiTool, onTool, onResizeDialog, customColors, 
       </Group>
 
       <Group label="Shapes">
-        <div className="tool-grid">
-          <ToolButton active={coreTool === Tool.Line} title="Line" onClick={() => onTool(Tool.Line)}><Icon name="line" /></ToolButton>
-        </div>
+        <ShapeGallery
+          tool={coreTool}
+          shape={state.shape}
+          outline={state.outline}
+          fill={state.fill}
+          onLine={() => onTool(Tool.Line)}
+          onShape={(shape) => {
+            onTool(Tool.Shape) // commits open text and leaves the magnifier
+            engine.setShape(shape)
+          }}
+          onOutline={(on) => engine.setOutline(on)}
+          onFill={(on) => engine.setFill(on)}
+        />
       </Group>
 
       <Group label="Size">

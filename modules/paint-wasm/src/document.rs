@@ -14,8 +14,8 @@ use crate::layer::Layer;
 use crate::ops::{self, Rotation};
 use crate::patch::{Patch, PatchError};
 use crate::tools::{
-    make_tool, BrushStyle, Button, Event, Outcome, Overlay, SelectionTool, Settings, Tool,
-    ToolContext, ToolId,
+    make_tool, BrushStyle, Button, Event, Outcome, Overlay, SelectionTool, Settings, ShapeKind,
+    ShapePaint, Tool, ToolContext, ToolId,
 };
 
 pub struct Document {
@@ -95,6 +95,14 @@ impl Document {
         self.in_gesture
     }
 
+    /// True while some work is not in the image yet: a stroke in progress,
+    /// or tool work that the next commit would write (an editable line or
+    /// shape, a moved selection). The image alone doesn't describe the
+    /// document then, so saving waits.
+    pub fn has_pending_work(&self) -> bool {
+        self.in_gesture || self.tool.has_drawing()
+    }
+
     pub fn version(&self) -> u32 {
         self.version
     }
@@ -131,6 +139,7 @@ impl Document {
 
     pub fn set_primary(&mut self, color: Rgba) {
         self.settings.primary = color;
+        self.refresh_tool();
     }
 
     pub fn set_secondary(&mut self, color: Rgba) {
@@ -158,6 +167,31 @@ impl Document {
         if !style.thicknesses().contains(&self.settings.brush_thickness) {
             self.settings.brush_thickness = style.thicknesses()[0];
         }
+    }
+
+    /// Selects the shape the shape tool draws next. An editable shape is
+    /// committed first, like a tool switch.
+    pub fn set_shape(&mut self, kind: ShapeKind) {
+        if self.tool_id == ToolId::Shape {
+            self.settle();
+        }
+        self.settings.shape = kind;
+    }
+
+    /// The Outline and Fill menus; an editable shape follows them.
+    pub fn set_shape_outline(&mut self, paint: ShapePaint) {
+        self.settings.outline = paint;
+        self.refresh_tool();
+    }
+
+    pub fn set_shape_fill(&mut self, paint: ShapePaint) {
+        self.settings.fill = paint;
+        self.refresh_tool();
+    }
+
+    /// Whether Shift is held. It takes effect on the next pointer event.
+    pub fn set_shift(&mut self, on: bool) {
+        self.settings.shift = on;
     }
 
     pub fn set_transparent_selection(&mut self, on: bool) {
@@ -354,6 +388,15 @@ impl Document {
     pub fn rotate(&mut self, kind: Rotation) {
         if self.has_selection() {
             self.with_selection(|s, ctx| s.transform(ctx, |b| ops::rotate(b, kind)));
+            return;
+        }
+        if self.tool.as_shape().is_some_and(|s| s.is_editing()) {
+            self.cancel_gesture();
+            self.with_tool(|tool, ctx| {
+                if let Some(shape) = tool.as_shape() {
+                    shape.rotate(ctx, kind);
+                }
+            });
             return;
         }
         let rotated = ops::rotate(self.image.bitmap(), kind);

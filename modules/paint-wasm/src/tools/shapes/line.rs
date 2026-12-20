@@ -1,12 +1,13 @@
 //! Line: one straight segment from the press to the release, in the
 //! button's color and the line thickness (Swift's `LineInstrument`). It
 //! stays in the preview after release and is committed by the next press
-//! or a tool switch, so each line is one undo step.
+//! or a tool switch, so each line is one undo step. Shift snaps it to the
+//! nearest multiple of 45°, as in MS Paint.
 
-use super::{paint, Button, Outcome, Overlay, Settings, Tool, ToolContext};
 use crate::color::Rgba;
 use crate::geom::Point;
 use crate::raster::hard_segment;
+use crate::tools::{paint, Button, Outcome, Overlay, Settings, Tool, ToolContext};
 
 #[derive(Default)]
 pub struct LineTool {
@@ -32,8 +33,8 @@ impl Tool for LineTool {
     }
 
     fn pointer_move(&mut self, ctx: &mut ToolContext, p: Point) {
-        if self.start.is_some() {
-            self.end = Some(p);
+        if let Some((a, _)) = self.start {
+            self.end = Some(if ctx.settings.shift { snap_45(a, p) } else { p });
             self.redraw(ctx);
         }
     }
@@ -70,4 +71,15 @@ impl Tool for LineTool {
             ..Overlay::default()
         }
     }
+}
+
+/// `p` moved onto the nearest line through `a` at a multiple of 45°,
+/// keeping its distance along that line.
+fn snap_45(a: Point, p: Point) -> Point {
+    let (dx, dy) = (p.x - a.x, p.y - a.y);
+    let step = std::f64::consts::FRAC_PI_4;
+    let angle = (dy.atan2(dx) / step).round() * step;
+    let (ux, uy) = (angle.cos(), angle.sin());
+    let along = dx * ux + dy * uy;
+    Point::new(a.x + (along * ux).round(), a.y + (along * uy).round())
 }

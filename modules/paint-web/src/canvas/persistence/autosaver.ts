@@ -91,7 +91,10 @@ export class Autosaver {
       await this.saving
       return this.saveNow()
     }
-    if (this.engine.inGesture()) {
+    // Never mid-stroke, and never while the tool holds work the image
+    // doesn't show yet: the save would trim the log entries that recreate
+    // it. The log keeps everything until the work is committed.
+    if (this.engine.hasPendingWork()) {
       this.schedule(GESTURE_RETRY_MS)
       return
     }

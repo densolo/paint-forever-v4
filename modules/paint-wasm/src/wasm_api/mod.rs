@@ -13,6 +13,7 @@ mod brush_sample;
 mod button;
 mod editor;
 mod patch;
+mod shape_outline;
 mod tool;
 
 pub use editor::Editor;

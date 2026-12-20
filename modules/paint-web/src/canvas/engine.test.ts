@@ -1,6 +1,6 @@
 // Integration tests: the Engine and History driving the real WASM core.
 import { afterEach, describe, expect, it } from 'vitest'
-import { Engine, Rotation, Tool } from './engine'
+import { Engine, Rotation, Shape, Tool } from './engine'
 
 const W = 600
 const H = 300
@@ -207,5 +207,59 @@ describe('Engine on the WASM core', () => {
     dab(e, 10, 10)
     e.loadImage(2, 3, new Uint8Array(2 * 3 * 4).fill(255))
     expect(e.getState()).toMatchObject({ width: 2, height: 3, canUndo: false, canRedo: false })
+  })
+
+  it('draws an editable shape and commits it as one step', async () => {
+    const e = await engine()
+    e.setShape(Shape.Rectangle)
+    expect(e.getState()).toMatchObject({ tool: Tool.Shape, shape: Shape.Rectangle, outline: true, fill: false })
+    e.setSize(1)
+    e.beginStroke(10, 10, 0)
+    e.addPoint(50, 30)
+    e.endStroke(50, 30)
+    expect(pixel(e, 10, 10)).toEqual(WHITE) // still editable, in the preview
+    expect(e.overlay().frame).toEqual({ x: 10, y: 10, w: 41, h: 21 })
+
+    e.setFill(true) // the editable shape follows the menu
+    e.setSecondaryColor('#ff0000')
+    e.settle()
+    expect(pixel(e, 10, 10)).toEqual(BLACK)
+    expect(pixel(e, 30, 20)).toEqual(RED)
+    expect(undoState(e)).toEqual({ canUndo: true, canRedo: false })
+    e.undo()
+    expect(pixel(e, 10, 10)).toEqual(WHITE)
+    expect(pixel(e, 30, 20)).toEqual(WHITE)
+  })
+
+  it('Shift draws a square, and rotate turns an editable shape', async () => {
+    const e = await engine()
+    e.setShape(Shape.Oval)
+    e.setShift(true)
+    e.beginStroke(10, 10, 0)
+    e.addPoint(60, 20)
+    e.endStroke(60, 20)
+    e.setShift(false)
+    expect(e.overlay().frame).toEqual({ x: 10, y: 10, w: 51, h: 51 })
+
+    e.beginStroke(30, 30, 0) // inside: resize from nothing, a move by 0
+    e.endStroke(30, 30)
+    e.setShape(Shape.RightTriangle) // commits the oval
+    e.beginStroke(100, 100, 0)
+    e.addPoint(139, 119)
+    e.endStroke(139, 119)
+    e.rotate(Rotation.Right)
+    expect(e.getState()).toMatchObject({ width: W, height: H }) // the image is untouched
+    expect(e.overlay().frame).toEqual({ x: 100, y: 100, w: 20, h: 40 })
+  })
+
+  it('gives gallery icons from the core geometry', () => {
+    const [rect] = Engine.shapeOutline(Shape.Rectangle, 10, 10)
+    expect(rect).toEqual([
+      { x: 0, y: 0 },
+      { x: 10, y: 0 },
+      { x: 10, y: 10 },
+      { x: 0, y: 10 },
+    ])
+    expect(Engine.shapeOutline(Shape.CalloutCloud, 16, 16)).toHaveLength(3) // the cloud and two bubbles
   })
 })

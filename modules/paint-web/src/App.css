@@ -180,6 +180,76 @@ button:disabled {
   gap: 1px;
 }
 
+/* Shapes group: a 7-column gallery and the Outline / Fill menus. */
+.shapes {
+  display: flex;
+  gap: 6px;
+  align-items: flex-start;
+}
+
+.shape-grid {
+  display: grid;
+  grid-template-columns: repeat(7, 22px);
+  gap: 1px;
+  padding: 2px;
+  border: 1px solid #d5d5d5;
+  background: #fff;
+}
+
+.shape-item {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 22px;
+  height: 22px;
+  padding: 0;
+  border: 1px solid transparent;
+  background: none;
+  cursor: default;
+}
+
+.shape-item svg path {
+  fill: none;
+  stroke: #333;
+  stroke-width: 1;
+  stroke-linejoin: round;
+}
+
+.shape-item:hover {
+  border-color: #a9d1f5;
+  background: #e5f1fb;
+}
+
+.shape-item.active {
+  border-color: #62a2e4;
+  background: #cce4f7;
+}
+
+.shapes-popup {
+  padding: 4px;
+}
+
+.shapes-icon {
+  fill: none;
+  stroke: #333;
+}
+
+.shape-options {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.shape-options .ribbon-button {
+  flex-direction: row;
+  gap: 4px;
+  white-space: nowrap;
+}
+
+.option-icon {
+  flex: none;
+}
+
 .check-row {
   display: flex;
   align-items: center;

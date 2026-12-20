@@ -4,12 +4,12 @@ use wasm_bindgen::prelude::*;
 
 use super::button::button_from_js;
 use super::patch::{core_patch, Patch};
-use super::tool::{Brush, Rotation, Tool};
+use super::tool::{Brush, Rotation, Shape, Tool};
 use crate::bitmap::Bitmap;
 use crate::color::Rgba;
 use crate::document::Document;
 use crate::geom::{Point, Rect};
-use crate::tools::{Button, Event};
+use crate::tools::{Button, Event, ShapeKind, ShapePaint};
 
 #[wasm_bindgen]
 pub struct Editor {
@@ -89,6 +89,32 @@ impl Editor {
         self.doc.set_transparent_selection(on);
     }
 
+    pub fn set_shape(&mut self, shape: Shape) {
+        self.doc.set_shape(ShapeKind::from(shape));
+    }
+
+    /// Outline menu: solid (true) or no outline.
+    pub fn set_shape_outline(&mut self, solid: bool) {
+        self.doc.set_shape_outline(if solid {
+            ShapePaint::Solid
+        } else {
+            ShapePaint::None
+        });
+    }
+
+    /// Fill menu: solid (true) or no fill.
+    pub fn set_shape_fill(&mut self, solid: bool) {
+        self.doc.set_shape_fill(if solid {
+            ShapePaint::Solid
+        } else {
+            ShapePaint::None
+        });
+    }
+
+    pub fn set_shift(&mut self, on: bool) {
+        self.doc.set_shift(on);
+    }
+
     /// Image pixels per screen pixel (1 / zoom), so grips keep their size
     /// on screen.
     pub fn set_screen_scale(&mut self, scale: f64) {
@@ -124,6 +150,12 @@ impl Editor {
     /// True between `begin_stroke` and `end_stroke` / `cancel`.
     pub fn in_gesture(&self) -> bool {
         self.doc.in_gesture()
+    }
+
+    /// True while a stroke is in progress or the tool holds work that is
+    /// not committed yet (an editable shape or line, a moved selection).
+    pub fn has_pending_work(&self) -> bool {
+        self.doc.has_pending_work()
     }
 
     /// Changes whenever `overlay` may return something new.

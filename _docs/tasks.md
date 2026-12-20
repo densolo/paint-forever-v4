@@ -4,6 +4,17 @@ Plans for larger tasks live in [plans/](plans/), named `YYYY-MM-DD-<slug>.md`. T
 
 ## Active
 
+### Shapes ([plan](plans/2026-12-20-shapes.md))
+- [x] `tools/frame.rs`: grips, move/resize, orientation, shared with the selection.
+- [x] `tools/shapes/`: `Shape` trait, `ShapeTool`, one file per shape (18 box shapes), Line moved in (Shift snaps it to 45°).
+- [x] Outline and Fill (none or solid; thick outlines mitered), Shift, rotate and flip of an editable shape.
+- [x] Tests: unit, behavior (`tests/shapes.rs`), opt-in sheet `SHAPE_SHEETS=1`, Vitest for the engine actions and recovery.
+- [x] Web: `Tool.Shape`, settings, Shapes gallery (folds into a button in narrow windows), Outline and Fill menus.
+- [x] Autosaver waits while tool work is uncommitted, so an editable shape, line or moved selection survives a reload.
+- [x] Browser check.
+- [x] Reviewed; committed.
+- [ ] Curve and Polygon (second step).
+
 ### Port the rest of the Swift app ([plan](plans/2026-12-20-full-port.md))
 - [x] Core: rasterizer, pencil, eraser, fill, picker, line, rectangle and free-form selection, brushes (all nine styles, textures from the Swift assets), image operations with whole-image undo, text stamp.
 - [x] Rust behavior tests modeled on `PaintDriver` (`modules/paint-wasm/tests/`): ports of the Swift tool, operation, scenario and brush tests, `BrushGapTests` with `StrokeReading`, the opt-in brush sheet (`BRUSH_SHEETS=1`).

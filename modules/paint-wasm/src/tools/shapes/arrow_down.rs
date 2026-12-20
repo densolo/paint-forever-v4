@@ -1,0 +1,14 @@
+//! Down arrow: the right arrow turned a quarter clockwise.
+
+use super::arrow_right::ARROW;
+use super::{place, Shape};
+use crate::geom::{Point, RectF};
+
+pub struct ArrowDown;
+
+impl Shape for ArrowDown {
+    fn paths(&self, r: RectF) -> Vec<Vec<Point>> {
+        let unit: Vec<(f64, f64)> = ARROW.iter().map(|&(u, v)| (1.0 - v, u)).collect();
+        vec![place(r, &unit)]
+    }
+}

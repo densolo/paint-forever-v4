@@ -1,7 +1,7 @@
 <component name="ProjectRunConfigurationManager">
   <configuration default="false" name="Dev + desktop" type="CompoundRunConfigurationType">
-    <toRun name="just dev" type="ShConfigurationType" />
-    <toRun name="just dev-desktop" type="ShConfigurationType" />
+    <toRun name="just dev" type="JustRunConfiguration" />
+    <toRun name="just dev-desktop" type="JustRunConfiguration" />
     <method v="2" />
   </configuration>
 </component>

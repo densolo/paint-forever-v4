@@ -127,6 +127,9 @@ export function Workspace(props: WorkspaceProps) {
       return
     }
     e.currentTarget.setPointerCapture(e.pointerId)
+    // Shift squares shapes and snaps lines; it travels with the pointer
+    // events (the engine logs only changes).
+    engine.setShift(e.shiftKey)
     engine.beginStroke(p.x, p.y, e.button)
     if (state.tool === Tool.Brush && state.brush === Brush.Airbrush) {
       stopAirbrush()
@@ -145,6 +148,7 @@ export function Workspace(props: WorkspaceProps) {
       return
     }
     if (!engine.inGesture()) return
+    engine.setShift(e.shiftKey)
     // Coalesced events keep fast strokes smooth.
     const events = e.nativeEvent.getCoalescedEvents?.() ?? []
     for (const ev of events.length > 0 ? events : [e.nativeEvent]) {
@@ -162,7 +166,10 @@ export function Workspace(props: WorkspaceProps) {
       return
     }
     stopAirbrush()
-    if (engine.inGesture()) engine.endStroke(p.x, p.y)
+    if (engine.inGesture()) {
+      engine.setShift(e.shiftKey)
+      engine.endStroke(p.x, p.y)
+    }
   }
 
   const onPointerCancel = () => {

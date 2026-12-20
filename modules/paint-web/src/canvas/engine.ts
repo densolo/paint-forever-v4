@@ -1,10 +1,10 @@
-import init, { Brush, brush_sample, brush_thicknesses, Editor, Rotation, Tool } from '../wasm/paint_wasm.js'
+import init, { Brush, brush_sample, brush_thicknesses, Editor, Rotation, Shape, shape_outline, Tool } from '../wasm/paint_wasm.js'
 import type { Call, CallLog, Entry } from './callLog'
 import { fromBase64, hexToRgb, rgbToHex, toBase64 } from './codec'
 import { History, type Step, type Swapped } from './history'
 import type { Snapshot } from './persistence/snapshotStore'
 
-export { Brush, Rotation, Tool }
+export { Brush, Rotation, Shape, Tool }
 
 /** Which layer a pixel view shows. */
 export type LayerName = 'image' | 'preview'
@@ -30,6 +30,10 @@ export interface Settings {
   brushThickness: number
   /** Transparent selection: the secondary color doesn't cover what's below. */
   transparent: boolean
+  /** The shape the shape tool draws, and its Outline and Fill menus (solid or none). */
+  shape: Shape
+  outline: boolean
+  fill: boolean
 }
 
 /** Everything the UI observes, as one immutable object per change. */
@@ -68,6 +72,9 @@ export const DEFAULT_SETTINGS: Settings = {
   eraserThickness: 8,
   brushThickness: 3,
   transparent: false,
+  shape: Shape.Rectangle,
+  outline: true,
+  fill: false,
 }
 
 /**
@@ -88,6 +95,8 @@ export class Engine {
   /** True if `create` restored a snapshot (so a save can be incremental). */
   restored = false
   private settings: Settings = { ...DEFAULT_SETTINGS }
+  /** Shift as last sent to the editor (not a document setting). */
+  private shift = false
   private state: EngineState
   private readonly listeners = new Set<() => void>()
   private readonly actionListeners = new Set<() => void>()
@@ -134,6 +143,23 @@ export class Engine {
   static brushSample(brush: Brush, width: number, height: number, hex: string): Uint8ClampedArray<ArrayBuffer> {
     const [r, g, b] = hexToRgb(hex)
     return new Uint8ClampedArray(brush_sample(brush, width, height, r, g, b))
+  }
+
+  /** A shape's paths in a `width` x `height` box, for the gallery icons:
+   * one array of points per path. */
+  static shapeOutline(shape: Shape, width: number, height: number): { x: number; y: number }[][] {
+    const flat = shape_outline(shape, width, height)
+    const paths: { x: number; y: number }[][] = []
+    let path: { x: number; y: number }[] = []
+    for (let i = 0; i < flat.length; i += 2) {
+      if (Number.isNaN(flat[i])) {
+        paths.push(path)
+        path = []
+      } else {
+        path.push({ x: flat[i], y: flat[i + 1] })
+      }
+    }
+    return paths
   }
 
   get width(): number {
@@ -189,6 +215,26 @@ export class Engine {
 
   setTransparentSelection(on: boolean): void {
     this.run(['transparent', on])
+  }
+
+  /** Selects a shape in the Shapes gallery, and with it the shape tool. */
+  setShape(shape: Shape): void {
+    this.run(['shape', shape])
+  }
+
+  /** The Outline menu: solid or no outline. */
+  setOutline(on: boolean): void {
+    this.run(['outline', on])
+  }
+
+  /** The Fill menu: solid or no fill. */
+  setFill(on: boolean): void {
+    this.run(['fill', on])
+  }
+
+  /** Whether Shift is held (square shapes, 45° lines). Logged, not saved. */
+  setShift(on: boolean): void {
+    if (on !== this.shift) this.run(['shift', on])
   }
 
   /** Image pixels per screen pixel (1 / zoom), so selection grips keep their size. */
@@ -345,6 +391,12 @@ export class Engine {
     return this.editor.in_gesture()
   }
 
+  /** True during a stroke or while the tool holds uncommitted work (an
+   * editable shape or line, a moved selection). */
+  hasPendingWork(): boolean {
+    return this.editor.has_pending_work()
+  }
+
   getSettings(): Settings {
     return this.settings
   }
@@ -455,6 +507,9 @@ export class Engine {
     e.set_eraser_thickness(s.eraserThickness)
     e.set_brush_thickness(s.brushThickness)
     e.set_transparent_selection(s.transparent)
+    e.set_shape(s.shape)
+    e.set_shape_outline(s.outline)
+    e.set_shape_fill(s.fill)
   }
 
   private apply(call: Call): void {
@@ -497,6 +552,25 @@ export class Engine {
       case 'transparent':
         e.set_transparent_selection(call[1])
         set({ transparent: call[1] })
+        break
+      case 'shape':
+        // Choosing a shape also selects the shape tool (committing an
+        // editable shape first).
+        e.set_shape(call[1])
+        e.set_tool(Tool.Shape)
+        set({ tool: Tool.Shape, shape: call[1] })
+        break
+      case 'outline':
+        e.set_shape_outline(call[1])
+        set({ outline: call[1] })
+        break
+      case 'fill':
+        e.set_shape_fill(call[1])
+        set({ fill: call[1] })
+        break
+      case 'shift':
+        e.set_shift(call[1])
+        this.shift = call[1]
         break
       case 'screenScale':
         e.set_screen_scale(call[1])

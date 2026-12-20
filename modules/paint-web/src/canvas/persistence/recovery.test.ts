@@ -4,7 +4,7 @@
 // from what the store and the log hold.
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { CallLog } from '../callLog'
-import { Engine } from '../engine'
+import { Engine, Shape, Tool } from '../engine'
 import { Autosaver } from './autosaver'
 import { SnapshotStore, type SnapshotDelta } from './snapshotStore'
 
@@ -230,6 +230,43 @@ describe('Autosaver', () => {
     expect(saves).toHaveLength(1)
     expect(saves[0]).toMatchObject({ tiles: [], put: [], deleted: [] })
     expect(saves[0].manifest.settings?.lineThickness).toBe(9)
+  })
+
+  it('restores the shape settings and an editable shape from the log', async () => {
+    const a = await openTab()
+    a.saver.stop()
+    a.engine.setSecondaryColor('#ff0000')
+    a.engine.setShape(Shape.Star5)
+    a.engine.setFill(true)
+    a.engine.setOutline(false)
+    a.engine.beginStroke(10, 10, 0)
+    a.engine.addPoint(90, 90)
+    a.engine.endStroke(90, 90)
+    reload(a.log)
+
+    const b = await openTab()
+    expect(b.engine.getState()).toMatchObject({ tool: Tool.Shape, shape: Shape.Star5, fill: true, outline: false })
+    expect(b.engine.overlay().frame).toEqual({ x: 10, y: 10, w: 81, h: 81 })
+    b.engine.settle()
+    expect([...b.engine.copyImageRect(50, 50, 1, 1)]).toEqual([255, 0, 0, 255]) // filled with Color 2, committed
+  })
+
+  it('holds saves while a shape is editable, so the reload keeps it', async () => {
+    const a = await spiedTab()
+    dab(a.engine, 10, 10)
+    a.engine.setShape(Shape.Rectangle)
+    a.engine.beginStroke(100, 100, 0)
+    a.engine.addPoint(200, 150)
+    a.engine.endStroke(200, 150)
+    await a.saver.saveNow()
+    expect(a.saves).toHaveLength(0) // the rectangle is only in the preview
+    reload(a.log)
+
+    const b = await openTab()
+    expect(b.engine.overlay().frame).toEqual({ x: 100, y: 100, w: 101, h: 51 })
+    b.engine.settle()
+    expect([...b.engine.copyImageRect(100, 100, 1, 1)]).toEqual([0, 0, 0, 255])
+    expect([...b.engine.copyImageRect(10, 10, 1, 1)]).toEqual([0, 0, 0, 255])
   })
 
   it('never saves during a stroke', async () => {

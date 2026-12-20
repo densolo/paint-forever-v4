@@ -9,10 +9,10 @@
 use paint_wasm::bitmap::Bitmap;
 use paint_wasm::color::Rgba;
 use paint_wasm::document::Document;
-use paint_wasm::geom::Point;
+use paint_wasm::geom::{Point, RectF};
 use paint_wasm::ops::Rotation;
 use paint_wasm::patch::Patch;
-use paint_wasm::tools::{BrushStyle, Button, Event, ToolId};
+use paint_wasm::tools::{BrushStyle, Button, Event, ShapeKind, ShapePaint, ToolId};
 
 use super::brush_cases::{BrushInputMode, BrushStrokeCase};
 
@@ -95,6 +95,38 @@ impl PaintDriver {
         self.doc.set_tool(ToolId::Brush);
         self.doc.set_brush(style);
         self.settle();
+    }
+
+    /// Selects a shape in the Shapes gallery (the shape tool).
+    pub fn select_shape(&mut self, kind: ShapeKind) {
+        self.doc.set_tool(ToolId::Shape);
+        self.doc.set_shape(kind);
+        self.settle();
+    }
+
+    /// The Outline menu: solid or none.
+    pub fn set_outline(&mut self, solid: bool) {
+        self.doc.set_shape_outline(if solid {
+            ShapePaint::Solid
+        } else {
+            ShapePaint::None
+        });
+        self.settle();
+    }
+
+    /// The Fill menu: solid or none.
+    pub fn set_fill(&mut self, solid: bool) {
+        self.doc.set_shape_fill(if solid {
+            ShapePaint::Solid
+        } else {
+            ShapePaint::None
+        });
+        self.settle();
+    }
+
+    /// Holds or releases Shift.
+    pub fn set_shift(&mut self, on: bool) {
+        self.doc.set_shift(on);
     }
 
     /// Commits whatever the current tool holds (a line, a moved selection),
@@ -315,6 +347,11 @@ impl PaintDriver {
 
     pub fn has_selection(&mut self) -> bool {
         self.doc.has_selection()
+    }
+
+    /// The frame of a selection or an editable shape.
+    pub fn frame(&self) -> Option<RectF> {
+        self.doc.overlay().frame
     }
 
     pub fn selection_size(&self) -> Option<(f64, f64)> {

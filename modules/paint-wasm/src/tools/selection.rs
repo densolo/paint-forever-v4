@@ -13,6 +13,7 @@
 //! - In transparent mode, floating pixels in the secondary color are
 //!   see-through (`selectionTransparent`).
 
+use super::frame::{match_grip, resize_or_move, Grip};
 use super::{Button, Outcome, Overlay, Settings, Tool, ToolContext};
 use crate::bitmap::Bitmap;
 use crate::color::Rgba;
@@ -24,30 +25,6 @@ pub enum SelectMode {
     Rect,
     FreeForm,
 }
-
-/// What a press on a selection grabs (Swift's `RectPointGrip`).
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum Grip {
-    None,
-    Body,
-    Border,
-    Left,
-    Right,
-    Top,
-    Bottom,
-    TopLeft,
-    TopRight,
-    BottomLeft,
-    BottomRight,
-}
-
-/// Grip geometry in screen pixels (Swift's `ResizeGrip`): a 5 px square
-/// 1 px outside the frame, plus a margin that still counts as a hit.
-const GRIP_SIDE: f64 = 5.0;
-const GRIP_BORDER: f64 = 1.0;
-const GRIP_SLACK: f64 = 3.0;
-/// How far outside the frame a press still grabs the border.
-const BORDER_SLACK: f64 = 4.0;
 
 enum Gesture {
     Idle,
@@ -423,76 +400,6 @@ impl Tool for SelectionTool {
     fn as_selection(&mut self) -> Option<&mut SelectionTool> {
         Some(self)
     }
-}
-
-/// Moves or resizes `rect` by a pointer delta, depending on the grip
-/// (Swift's `ResizeFrame.resizeOrMoveRect`, with a top-left origin).
-pub fn resize_or_move(rect: RectF, dx: f64, dy: f64, grip: Grip) -> RectF {
-    let mut r = rect;
-    let left = |r: &mut RectF| {
-        r.x += dx;
-        r.w -= dx;
-    };
-    let top = |r: &mut RectF| {
-        r.y += dy;
-        r.h -= dy;
-    };
-    match grip {
-        Grip::None => {}
-        Grip::Body | Grip::Border => r = r.offset(dx, dy),
-        Grip::Left => left(&mut r),
-        Grip::Right => r.w += dx,
-        Grip::Top => top(&mut r),
-        Grip::Bottom => r.h += dy,
-        Grip::TopLeft => {
-            left(&mut r);
-            top(&mut r);
-        }
-        Grip::TopRight => {
-            r.w += dx;
-            top(&mut r);
-        }
-        Grip::BottomLeft => {
-            left(&mut r);
-            r.h += dy;
-        }
-        Grip::BottomRight => {
-            r.w += dx;
-            r.h += dy;
-        }
-    }
-    r
-}
-
-/// What a press at `p` grabs on a frame. `scale` is image pixels per screen
-/// pixel, since grips have a fixed size on screen.
-pub fn match_grip(rect: RectF, p: Point, scale: f64) -> Grip {
-    let r = rect.normalized();
-    let out = (GRIP_BORDER + GRIP_SIDE / 2.0) * scale;
-    let half = (GRIP_SIDE / 2.0 + GRIP_SLACK) * scale;
-    let (cx, cy) = (r.x + r.w / 2.0, r.y + r.h / 2.0);
-    let grips = [
-        (Grip::TopLeft, r.x - out, r.y - out),
-        (Grip::TopRight, r.right() + out, r.y - out),
-        (Grip::BottomLeft, r.x - out, r.bottom() + out),
-        (Grip::BottomRight, r.right() + out, r.bottom() + out),
-        (Grip::Top, cx, r.y - out),
-        (Grip::Right, r.right() + out, cy),
-        (Grip::Bottom, cx, r.bottom() + out),
-        (Grip::Left, r.x - out, cy),
-    ];
-    for (grip, gx, gy) in grips {
-        if (p.x - gx).abs() <= half && (p.y - gy).abs() <= half {
-            return grip;
-        }
-    }
-    if r.contains(p) {
-        return Grip::Body;
-    }
-    if r.inset(-BORDER_SLACK * scale).contains(p) {
-        return Grip::Border;
-    }
-    Grip::None
 }
 
 /// Nearest-neighbor scaling of `src` to `w` × `h`; calls `put(x, y, color)`

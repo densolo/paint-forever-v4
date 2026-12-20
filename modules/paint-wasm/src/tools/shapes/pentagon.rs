@@ -1,0 +1,12 @@
+//! Pentagon: a regular pentagon, point up, stretched to the box.
+
+use super::{fit, star, Shape};
+use crate::geom::{Point, RectF};
+
+pub struct Pentagon;
+
+impl Shape for Pentagon {
+    fn paths(&self, r: RectF) -> Vec<Vec<Point>> {
+        vec![fit(r, &star(5, 1.0))]
+    }
+}

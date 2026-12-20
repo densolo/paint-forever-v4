@@ -1,4 +1,4 @@
-import type { Brush, Rotation, Tool } from '../wasm/paint_wasm.js'
+import type { Brush, Rotation, Shape, Tool } from '../wasm/paint_wasm.js'
 
 /**
  * One recorded engine action. Pixel payloads (paste, stamped text, an
@@ -14,6 +14,10 @@ export type Call =
   | ['brushThickness', number]
   | ['brush', Brush]
   | ['transparent', boolean]
+  | ['shape', Shape]
+  | ['outline', boolean]
+  | ['fill', boolean]
+  | ['shift', boolean]
   | ['screenScale', number]
   | ['begin', number, number, number]
   | ['point', number, number]
