@@ -7,7 +7,14 @@ Plans for larger tasks live in [plans/](plans/), named `YYYY-MM-DD-<slug>.md`. T
 ### Web hosting on Cloudflare Pages ([plan](plans/2026-12-20-web-hosting.md))
 - [x] Landing page repo `~/dc8/dc8-site` (GitHub `densolo/dc8-site`); deploy workflows; `_headers`.
 - [x] User: Cloudflare zone, nameservers, Worker/Pages setup, secrets, custom domains; both sites live.
-- [ ] `favicon.ico` for both sites (Safari, bookmarks); commit and deploy.
+- [x] `favicon.ico` for both sites (Safari, bookmarks): paint-forever live (`b174ce4`); dc8-site committed (`eb31a80`), live once dc8.app is redeployed.
+
+### Touch screens ([plan](plans/2026-12-20-touch.md))
+- [x] Touch basics: no page zoom or long-press callout, one drawing pointer (`canvas/pointerFilter.ts`), Pencil palm rejection.
+- [ ] Two-finger pan and pinch zoom.
+- [ ] Bigger grips for touch.
+- [ ] Touch versions of right-click and Shift.
+- [ ] Playwright touch tests; manual iPad pass.
 
 ## Backlog
 

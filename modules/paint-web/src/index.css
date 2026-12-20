@@ -18,6 +18,9 @@ body,
   height: 100%;
   margin: 0;
   overflow: hidden;
+  /* Panels still scroll, but pinch and double-tap don't zoom the whole UI
+     on touch screens; the canvas has its own zoom. */
+  touch-action: pan-x pan-y;
   color: var(--text);
   background: var(--panel);
 }

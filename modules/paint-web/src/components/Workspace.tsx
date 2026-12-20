@@ -1,5 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState, type PointerEvent as ReactPointerEvent } from 'react'
 import { Brush, Tool, type Engine, type EngineState } from '../canvas/engine'
+import { PointerFilter } from '../canvas/pointerFilter'
 import { Renderer } from '../canvas/renderer'
 import { AREA_SHIFT } from '../canvas/rulers'
 import { LINE_HEIGHT, type TextStyle } from '../canvas/textRaster'
@@ -52,6 +53,8 @@ export function Workspace(props: WorkspaceProps) {
   const [pointer, setPointer] = useState<{ x: number; y: number } | null>(null)
   const [gripDrag, setGripDrag] = useState<{ w: number; h: number } | null>(null)
   const [textDrag, setTextDrag] = useState<{ x0: number; y0: number; x1: number; y1: number } | null>(null)
+  // One drawing pointer at a time, with Pencil palm rejection (touch screens).
+  const [pointers] = useState(() => new PointerFilter())
 
   // The renderer draws the engine's layers on every changed frame.
   useEffect(() => {
@@ -111,6 +114,16 @@ export function Workspace(props: WorkspaceProps) {
   const onPointerDown = (e: ReactPointerEvent<HTMLDivElement>) => {
     if (e.button !== 0 && e.button !== 2) return
     e.preventDefault()
+    const decision = pointers.down(e)
+    if (decision === 'ignore') return
+    if (decision === 'replace') {
+      // A finger (most likely the palm) was drawing when the Pencil landed.
+      stopAirbrush()
+      setTextDrag(null)
+      if (engine.inGesture()) engine.cancel()
+    }
+    // Captured from the start, so the owning pointer's up always arrives here.
+    e.currentTarget.setPointerCapture(e.pointerId)
     const p = toImage(e)
     if (uiTool === 'magnifier') {
       zoomAt(e.button === 2 ? zoomOut(zoom) : zoomIn(zoom), e)
@@ -122,11 +135,9 @@ export function Workspace(props: WorkspaceProps) {
         onCommitText()
         return
       }
-      e.currentTarget.setPointerCapture(e.pointerId)
       setTextDrag({ x0: p.x, y0: p.y, x1: p.x, y1: p.y })
       return
     }
-    e.currentTarget.setPointerCapture(e.pointerId)
     // Shift squares shapes and snaps lines; it travels with the pointer
     // events (the engine logs only changes).
     engine.setShift(e.shiftKey)
@@ -138,6 +149,7 @@ export function Workspace(props: WorkspaceProps) {
   }
 
   const onPointerMove = (e: ReactPointerEvent<HTMLDivElement>) => {
+    if (pointers.busy && !pointers.owns(e)) return
     const p = toImage(e)
     const shown = { x: Math.floor(p.x), y: Math.floor(p.y) }
     const inside = shown.x >= 0 && shown.y >= 0 && shown.x < state.width && shown.y < state.height
@@ -158,6 +170,8 @@ export function Workspace(props: WorkspaceProps) {
   }
 
   const onPointerUp = (e: ReactPointerEvent<HTMLDivElement>) => {
+    if (!pointers.owns(e)) return
+    pointers.release(e)
     const p = toImage(e)
     if (textDrag) {
       const box = textBoxFor(textDrag.x0, textDrag.y0, p.x, p.y, state.width, state.height)
@@ -172,7 +186,9 @@ export function Workspace(props: WorkspaceProps) {
     }
   }
 
-  const onPointerCancel = () => {
+  const onPointerCancel = (e: ReactPointerEvent<HTMLDivElement>) => {
+    if (!pointers.owns(e)) return
+    pointers.release(e)
     stopAirbrush()
     setTextDrag(null)
     if (engine.inGesture()) engine.cancel()
@@ -245,6 +261,7 @@ export function Workspace(props: WorkspaceProps) {
             onPointerMove={onPointerMove}
             onPointerUp={onPointerUp}
             onPointerCancel={onPointerCancel}
+            onLostPointerCapture={(e) => pointers.release(e)}
             onPointerLeave={() => {
               setPointer(null)
               onPointer(null)

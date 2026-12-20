@@ -530,7 +530,9 @@ select {
   position: absolute;
   background: #fff;
   box-shadow: 0 0 4px rgba(0, 0, 0, 0.25);
+  /* Touches draw: no scrolling, zooming or long-press callout here. */
   touch-action: none;
+  -webkit-touch-callout: none;
 }
 
 .page .layer {
@@ -570,6 +572,8 @@ select {
   position: absolute;
   width: 5px;
   height: 5px;
+  touch-action: none;
+  -webkit-touch-callout: none;
   background: #fff;
   border: 1px solid #5d6e83;
   box-sizing: border-box;
