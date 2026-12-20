@@ -45,3 +45,7 @@ See the `justfile` for the full list of recipes (`build-wasm`, `build-web`,
   bundle with `just build-desktop`.
 - iOS/Android targets aren't scaffolded yet; add them later with
   `cargo tauri ios init` / `cargo tauri android init` from `modules/paint-desktop`.
+
+## License
+
+MIT, see [LICENSE](LICENSE).
