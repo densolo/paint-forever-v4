@@ -9,7 +9,7 @@
     "lint": "oxlint",
     "preview": "vite preview",
     "test": "vitest run",
-    "deploy": "wrangler pages deploy dist --project-name paint-forever --branch main"
+    "deploy": "wrangler deploy"
   },
   "dependencies": {
     "react": "^19.2.8",
