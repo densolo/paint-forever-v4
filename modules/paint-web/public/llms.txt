@@ -1,0 +1,13 @@
+# Paint Forever
+
+> A simple paint program in the browser, in the spirit of classic desktop paint apps: pencil, brushes, shapes, fill, text, selections, rotate and resize, open and save PNG, copy and paste images. Each browser tab keeps its own drawing, which survives a reload. No account; nothing is uploaded.
+
+The app runs entirely in the page (Rust compiled to WebAssembly). Fetching the HTML without a browser returns an empty shell; open the page in a browser to use it.
+
+## For AI agents
+
+- [Page API](https://paint-forever.dc8.app/api.md): `window.paintForever`, a JavaScript API to draw lines, shapes, text and pasted images precisely, read pixels, export a PNG and undo. Use it from a tool that can run JavaScript in the page instead of clicking and dragging.
+
+## About
+
+- [dc8](https://dc8.app): the maker's other apps.

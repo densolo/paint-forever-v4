@@ -18,6 +18,8 @@ Plans for larger tasks live in [plans/](plans/), named `YYYY-MM-DD-<slug>.md`. T
 
 ## Backlog
 
+- Claude skill for the page API (zip on the site, plugin in a public repo); headless MCP server on the WASM core for annotating images without a browser ([plan](plans/2026-12-20-agent-api.md), open questions).
+
 - [ ] Playwright end-to-end tests (real reload, IndexedDB, Web Locks, two tabs, pointer input).
 - [ ] Tauri: native open/save dialogs and multiple windows (needs the dialog and window plugins; ask before adding).
 - [ ] Shapes: Curve and Polygon (multi-click tools, `shapes/curve.rs`, `shapes/polygon.rs`); see the [shapes plan](plans/2026-12-20-shapes.md).
@@ -27,6 +29,7 @@ Plans for larger tasks live in [plans/](plans/), named `YYYY-MM-DD-<slug>.md`. T
 
 ## Done
 
+- **2026-12-20 Page API for AI agents** ([plan](plans/2026-12-20-agent-api.md)): `window.paintForever` (`src/agent/agentApi.ts`, 9 tests), docs `public/api.md`, `public/llms.txt`.
 - **2026-12-20 Compose workflow tests**: paste → scale → annotate → copy (`tests/compose.rs`, `components/commands.test.ts`, a reload replay in `recovery.test.ts`). Fixed: Copy right after a paste, move or grip resize copied nothing (it committed the floating image first).
 - **2026-12-20 Shapes** ([plan](plans/2026-12-20-shapes.md)): shared `tools/frame.rs`; `tools/shapes/` with one geometry file per box shape (18) and the line; editable in a frame, Outline and Fill (none or solid, mitered thick outlines), Shift, rotate and flip; Shapes gallery that folds into a button in narrow windows; the autosaver waits for uncommitted tool work. Also the IDEA run configurations on the Just plugin. Commit `7fee5c3`.
 - **2026-12-20 Ribbon polish**: large Size button, top-aligned ribbon buttons, color slot padding. Commit `03b6654`.

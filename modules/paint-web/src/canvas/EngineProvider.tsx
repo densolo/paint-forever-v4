@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import type { ReactNode } from 'react'
+import { installAgentApi } from '../agent/agentApi'
 import { CallLog } from './callLog'
 import { Engine } from './engine'
 import { EngineContext } from './engineContext'
@@ -29,6 +30,7 @@ export function EngineProvider({ width, height, children }: EngineProviderProps)
     let cancelled = false
     let created: Engine | null = null
     let autosaver: Autosaver | null = null
+    let removeAgentApi: (() => void) | null = null
     const log = new CallLog()
 
     void (async () => {
@@ -43,11 +45,14 @@ export function EngineProvider({ width, height, children }: EngineProviderProps)
         autosaver = new Autosaver(e, persistence.store, persistence.tabId, log, { fullSave: !e.restored })
         autosaver.start()
       }
+      // window.paintForever, for AI agents and scripts (docs: public/api.md).
+      removeAgentApi = installAgentApi(e)
       setEngine(e)
     })()
 
     return () => {
       cancelled = true
+      removeAgentApi?.()
       autosaver?.stop()
       created?.dispose()
       setEngine(null)

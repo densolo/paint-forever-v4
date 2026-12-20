@@ -97,3 +97,6 @@ A new commit clears the redo stack. Over 128 MiB, the oldest steps are dropped; 
 
 - **Why not undo by replaying the log?** It gets slower as the history grows, and it requires every tool to stay deterministic forever. The log is only replayed for the few seconds after the last save.
 - **Why not `sessionStorage` for pixels?** It holds about 5 MB of strings per origin; one 800 × 600 image is 1.9 MB raw and about 5 MB as a string. IndexedDB stores binary data directly and has a far larger quota.
+
+## AI agents
+`window.paintForever` (`src/agent/agentApi.ts`) lets code running in the page draw through the same `Engine` actions as the UI, so its work shows on screen, undoes step by step and survives a reload like any other. It holds no state of its own. Docs: `public/api.md`; `public/llms.txt` points AI models to them.
