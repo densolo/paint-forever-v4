@@ -2,6 +2,11 @@
   "$schema": "./node_modules/wrangler/config-schema.json",
   "name": "paint-forever",
   "compatibility_date": "2026-12-20",
+  // Only paint-forever.dc8.app: no public *.workers.dev copy or preview URLs,
+  // which would skip the zone's rules (the /api/errors rate limit) and
+  // duplicate the site for search engines.
+  "workers_dev": false,
+  "preview_urls": false,
   // Only requests that match no file reach this script: the error reports.
   "main": "./worker/index.ts",
   "assets": {
