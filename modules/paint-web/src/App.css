@@ -731,6 +731,8 @@ select {
   font-weight: 700;
   font-size: 12px;
   line-height: 18px;
+  text-align: center;
+  text-decoration: none;
   cursor: pointer;
 }
 

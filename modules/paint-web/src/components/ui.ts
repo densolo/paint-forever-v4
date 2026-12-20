@@ -47,8 +47,14 @@ export function textBoxFor(x0: number, y0: number, x1: number, y1: number, width
 /** The app's source code (File > About). */
 export const REPO_URL = 'https://github.com/densolo/paint-forever-v4'
 
-/** The help page, a static file in public/. */
-export const HELP_URL = '/help.html'
+/** Static pages in public/. Cloudflare serves them at clean URLs (the .html address redirects); the Vite dev server only at .html. */
+const page = (name: string) => (import.meta.env.DEV ? `/${name}.html` : `/${name}`)
+
+/** The help page. */
+export const HELP_URL = page('help')
+
+/** The privacy policy. */
+export const PRIVACY_URL = page('privacy')
 
 /** Opens the help page in a new tab (the ? button, File > Help, F1). */
 export function openHelp(): void {

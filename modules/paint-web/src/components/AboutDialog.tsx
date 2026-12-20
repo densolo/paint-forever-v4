@@ -1,5 +1,5 @@
 /** File > About Paint Forever: what the app is, where its code lives, the license. */
-import { HELP_URL, REPO_URL } from './ui'
+import { HELP_URL, PRIVACY_URL, REPO_URL } from './ui'
 
 export function AboutDialog({ onClose }: { onClose: () => void }) {
   return (
@@ -13,7 +13,7 @@ export function AboutDialog({ onClose }: { onClose: () => void }) {
           {' · '}
           <a href={HELP_URL} target="_blank" rel="noreferrer">Help</a>
           {' · '}
-          <a href="/privacy.html" target="_blank" rel="noreferrer">Privacy</a>
+          <a href={PRIVACY_URL} target="_blank" rel="noreferrer">Privacy</a>
           {' · '}
           <a href="https://dc8.app" target="_blank" rel="noreferrer">dc8.app</a>
         </p>

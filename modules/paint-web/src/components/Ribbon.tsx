@@ -6,7 +6,7 @@ import { ShapeGallery } from './ShapeGallery'
 import { Dropdown, MenuItem } from './Dropdown'
 import { Icon } from './icons'
 import { CUSTOM_SLOTS, PALETTE } from './palette'
-import { openHelp, type TextStyle, type UiTool, type ViewOptions } from './ui'
+import { HELP_URL, openHelp, type TextStyle, type UiTool, type ViewOptions } from './ui'
 
 export type RibbonTab = 'home' | 'view' | 'text'
 
@@ -76,7 +76,7 @@ export function Ribbon(props: RibbonProps) {
             Text
           </TabButton>
         )}
-        <button type="button" className="help-button" title="Help (F1)" aria-label="Help" onClick={openHelp}>?</button>
+        <a className="help-button" href={HELP_URL} target="_blank" rel="noopener" title="Help (F1)" aria-label="Help">?</a>
       </nav>
       <div className="panel">
         {tab === 'home' && <HomeTab {...props} />}

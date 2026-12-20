@@ -18,6 +18,8 @@ Plans for larger tasks live in [plans/](plans/), named `YYYY-MM-DD-<slug>.md`. T
 
 ## Backlog
 
+- [ ] Search: verify dc8.app in Google Search Console and Bing Webmaster Tools (DNS record in Cloudflare), submit the sitemap; list on AlternativeTo, Show HN, r/mac, Product Hunt (user's accounts).
+
 - Claude skill for the page API (zip on the site, plugin in a public repo); headless MCP server on the WASM core for annotating images without a browser ([plan](plans/2026-12-20-agent-api.md), open questions).
 
 - [ ] Playwright end-to-end tests (real reload, IndexedDB, Web Locks, two tabs, pointer input).
@@ -30,6 +32,7 @@ Plans for larger tasks live in [plans/](plans/), named `YYYY-MM-DD-<slug>.md`. T
 ## Done
 
 - 2026-12-20: README screenshots (`scripts/readme-screenshots.mjs`), app icon in the title bar, Help page (`public/help.html`, ? button, F1), File > About, and a privacy policy (`public/privacy.html`).
+- 2026-12-20: SEO: titles and descriptions for real searches, canonical URLs, Open Graph preview image, JSON-LD `WebApplication`, sitemap and robots.txt, crawlable Help link.
 - 2026-12-20: Agent discoverability: hidden note and meta tags in `index.html`, a `console.info` line, and a built-in short `help(topic?)`.
 
 - **2026-12-20 Page API for AI agents** ([plan](plans/2026-12-20-agent-api.md)): `window.paintForever` (`src/agent/agentApi.ts`, 9 tests), docs `public/api.md`, `public/llms.txt`.

@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // Regenerates the README screenshots: opens Paint Forever in headless Chrome,
 // draws two pictures with window.paintForever, and saves the app window as
-// PNGs in _docs/images/. Uses the Chrome DevTools Protocol directly (Node 22's
+// PNGs in _docs/images/, plus the link-preview image public/og-image.png. Uses the Chrome DevTools Protocol directly (Node 22's
 // built-in WebSocket), so it needs no packages.
 //
 //   node scripts/readme-screenshots.mjs [--url http://localhost:5173]
@@ -79,7 +79,7 @@ async function open(cdp, url, ready) {
 
 async function capture(cdp, file, clip) {
   await sleep(400) // let the renderer draw the last frame
-  const { data } = await cdp.send('Page.captureScreenshot', { format: 'png', ...(clip ? { clip: { ...clip, scale: 1 } } : {}) })
+  const { data } = await cdp.send('Page.captureScreenshot', { format: 'png', ...(clip ? { clip: { scale: 1, ...clip } } : {}) })
   writeFileSync(file, Buffer.from(data, 'base64'))
   console.log('wrote', file)
 }
@@ -163,6 +163,8 @@ try {
   await open(cdp, APP, `!!window.paintForever`)
   await evaluate(cdp, SCENE)
   await capture(cdp, join(OUT, 'screenshot-drawing.png'))
+  // The link-preview image (Open Graph): 1200 × 630, title bar to canvas.
+  await capture(cdp, join(ROOT, 'modules', 'paint-web', 'public', 'og-image.png'), { x: 0, y: 0, width: 1010, height: 530, scale: 1200 / 1010 / 2 })
 
   await evaluate(cdp, annotate(shot, row))
   await capture(cdp, join(OUT, 'screenshot-annotate.png'))
