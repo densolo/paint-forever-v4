@@ -32,6 +32,7 @@ Plans for larger tasks live in [plans/](plans/), named `YYYY-MM-DD-<slug>.md`. T
 ## Done
 
 - 2026-12-20: README screenshots (`scripts/readme-screenshots.mjs`), app icon in the title bar, Help page (`public/help.html`, ? button, F1), File > About, and a privacy policy (`public/privacy.html`).
+- 2026-12-20: Anonymous error reports to our own Worker (`/api/errors`, Workers Logs), privacy policy updated; hidden `<h1>`, `<noscript>`, web app manifest; README notes the Swift original.
 - 2026-12-20: SEO: titles and descriptions for real searches, canonical URLs, Open Graph preview image, JSON-LD `WebApplication`, sitemap and robots.txt, crawlable Help link.
 - 2026-12-20: Agent discoverability: hidden note and meta tags in `index.html`, a `console.info` line, and a built-in short `help(topic?)`.
 

@@ -9,6 +9,11 @@ A cross-platform drawing app (MS Paint analog) targeting web, macOS desktop
 happens in a Rust/WASM module (`modules/paint-wasm`), loaded by the same
 webview on every platform.
 
+It is a port of our earlier native macOS app,
+[PaintForever](https://github.com/densolo/paint-forever) (Swift/AppKit), which
+is now archived. That app served as the reference implementation: its
+behavior, tests and known bugs were the spec for this port.
+
 Try the web version at **https://paint-forever.dc8.app**.
 
 ![Paint Forever with a drawing made of shapes, brush strokes, fill and text](_docs/images/screenshot-drawing.png)

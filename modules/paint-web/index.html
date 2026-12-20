@@ -5,7 +5,9 @@
     <link rel="icon" href="/favicon.ico" sizes="48x48" />
     <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png" />
     <link rel="icon" type="image/png" sizes="16x16" href="/favicon-16.png" />
-    <link rel="apple-touch-icon" href="/icon-256.png" />
+    <link rel="apple-touch-icon" sizes="180x180" href="/icon-180.png" />
+    <link rel="manifest" href="/manifest.webmanifest" />
+    <meta name="theme-color" content="#ffffff" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Paint Forever – a simple paint app like MS Paint, for Mac and the browser</title>
     <meta name="description" content="Free paint program in the spirit of classic Windows Paint: pencil, brushes, shapes, text, paste and annotate screenshots. Runs in your browser, nothing uploaded." />
@@ -22,12 +24,14 @@
     <script type="application/ld+json">{"@context": "https://schema.org", "@type": "WebApplication", "name": "Paint Forever", "url": "https://paint-forever.dc8.app/", "description": "Free paint program in the spirit of classic Windows Paint: pencil, brushes, shapes, text, paste and annotate screenshots. Runs in your browser, nothing uploaded.", "applicationCategory": "DesignApplication", "operatingSystem": "Any (web browser)", "browserRequirements": "Requires JavaScript and WebAssembly", "isAccessibleForFree": true, "offers": {"@type": "Offer", "price": "0", "priceCurrency": "USD"}, "image": "https://paint-forever.dc8.app/og-image.png", "screenshot": "https://paint-forever.dc8.app/og-image.png", "author": {"@type": "Organization", "name": "dc8", "url": "https://dc8.app"}}</script>
     <link rel="help" href="/api.md" />
     <style>
-      .agent-note { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+      .visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
     </style>
   </head>
   <body>
+    <h1 class="visually-hidden">Paint Forever</h1>
+    <noscript>Paint Forever is a simple paint program in the spirit of classic Windows Paint: pencil, brushes, shapes, fill, text, and pasting and annotating screenshots. It runs in your browser and needs JavaScript. Help: https://paint-forever.dc8.app/help</noscript>
     <div id="root"></div>
-    <p class="agent-note">For scripts and AI agents: this page has a JavaScript API, window.paintForever (call paintForever.help() for a reference; docs at /api.md, summary at /llms.txt).</p>
+    <p class="visually-hidden">For scripts and AI agents: this page has a JavaScript API, window.paintForever (call paintForever.help() for a reference; docs at /api.md, summary at /llms.txt).</p>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>

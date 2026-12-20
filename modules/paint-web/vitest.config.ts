@@ -6,7 +6,7 @@ import { defineConfig } from 'vitest/config'
 // WASM plugins stay out of tests.
 export default defineConfig({
   test: {
-    include: ['src/**/*.test.ts'],
+    include: ['src/**/*.test.ts', 'worker/**/*.test.ts'],
     environment: 'node',
     setupFiles: ['./vitest.setup.ts'],
   },

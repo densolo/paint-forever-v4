@@ -100,3 +100,10 @@ A new commit clears the redo stack. Over 128 MiB, the oldest steps are dropped; 
 
 ## AI agents
 `window.paintForever` (`src/agent/agentApi.ts`) lets code running in the page draw through the same `Engine` actions as the UI, so its work shows on screen, undoes step by step and survives a reload like any other. It holds no state of its own. Docs: `public/api.md`; `public/llms.txt` points AI models to them.
+
+## Hosting and error reports
+
+The web version is a Cloudflare Worker with static assets (`modules/paint-web/wrangler.jsonc`), deployed by `.github/workflows/deploy.yml` on every push to `master`. Requests for the app's files are served from the assets directly; only requests that match no file reach the Worker script (`worker/index.ts`).
+
+The script handles one route, `POST /api/errors`. The production web build reports uncaught errors and unhandled promise rejections there (`src/errorReporting.ts`): the message, the stack, the build (the commit), the page path, at most five per page load and each message once, skipping noise from extensions and other origins. The Worker refuses anything over 8 KB, keeps only those fields plus the user agent (`worker/report.ts`) and writes one log line to Workers Logs, which keeps it for a few days. Per-request invocation logs are off, so nothing else is stored. Pictures, typed text and the clipboard never leave the page; the privacy policy (`public/privacy.html`) says exactly this.
+

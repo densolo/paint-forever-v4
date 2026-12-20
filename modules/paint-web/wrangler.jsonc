@@ -2,7 +2,16 @@
   "$schema": "./node_modules/wrangler/config-schema.json",
   "name": "paint-forever",
   "compatibility_date": "2026-12-20",
+  // Only requests that match no file reach this script: the error reports.
+  "main": "./worker/index.ts",
   "assets": {
-    "directory": "./dist"
+    "directory": "./dist",
+    "binding": "ASSETS"
+  },
+  // Workers Logs keeps the script's console.log lines (the sanitized error
+  // reports); per-request invocation logs are off, so nothing else is kept.
+  "observability": {
+    "enabled": true,
+    "logs": { "invocation_logs": false }
   }
 }
