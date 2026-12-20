@@ -1,0 +1,12 @@
+# Keeps the pinned GitHub Actions (commit IDs with a version comment) up to
+# date: Dependabot opens a weekly PR that bumps both. Review it like any other
+# change: these actions run in the deploy job, next to the Cloudflare token.
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+    groups:
+      actions:
+        patterns: ["*"]
