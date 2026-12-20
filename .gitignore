@@ -6,3 +6,4 @@ modules/paint-desktop/gen/
 .DS_Store
 .idea/
 *.iml
+.wrangler/

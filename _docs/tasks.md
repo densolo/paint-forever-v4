@@ -7,7 +7,7 @@ Plans for larger tasks live in [plans/](plans/), named `YYYY-MM-DD-<slug>.md`. T
 ### Web hosting on Cloudflare Pages ([plan](plans/2026-12-20-web-hosting.md))
 - [x] Landing page repo `~/dc8/dc8-site` (GitHub `densolo/dc8-site`); deploy workflows; `_headers`.
 - [x] User: Cloudflare zone, nameservers, Worker/Pages setup, secrets, custom domains; both sites live.
-- [x] `favicon.ico` for both sites (Safari, bookmarks): paint-forever live (`b174ce4`); dc8-site committed (`eb31a80`), live once dc8.app is redeployed.
+- [x] `favicon.ico` for both sites (Safari, bookmarks): paint-forever live (`7aadec5`); dc8-site committed (`eb31a80`), live once dc8.app is redeployed.
 
 ### Touch screens ([plan](plans/2026-12-20-touch.md))
 - [x] Touch basics: no page zoom or long-press callout, one drawing pointer (`canvas/pointerFilter.ts`), Pencil palm rejection.
@@ -38,14 +38,14 @@ Plans for larger tasks live in [plans/](plans/), named `YYYY-MM-DD-<slug>.md`. T
 
 - **2026-12-20 Page API for AI agents** ([plan](plans/2026-12-20-agent-api.md)): `window.paintForever` (`src/agent/agentApi.ts`, 9 tests), docs `public/api.md`, `public/llms.txt`.
 - **2026-12-20 Compose workflow tests**: paste → scale → annotate → copy (`tests/compose.rs`, `components/commands.test.ts`, a reload replay in `recovery.test.ts`). Fixed: Copy right after a paste, move or grip resize copied nothing (it committed the floating image first).
-- **2026-12-20 Shapes** ([plan](plans/2026-12-20-shapes.md)): shared `tools/frame.rs`; `tools/shapes/` with one geometry file per box shape (18) and the line; editable in a frame, Outline and Fill (none or solid, mitered thick outlines), Shift, rotate and flip; Shapes gallery that folds into a button in narrow windows; the autosaver waits for uncommitted tool work. Also the IDEA run configurations on the Just plugin. Commit `7fee5c3`.
-- **2026-12-20 Ribbon polish**: large Size button, top-aligned ribbon buttons, color slot padding. Commit `03b6654`.
-- **2026-12-20 Brush picker with stroke previews** ([plan](plans/2026-12-20-brush-picker.md)): `brush_sample` in the core, a 3 x 3 grid of samples, big Select and Brushes buttons open their menus, app icon and favicons, desktop identifier `app.dc8.paintforever.v4`. Commits `e70358c`, `26f47c9`.
-- **2026-12-20 Port the rest of the Swift app** ([plan](plans/2026-12-20-full-port.md)): every tool, brushes, image operations, behavior tests modeled on `PaintDriver`, the MS Paint ribbon and workspace, files and clipboard. Commit `3a55638`.
-- **2026-12-20 Undo history in the web layer, and reload recovery** ([plan](plans/2026-12-19-reload-recovery.md)): JS `History`, IndexedDB snapshots with the call-log tail, Vitest with the real WASM. Commit `090e810`.
-- **2026-12-19 Phase 2: core design in Rust** ([plan](plans/2026-12-19-core-design.md)): document and preview layer, `Tool` trait, stroke API, undo by changed regions, version and dirty tracking; Rust pinned to 1.100.1. Commits `9f61d09`, `72e8699`, `f1c3c2f`, `eadbebb`.
+- **2026-12-20 Shapes** ([plan](plans/2026-12-20-shapes.md)): shared `tools/frame.rs`; `tools/shapes/` with one geometry file per box shape (18) and the line; editable in a frame, Outline and Fill (none or solid, mitered thick outlines), Shift, rotate and flip; Shapes gallery that folds into a button in narrow windows; the autosaver waits for uncommitted tool work. Also the IDEA run configurations on the Just plugin. Commit `aaa4237`.
+- **2026-12-20 Ribbon polish**: large Size button, top-aligned ribbon buttons, color slot padding. Commit `9d3c8c9`.
+- **2026-12-20 Brush picker with stroke previews** ([plan](plans/2026-12-20-brush-picker.md)): `brush_sample` in the core, a 3 x 3 grid of samples, big Select and Brushes buttons open their menus, app icon and favicons, desktop identifier `app.dc8.paintforever.v4`. Commits `0e40bdb`, `586c480`.
+- **2026-12-20 Port the rest of the Swift app** ([plan](plans/2026-12-20-full-port.md)): every tool, brushes, image operations, behavior tests modeled on `PaintDriver`, the MS Paint ribbon and workspace, files and clipboard. Commit `412e34c`.
+- **2026-12-20 Undo history in the web layer, and reload recovery** ([plan](plans/2026-12-19-reload-recovery.md)): JS `History`, IndexedDB snapshots with the call-log tail, Vitest with the real WASM. Commit `cbe9a7b`.
+- **2026-12-19 Phase 2: core design in Rust** ([plan](plans/2026-12-19-core-design.md)): document and preview layer, `Tool` trait, stroke API, undo by changed regions, version and dirty tracking; Rust pinned to 1.100.1. Commits `2008203`, `616636f`, `8661b31`, `b6b33f6`.
 
-### 2026-11-16: Phase 0, groundwork (`fec2524`)
+### 2026-11-16: Phase 0, groundwork (`a3c4b8c`)
 - `CLAUDE.md`, `_docs/tasks.md`, and the [port plan](plans/2026-11-14-port-plan.md).
 - Installed `cargo-watch`. `just test`, `just build-web` and `just dev` pass; `just build-desktop` builds the `.app` (the DMG step failed once, then passed).
 - GitHub repo `densolo/paint-forever-v4` with CI (Rust fmt/clippy/tests, WASM and web build, lint). Added `Canvas::is_empty` for clippy.
