@@ -1,8 +1,8 @@
 /**
  * `window.paintForever`: a JavaScript API for AI agents (and scripts) that
  * can run code in the page, so they can draw precisely instead of clicking
- * and dragging. The docs are `public/api.md` (served at `/api.md`, returned
- * by `help()`); keep them in step with this file.
+ * and dragging. The docs are `public/api.md` (served at `/api.md`) and the
+ * short reference in `help.ts` (returned by `help()`); keep both in step.
  *
  * Every call goes through the `Engine`'s ordinary actions, so it behaves
  * like the UI: the drawing appears on screen, each drawing call is one undo
@@ -15,6 +15,7 @@ import { Brush, Engine, Rotation, Shape, Tool } from '../canvas/engine'
 import { encodePng } from '../canvas/files'
 import { cssFont, DEFAULT_TEXT_STYLE, LINE_HEIGHT, renderText, wrapLines, type TextStyle } from '../canvas/textRaster'
 import { pasteImage as pasteImageCommand } from '../components/commands'
+import { helpText } from './help'
 
 export const API_VERSION = 1
 
@@ -102,6 +103,7 @@ declare global {
 export function installAgentApi(engine: Engine): () => void {
   const api = createAgentApi(engine)
   window.paintForever = api
+  console.info('Paint Forever: window.paintForever is available for scripts and AI agents. paintForever.help() for a reference; full docs at /api.md.')
   return () => {
     if (window.paintForever === api) delete window.paintForever
   }
@@ -142,11 +144,9 @@ export function createAgentApi(engine: Engine) {
   return {
     version: API_VERSION,
 
-    /** The API docs (Markdown), from `/api.md`. */
-    async help(): Promise<string> {
-      const response = await fetch('/api.md')
-      if (!response.ok) throw new Error(`paintForever.help: /api.md returned ${response.status}`)
-      return response.text()
+    /** A short reference (plain text), or details on `topic` such as `'shape'`. The full docs are at `/api.md`. */
+    help(topic?: string): string {
+      return helpText(topic)
     },
 
     getState(): AgentState {

@@ -8,9 +8,15 @@
     <link rel="apple-touch-icon" href="/icon-256.png" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Paint Forever</title>
+    <meta name="description" content="A simple paint program in the spirit of the classic Windows Paint, in your browser. Scripts and AI agents can draw with window.paintForever (docs: /api.md)." />
+    <link rel="help" href="/api.md" />
+    <style>
+      .agent-note { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+    </style>
   </head>
   <body>
     <div id="root"></div>
+    <p class="agent-note">For scripts and AI agents: this page has a JavaScript API, window.paintForever (call paintForever.help() for a reference; docs at /api.md, summary at /llms.txt).</p>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>

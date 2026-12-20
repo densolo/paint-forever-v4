@@ -30,6 +30,7 @@ Plans for larger tasks live in [plans/](plans/), named `YYYY-MM-DD-<slug>.md`. T
 ## Done
 
 - 2026-12-20: README screenshots (`scripts/readme-screenshots.mjs`), app icon in the title bar, Help page (`public/help.html`, ? button, F1), File > About, and a privacy policy (`public/privacy.html`).
+- 2026-12-20: Agent discoverability: hidden note and meta tags in `index.html`, a `console.info` line, and a built-in short `help(topic?)`.
 
 - **2026-12-20 Page API for AI agents** ([plan](plans/2026-12-20-agent-api.md)): `window.paintForever` (`src/agent/agentApi.ts`, 9 tests), docs `public/api.md`, `public/llms.txt`.
 - **2026-12-20 Compose workflow tests**: paste → scale → annotate → copy (`tests/compose.rs`, `components/commands.test.ts`, a reload replay in `recovery.test.ts`). Fixed: Copy right after a paste, move or grip resize copied nothing (it committed the floating image first).

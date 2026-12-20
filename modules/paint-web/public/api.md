@@ -16,7 +16,7 @@ Paint Forever (https://paint-forever.dc8.app) is a simple paint program in the b
 | `getState()` | `{ width, height, tool, color1, color2, lineSize, brushSize, eraserSize, brush, shape, outline, fill, hasSelection, canUndo, canRedo }` |
 | `getPixel(x, y)` | `[r, g, b, a]` |
 | `await getImage(region?)` | The image, or `{ x, y, width, height }` of it, as a PNG data URL. A floating (uncommitted) selection isn't included. |
-| `await help()` | This document. |
+| `help(topic?)` | A short plain-text reference; `help('shape')` and other call names give details. |
 
 ## Drawing
 

@@ -124,4 +124,16 @@ describe('window.paintForever', () => {
     remove()
     expect(window.paintForever).toBeUndefined()
   })
+
+  it('help() returns a short built-in reference, with details per topic', async () => {
+    const { pf } = await setup()
+    const overview = pf.help()
+    expect(overview).toContain('window.paintForever')
+    for (const call of ['pencil(', 'brush(', 'shape(', 'text(', 'pasteImage(', 'getImage(', 'undo()']) expect(overview).toContain(call)
+    expect(overview.length).toBeLessThan(2500)
+    expect(pf.help('shape')).toContain('callout-cloud')
+    expect(pf.help('Paste-Image')).toContain('keepSelected')
+    expect(pf.help('line')).toBe(pf.help('shape'))
+    expect(pf.help('nope')).toContain('No help topic "nope"')
+  })
 })
