@@ -4,10 +4,12 @@ use wasm_bindgen::prelude::*;
 
 use super::button::button_from_js;
 use super::patch::{core_patch, Patch};
-use super::tool::Tool;
+use super::tool::{Brush, Rotation, Tool};
+use crate::bitmap::Bitmap;
 use crate::color::Rgba;
 use crate::document::Document;
 use crate::geom::{Point, Rect};
+use crate::tools::{Button, Event};
 
 #[wasm_bindgen]
 pub struct Editor {
@@ -37,7 +39,8 @@ impl Editor {
         self.doc.image().data().len()
     }
 
-    /// The committed image: RGBA, unpremultiplied, top-left origin.
+    /// The committed image: RGBA, unpremultiplied, top-left origin. The
+    /// pointer changes when the image size changes; read it every time.
     pub fn image_ptr(&self) -> *const u8 {
         self.doc.image().data().as_ptr()
     }
@@ -46,6 +49,8 @@ impl Editor {
     pub fn preview_ptr(&self) -> *const u8 {
         self.doc.preview().data().as_ptr()
     }
+
+    // --- Settings ------------------------------------------------------------
 
     pub fn set_tool(&mut self, tool: Tool) {
         self.doc.set_tool(tool.into());
@@ -59,9 +64,38 @@ impl Editor {
         self.doc.set_secondary(Rgba::rgb(r, g, b));
     }
 
-    pub fn set_thickness(&mut self, thickness: u32) {
-        self.doc.set_thickness(thickness);
+    pub fn set_line_thickness(&mut self, thickness: u32) {
+        self.doc.set_line_thickness(thickness);
     }
+
+    pub fn set_eraser_thickness(&mut self, thickness: u32) {
+        self.doc.set_eraser_thickness(thickness);
+    }
+
+    pub fn set_brush_thickness(&mut self, thickness: u32) {
+        self.doc.set_brush_thickness(thickness);
+    }
+
+    pub fn set_brush(&mut self, brush: Brush) {
+        self.doc.set_brush(brush.into());
+    }
+
+    /// The brush size after `set_brush` (it may have changed).
+    pub fn brush_thickness(&self) -> u32 {
+        self.doc.settings().brush_thickness
+    }
+
+    pub fn set_transparent_selection(&mut self, on: bool) {
+        self.doc.set_transparent_selection(on);
+    }
+
+    /// Image pixels per screen pixel (1 / zoom), so grips keep their size
+    /// on screen.
+    pub fn set_screen_scale(&mut self, scale: f64) {
+        self.doc.set_screen_scale(scale);
+    }
+
+    // --- Gestures ------------------------------------------------------------
 
     /// Starts a gesture at (x, y) in image coordinates. `button` is
     /// `PointerEvent.button`.
@@ -78,6 +112,11 @@ impl Editor {
         self.doc.end_stroke(Point::new(x, y));
     }
 
+    /// Lets the tool act while the button is held still (the airbrush).
+    pub fn tick(&mut self) {
+        self.doc.tick();
+    }
+
     pub fn cancel(&mut self) {
         self.doc.cancel();
     }
@@ -85,6 +124,136 @@ impl Editor {
     /// True between `begin_stroke` and `end_stroke` / `cancel`.
     pub fn in_gesture(&self) -> bool {
         self.doc.in_gesture()
+    }
+
+    /// Changes whenever `overlay` may return something new.
+    pub fn overlay_version(&self) -> u32 {
+        self.doc.overlay_version()
+    }
+
+    /// What to draw over the canvas for the active tool, flattened:
+    /// `[has_frame, x, y, w, h, grips, has_size, size_w, size_h, n, x0, y0, ...]`
+    /// where the last part is a free-form outline of `n` points.
+    pub fn overlay(&self) -> Vec<f64> {
+        let o = self.doc.overlay();
+        let mut out = Vec::with_capacity(10 + o.outline.len() * 2);
+        match o.frame {
+            Some(f) => out.extend([1.0, f.x, f.y, f.w, f.h]),
+            None => out.extend([0.0, 0.0, 0.0, 0.0, 0.0]),
+        }
+        out.push(if o.grips { 1.0 } else { 0.0 });
+        match o.size {
+            Some((w, h)) => out.extend([1.0, w, h]),
+            None => out.extend([0.0, 0.0, 0.0]),
+        }
+        out.push(o.outline.len() as f64);
+        for p in o.outline {
+            out.extend([p.x, p.y]);
+        }
+        out
+    }
+
+    /// Colors picked since the last call, flattened as
+    /// `[r, g, b, button, r, g, b, button, ...]` (button 2 = secondary).
+    pub fn take_picked_colors(&mut self) -> Vec<u8> {
+        let mut out = Vec::new();
+        for event in self.doc.take_events() {
+            match event {
+                Event::ColorPicked { color, button } => {
+                    let b = if button == Button::Secondary { 2 } else { 0 };
+                    out.extend([color.0[0], color.0[1], color.0[2], b]);
+                }
+            }
+        }
+        out
+    }
+
+    // --- Selection and image commands ----------------------------------------
+
+    pub fn has_selection(&mut self) -> bool {
+        self.doc.has_selection()
+    }
+
+    pub fn select_all(&mut self) {
+        self.doc.select_all();
+    }
+
+    pub fn delete_selection(&mut self) {
+        self.doc.delete_selection();
+    }
+
+    pub fn crop(&mut self) {
+        self.doc.crop();
+    }
+
+    /// The size of the selected pixels as `[w, h]`, or an empty array. Call
+    /// it before `copy_selection`.
+    pub fn selection_size(&mut self) -> Vec<u32> {
+        match self.doc.copy_selection() {
+            Some(b) => vec![b.width(), b.height()],
+            None => Vec::new(),
+        }
+    }
+
+    /// The selected pixels (RGBA rows), or an empty array.
+    pub fn copy_selection(&mut self) -> Vec<u8> {
+        self.doc
+            .copy_selection()
+            .map(Bitmap::into_data)
+            .unwrap_or_default()
+    }
+
+    /// Places pixels as a floating selection with its top-left at (x, y).
+    pub fn paste(
+        &mut self,
+        x: f64,
+        y: f64,
+        w: u32,
+        h: u32,
+        pixels: Vec<u8>,
+    ) -> Result<(), JsError> {
+        let bitmap =
+            Bitmap::from_data(w, h, pixels).ok_or_else(|| JsError::new("wrong pixel count"))?;
+        self.doc.paste(bitmap, Point::new(x, y));
+        Ok(())
+    }
+
+    /// Blends pixels into the image at (x, y) as one undo step (text).
+    pub fn stamp(
+        &mut self,
+        x: i32,
+        y: i32,
+        w: i32,
+        h: i32,
+        pixels: Vec<u8>,
+    ) -> Result<(), JsError> {
+        let rect = Rect::new(x, y, w, h).ok_or_else(|| JsError::new("empty stamp"))?;
+        Ok(self.doc.stamp(rect, &pixels)?)
+    }
+
+    pub fn rotate(&mut self, rotation: Rotation) {
+        self.doc.rotate(rotation.into());
+    }
+
+    pub fn resize(&mut self, width: u32, height: u32) {
+        self.doc.resize(width, height);
+    }
+
+    pub fn skew(&mut self, horizontal: f64, vertical: f64) {
+        self.doc.skew(horizontal, vertical);
+    }
+
+    pub fn set_canvas_size(&mut self, width: u32, height: u32) {
+        self.doc.set_canvas_size(width, height);
+    }
+
+    /// Replaces the document with an image (File > Open, File > New). No
+    /// patch is produced; start a new history.
+    pub fn load_image(&mut self, width: u32, height: u32, pixels: Vec<u8>) -> Result<(), JsError> {
+        let bitmap = Bitmap::from_data(width, height, pixels)
+            .ok_or_else(|| JsError::new("wrong pixel count"))?;
+        self.doc.load_image(bitmap);
+        Ok(())
     }
 
     // --- History primitives (the history itself lives in JS) ---------------
@@ -102,16 +271,20 @@ impl Editor {
     }
 
     /// Swaps a patch's pixels into the image (undo or redo) and returns the
-    /// pixels it replaced, which revert it.
+    /// pixels it replaced, which revert it. For a whole-image patch the
+    /// returned pixels are the previous image, of size `width()` × `height()`
+    /// as they were before the call.
     pub fn apply_patch(
         &mut self,
         x: i32,
         y: i32,
         w: i32,
         h: i32,
+        whole: bool,
         pixels: Vec<u8>,
     ) -> Result<Vec<u8>, JsError> {
-        let patch = core_patch(x, y, w, h, pixels).ok_or_else(|| JsError::new("empty patch"))?;
+        let patch =
+            core_patch(x, y, w, h, whole, pixels).ok_or_else(|| JsError::new("empty patch"))?;
         Ok(self.doc.apply_patch(patch)?.pixels)
     }
 
@@ -132,7 +305,8 @@ impl Editor {
         h: i32,
         pixels: Vec<u8>,
     ) -> Result<(), JsError> {
-        let patch = core_patch(x, y, w, h, pixels).ok_or_else(|| JsError::new("empty patch"))?;
+        let patch =
+            core_patch(x, y, w, h, false, pixels).ok_or_else(|| JsError::new("empty patch"))?;
         Ok(self.doc.write_image(&patch)?)
     }
 

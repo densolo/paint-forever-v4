@@ -16,9 +16,17 @@ export interface Step {
   h: number
   /** RGBA rows, `w * h * 4` bytes. Replaced (not mutated) on undo/redo. */
   pixels: Uint8Array
+  /**
+   * The step replaces the whole image, size included (crop, rotate, resize,
+   * skew, canvas size). Then `x`, `y` are 0 and `w`, `h` the size it holds.
+   */
+  whole?: boolean
 }
 
 export type NewStep = Omit<Step, 'id'>
+
+/** What `apply_patch` hands back: the other side of a step. */
+export type Swapped = Pick<Step, 'x' | 'y' | 'w' | 'h' | 'pixels'>
 
 /** What changed since the last `takeChanges`, for an incremental save. */
 export interface HistoryChanges {
@@ -84,14 +92,22 @@ export class History {
 
   /**
    * Undoes the newest step: `apply` swaps its pixels into the image and
-   * returns the pixels it replaced. Returns false if there is nothing to undo.
+   * returns what it replaced (for a whole-image step, with the old size). Returns false if there is nothing to undo.
    */
-  undo(apply: (step: Step) => Uint8Array): boolean {
+  undo(apply: (step: Step) => Swapped): boolean {
     return this.move(this.undoStack, this.redoStack, apply)
   }
 
-  redo(apply: (step: Step) => Uint8Array): boolean {
+  redo(apply: (step: Step) => Swapped): boolean {
     return this.move(this.redoStack, this.undoStack, apply)
+  }
+
+  /** Drops every step (a new document starts a new history). */
+  clear(): void {
+    for (const step of [...this.undoStack, ...this.redoStack]) this.drop(step)
+    this.undoStack = []
+    this.redoStack = []
+    this.layoutChanged = true
   }
 
   layout(): HistoryLayout {
@@ -132,12 +148,12 @@ export class History {
     this.layoutChanged = false
   }
 
-  private move(from: Step[], to: Step[], apply: (step: Step) => Uint8Array): boolean {
+  private move(from: Step[], to: Step[], apply: (step: Step) => Swapped): boolean {
     const step = from.pop()
     if (!step) return false
     const replaced = apply(step)
-    this.bytes += replaced.length - step.pixels.length
-    step.pixels = replaced
+    this.bytes += replaced.pixels.length - step.pixels.length
+    Object.assign(step, replaced)
     to.push(step)
     this.put.set(step.id, step)
     this.layoutChanged = true

@@ -1,0 +1,45 @@
+import { DEFAULT_TEXT_STYLE, type TextStyle } from '../canvas/textRaster'
+
+/** Tools that live in the web layer: the core has no tool for them. */
+export type UiTool = 'text' | 'magnifier' | null
+
+/** View tab toggles. */
+export interface ViewOptions {
+  rulers: boolean
+  gridlines: boolean
+  statusBar: boolean
+}
+
+/** A text box being edited, in image coordinates. */
+export interface TextBox {
+  x: number
+  y: number
+  w: number
+  h: number
+  text: string
+}
+
+export { DEFAULT_TEXT_STYLE, type TextStyle }
+
+/** A click with the text tool makes a box this size (Swift's TextInstrument). */
+export const DEFAULT_TEXT_BOX = { w: 120, h: 30 }
+/** A drag smaller than this still makes a box this size. */
+export const MIN_TEXT_BOX = 20
+
+/**
+ * The box a text-tool drag from (x0, y0) to (x1, y1) makes: a click gets
+ * the default size, a tiny drag the minimum, and the box stays inside the
+ * image (ported from TextToolTests.swift).
+ */
+export function textBoxFor(x0: number, y0: number, x1: number, y1: number, width: number, height: number) {
+  const click = Math.abs(x1 - x0) < 2 && Math.abs(y1 - y0) < 2
+  let x = Math.floor(Math.min(x0, x1))
+  let y = Math.floor(Math.min(y0, y1))
+  let w = click ? DEFAULT_TEXT_BOX.w : Math.max(MIN_TEXT_BOX, Math.round(Math.abs(x1 - x0)))
+  let h = click ? DEFAULT_TEXT_BOX.h : Math.max(MIN_TEXT_BOX, Math.round(Math.abs(y1 - y0)))
+  x = Math.max(0, Math.min(x, width - 1))
+  y = Math.max(0, Math.min(y, height - 1))
+  w = Math.max(1, Math.min(w, width - x))
+  h = Math.max(1, Math.min(h, height - y))
+  return { x, y, w, h }
+}

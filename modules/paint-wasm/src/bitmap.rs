@@ -22,6 +22,19 @@ impl Bitmap {
         }
     }
 
+    /// Wraps an RGBA buffer; `None` if its length is not `width * height * 4`.
+    pub fn from_data(width: u32, height: u32, data: Vec<u8>) -> Option<Bitmap> {
+        (data.len() == width as usize * height as usize * 4).then_some(Bitmap {
+            width,
+            height,
+            data,
+        })
+    }
+
+    pub fn into_data(self) -> Vec<u8> {
+        self.data
+    }
+
     pub fn width(&self) -> u32 {
         self.width
     }
@@ -84,6 +97,29 @@ impl Bitmap {
             for px in self.data[range].as_chunks_mut::<4>().0 {
                 *px = color.0;
             }
+        }
+    }
+
+    /// A new bitmap with the pixels of `rect`; parts outside the bitmap are
+    /// filled with `outside`.
+    pub fn crop(&self, rect: Rect, outside: Rgba) -> Bitmap {
+        let mut out = Bitmap::new(rect.w as u32, rect.h as u32, outside);
+        if let Some(inside) = self.clip(rect) {
+            let pixels = self.copy_rect(inside);
+            out.write_rect(inside.offset(-rect.x, -rect.y), &pixels);
+        }
+        out
+    }
+
+    /// Composites one pixel over the bitmap ("source over").
+    pub fn blend(&mut self, x: i32, y: i32, color: Rgba) -> bool {
+        match self.index(x, y) {
+            Some(i) => {
+                let dst = Rgba(self.data[i..i + 4].try_into().unwrap());
+                self.data[i..i + 4].copy_from_slice(&color.over(dst).0);
+                true
+            }
+            None => false,
         }
     }
 

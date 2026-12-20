@@ -1,17 +1,38 @@
-import type { Tool } from '../wasm/paint_wasm.js'
+import type { Brush, Rotation, Tool } from '../wasm/paint_wasm.js'
 
-/** One recorded engine action. */
+/**
+ * One recorded engine action. Pixel payloads (paste, stamped text, an
+ * opened file) are base64 strings, so the log stays JSON.
+ */
 export type Call =
   | ['tool', Tool]
   | ['primary', number, number, number]
   | ['secondary', number, number, number]
-  | ['thickness', number]
+  | ['slot', 1 | 2]
+  | ['lineThickness', number]
+  | ['eraserThickness', number]
+  | ['brushThickness', number]
+  | ['brush', Brush]
+  | ['transparent', boolean]
+  | ['screenScale', number]
   | ['begin', number, number, number]
   | ['point', number, number]
   | ['end', number, number]
+  | ['tick']
   | ['cancel']
+  | ['settle']
   | ['undo']
   | ['redo']
+  | ['selectAll']
+  | ['deleteSelection']
+  | ['crop']
+  | ['rotate', Rotation]
+  | ['resize', number, number]
+  | ['skew', number, number]
+  | ['canvasSize', number, number]
+  | ['paste', number, number, number, number, string]
+  | ['stamp', number, number, number, number, string]
+  | ['load', number, number, string]
 
 /** An action with its sequence number (the engine numbers every action). */
 export type Entry = [seq: number, call: Call]

@@ -24,6 +24,19 @@ impl Layer {
         }
     }
 
+    /// A layer showing `bitmap`, with no content or damage recorded.
+    pub fn from_bitmap(bitmap: Bitmap) -> Layer {
+        Layer {
+            bitmap,
+            content: None,
+            damage: None,
+        }
+    }
+
+    pub fn into_bitmap(self) -> Bitmap {
+        self.bitmap
+    }
+
     pub fn bitmap(&self) -> &Bitmap {
         &self.bitmap
     }

@@ -4,42 +4,24 @@ Plans for larger tasks live in [plans/](plans/), named `YYYY-MM-DD-<slug>.md`. T
 
 ## Active
 
-### Undo history in the web layer, and reload recovery ([plan](plans/2026-12-19-reload-recovery.md))
-- [x] Install Vitest (5.1.2); `pnpm test` runs it.
-- [x] Rust: patch outbox, `settle`, `apply_patch`, `in_gesture`, `take_image_changes`, `write_image`; removed `history.rs`.
-- [x] JS `History` with Vitest tests; `Engine` uses it.
-- [x] Persistence: tab identity, IndexedDB store, autosaver, call-log tail (now in production too).
-- [x] Browser checks (found and fixed a StrictMode restore bug); `design.md`, CLAUDE.md.
-- [x] Integration tests with the real WASM in Vitest (`engine.test.ts`, `persistence/recovery.test.ts`; `fake-indexeddb` for the store). They found a known bug, marked in `dab_tests.rs`: a 1 px dab at whole coordinates paints nothing.
-- [x] Committed and pushed; CI checked.
+### Port the rest of the Swift app ([plan](plans/2026-12-20-full-port.md))
+- [x] Core: rasterizer, pencil, eraser, fill, picker, line, rectangle and free-form selection, brushes (all nine styles, textures from the Swift assets), image operations with whole-image undo, text stamp.
+- [x] Rust behavior tests modeled on `PaintDriver` (`modules/paint-wasm/tests/`): ports of the Swift tool, operation, scenario and brush tests, `BrushGapTests` with `StrokeReading`, the opt-in brush sheet (`BRUSH_SHEETS=1`).
+- [x] Web: engine API and state for every action, size changes and settings in persistence, MS Paint ribbon (Home, View, Text), workspace with zoom, rulers, gridlines, canvas grips, selection frame, text editing, status bar, Resize and Skew dialog, files and clipboard, shortcuts.
+- [x] Vitest: zoom, rulers, text layout, UI helpers, engine actions, recovery with size and settings changes.
+- [x] Browser check of the tools and commands.
+- [x] Reviewed by the user; committed and pushed.
 
 ## Backlog
 
-### Phase 3: test harness
-- [ ] Playwright end-to-end tests (real reload, IndexedDB, Web Locks, two tabs, pointer input), with phase 4's UI.
-- [ ] Rust driver modeled on `PaintDriver`, with pixel readback.
-- [ ] `BrushStrokeCase`, `BrushInputMode`, `StrokeReading`.
-- [ ] Brush picture sheet (PNG from `cargo test`, opt-in).
-- [ ] Port `PencilToolTests`, `FillToolTests`, `UndoHistoryTests`.
-
-### Phase 4: first complete slice
-- [ ] Pencil with points joined by lines (fixes the 1 px dab known bug in `dab_tests.rs`).
-- [ ] Fill.
-- [ ] Palette with primary and secondary colors.
-- [ ] Undo/redo, one stroke per step.
-- [ ] Minimal ribbon and status bar with coordinates.
-
-### Phase 5
-- [ ] Zoom and rulers (`RulerUtils.marks`).
-- [ ] Rectangle selection, clipboard, line tool.
-- [ ] Texture brushes, crayon first, without the Swift bugs (see the port plan).
-- [ ] Text, open/save through Tauri, multiple windows.
-
-### Smaller items
+- [ ] Playwright end-to-end tests (real reload, IndexedDB, Web Locks, two tabs, pointer input).
+- [ ] Tauri: native open/save dialogs and multiple windows (needs the dialog and window plugins; ask before adding).
+- [ ] Shapes beyond Line (Swift's `RectInstrument` was a stub).
 - [ ] Replace the placeholder `modules/paint-desktop/icons/icon.png`.
 
 ## Done
 
+- **2026-12-20 Undo history in the web layer, and reload recovery** ([plan](plans/2026-12-19-reload-recovery.md)): JS `History`, IndexedDB snapshots with the call-log tail, Vitest with the real WASM. Commit `090e810`.
 - **2026-12-19 Phase 2: core design in Rust** ([plan](plans/2026-12-19-core-design.md)): document and preview layer, `Tool` trait, stroke API, undo by changed regions, version and dirty tracking; Rust pinned to 1.100.1. Commits `9f61d09`, `72e8699`, `f1c3c2f`, `eadbebb`.
 
 ### 2026-11-16: Phase 0, groundwork (`fec2524`)

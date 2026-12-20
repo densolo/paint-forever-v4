@@ -1,15 +1,10 @@
-import init, { Editor, Tool } from '../wasm/paint_wasm.js'
+import init, { Brush, brush_thicknesses, Editor, Rotation, Tool } from '../wasm/paint_wasm.js'
 import type { Call, CallLog, Entry } from './callLog'
-import { History, type Step } from './history'
+import { fromBase64, hexToRgb, rgbToHex, toBase64 } from './codec'
+import { History, type Step, type Swapped } from './history'
 import type { Snapshot } from './persistence/snapshotStore'
 
-export { Tool }
-
-/** Undo/redo availability, for the UI. */
-export interface HistoryState {
-  canUndo: boolean
-  canRedo: boolean
-}
+export { Brush, Rotation, Tool }
 
 /** Which layer a pixel view shows. */
 export type LayerName = 'image' | 'preview'
@@ -22,11 +17,57 @@ export interface DirtyRect {
   h: number
 }
 
+/** The document settings the toolbar shows and sets (saved with snapshots). */
+export interface Settings {
+  tool: Tool
+  brush: Brush
+  primary: string
+  secondary: string
+  /** Which color a palette click or a picker left-click sets: Color 1 or 2. */
+  slot: 1 | 2
+  lineThickness: number
+  eraserThickness: number
+  brushThickness: number
+  /** Transparent selection: the secondary color doesn't cover what's below. */
+  transparent: boolean
+}
+
+/** Everything the UI observes, as one immutable object per change. */
+export interface EngineState extends Settings {
+  width: number
+  height: number
+  hasSelection: boolean
+  canUndo: boolean
+  canRedo: boolean
+}
+
+/** What to draw over the canvas for the active tool, in image coordinates. */
+export interface Overlay {
+  frame: { x: number; y: number; w: number; h: number } | null
+  grips: boolean
+  /** The size for the status bar (a selection or a line being drawn). */
+  size: { w: number; h: number } | null
+  /** A free-form outline being drawn. */
+  outline: { x: number; y: number }[]
+}
+
 export interface EngineOptions {
   /** Records actions so a reload can replay the ones after the last snapshot. */
   log?: CallLog | null
   /** A saved document to restore before replaying the log. */
   snapshot?: Snapshot | null
+}
+
+export const DEFAULT_SETTINGS: Settings = {
+  tool: Tool.Pencil,
+  brush: Brush.Brush,
+  primary: '#000000',
+  secondary: '#ffffff',
+  slot: 1,
+  lineThickness: 1,
+  eraserThickness: 8,
+  brushThickness: 3,
+  transparent: false,
 }
 
 /**
@@ -35,6 +76,10 @@ export interface EngineOptions {
  * memory: the `Renderer` reads them through `layerImageData`, and React
  * never holds them.
  *
+ * The engine also owns the document settings (tool, colors, sizes), since
+ * tools change them too (the color picker). The UI reads them, with the
+ * image size and the undo state, through `subscribe` / `getState`.
+ *
  * Create with `Engine.create`; call `dispose` when done.
  */
 export class Engine {
@@ -42,7 +87,8 @@ export class Engine {
   readonly history = new History()
   /** True if `create` restored a snapshot (so a save can be incremental). */
   restored = false
-  private historyState: HistoryState = { canUndo: false, canRedo: false }
+  private settings: Settings = { ...DEFAULT_SETTINGS }
+  private state: EngineState
   private readonly listeners = new Set<() => void>()
   private readonly actionListeners = new Set<() => void>()
   private disposed = false
@@ -55,26 +101,32 @@ export class Engine {
     this.editor = editor
     this.memory = memory
     this.log = log
+    this.pushSettings(this.settings)
+    this.state = this.buildState()
   }
 
   /**
-   * Loads the WASM module (once per page) and creates an editor of the given
-   * size. Then restores the snapshot, if one is given and fits, and replays
-   * the log entries newer than it. A replay that ends inside a stroke (the
-   * page reloaded mid-stroke) cancels that stroke.
+   * Loads the WASM module (once per page) and creates an editor: at the
+   * snapshot's size if there is one, else `width` × `height`. Then restores
+   * the snapshot and replays the log entries newer than it. A replay that
+   * ends inside a stroke (the page reloaded mid-stroke) cancels that stroke.
    */
   static async create(width: number, height: number, options: EngineOptions = {}): Promise<Engine> {
     const memory = await loadWasm()
     const log = options.log ?? null
-    const engine = new Engine(new Editor(width, height), memory, log)
     const snapshot = options.snapshot
-    if (snapshot && snapshot.manifest.width === width && snapshot.manifest.height === height) {
-      engine.restoreSnapshot(snapshot)
-    }
+    const size = snapshot ? snapshot.manifest : { width, height }
+    const engine = new Engine(new Editor(size.width, size.height), memory, log)
+    if (snapshot) engine.restoreSnapshot(snapshot)
     engine.replay(log?.load() ?? [])
     if (engine.editor.in_gesture()) engine.cancel()
-    engine.refreshHistory()
+    engine.refreshState()
     return engine
+  }
+
+  /** Brush sizes the Size menu offers for a brush style. */
+  static brushSizes(brush: Brush): number[] {
+    return Array.from(brush_thicknesses(brush))
   }
 
   get width(): number {
@@ -85,7 +137,7 @@ export class Engine {
     return this.editor.height()
   }
 
-  // --- Actions -----------------------------------------------------------
+  // --- Settings -------------------------------------------------------------
 
   setTool(tool: Tool): void {
     this.run(['tool', tool])
@@ -99,9 +151,45 @@ export class Engine {
     this.run(['secondary', ...hexToRgb(hex)])
   }
 
-  setThickness(thickness: number): void {
-    this.run(['thickness', thickness])
+  /** Sets the active color slot's color (a palette click). */
+  setActiveColor(hex: string): void {
+    if (this.settings.slot === 2) this.setSecondaryColor(hex)
+    else this.setPrimaryColor(hex)
   }
+
+  setColorSlot(slot: 1 | 2): void {
+    this.run(['slot', slot])
+  }
+
+  /** Sets the size of the active tool (the Size menu). */
+  setSize(size: number): void {
+    switch (this.settings.tool) {
+      case Tool.Eraser:
+        this.run(['eraserThickness', size])
+        break
+      case Tool.Brush:
+        this.run(['brushThickness', size])
+        break
+      default:
+        this.run(['lineThickness', size])
+    }
+  }
+
+  /** Selects a brush style, and with it the brush tool. */
+  setBrush(brush: Brush): void {
+    this.run(['brush', brush])
+  }
+
+  setTransparentSelection(on: boolean): void {
+    this.run(['transparent', on])
+  }
+
+  /** Image pixels per screen pixel (1 / zoom), so selection grips keep their size. */
+  setScreenScale(scale: number): void {
+    this.run(['screenScale', scale])
+  }
+
+  // --- Gestures ---------------------------------------------------------------
 
   /** Starts a gesture. `button` is `PointerEvent.button`. */
   beginStroke(x: number, y: number, button: number): void {
@@ -116,8 +204,21 @@ export class Engine {
     this.run(['end', x, y])
   }
 
+  /** Lets the airbrush spray while the pointer is held still. */
+  tick(): void {
+    const { tool, brush } = this.settings
+    if (tool === Tool.Brush && brush === Brush.Airbrush && this.editor.in_gesture()) {
+      this.run(['tick'])
+    }
+  }
+
   cancel(): void {
     this.run(['cancel'])
+  }
+
+  /** Commits the active tool's pending work (a line, a moved selection). */
+  settle(): void {
+    this.run(['settle'])
   }
 
   undo(): void {
@@ -128,6 +229,71 @@ export class Engine {
     this.run(['redo'])
   }
 
+  // --- Selection and image commands -----------------------------------------
+
+  selectAll(): void {
+    this.run(['selectAll'])
+  }
+
+  deleteSelection(): void {
+    this.run(['deleteSelection'])
+  }
+
+  crop(): void {
+    this.run(['crop'])
+  }
+
+  /** Rotates or flips the selection if there is one, else the image. */
+  rotate(rotation: Rotation): void {
+    this.run(['rotate', rotation])
+  }
+
+  /**
+   * The Resize and Skew dialog: resizes the selection if there is one, else
+   * the image. Skew applies to the whole image only, as in MS Paint.
+   */
+  resizeAndSkew(width: number, height: number, horizontalSkew: number, verticalSkew: number): void {
+    const hadSelection = this.editor.has_selection()
+    const current = this.selectionOrImageSize()
+    if (width !== current.w || height !== current.h) this.run(['resize', width, height])
+    if (!hadSelection && (horizontalSkew !== 0 || verticalSkew !== 0)) {
+      this.run(['skew', horizontalSkew, verticalSkew])
+    }
+  }
+
+  /** The canvas grips: keeps the top-left, fills new area with white. */
+  setCanvasSize(width: number, height: number): void {
+    this.run(['canvasSize', Math.max(1, Math.round(width)), Math.max(1, Math.round(height))])
+  }
+
+  /** The selection's size, or the image's without one (the resize dialog's 100 %). */
+  selectionOrImageSize(): { w: number; h: number } {
+    const size = this.editor.selection_size()
+    return size.length >= 2 ? { w: size[0], h: size[1] } : { w: this.width, h: this.height }
+  }
+
+  /** The selection's pixels (for the clipboard), or null without a selection. */
+  copySelection(): { width: number; height: number; pixels: Uint8Array } | null {
+    const size = this.editor.selection_size()
+    if (size.length < 2) return null
+    return { width: size[0], height: size[1], pixels: this.editor.copy_selection() }
+  }
+
+  /** Places pixels as a floating selection with its top-left at (x, y). */
+  paste(x: number, y: number, width: number, height: number, pixels: Uint8Array): void {
+    this.run(['paste', x, y, width, height, toBase64(pixels)])
+  }
+
+  /** Blends pixels (rendered text) into the image as one undo step. */
+  stamp(x: number, y: number, width: number, height: number, pixels: Uint8Array): void {
+    this.run(['stamp', x, y, width, height, toBase64(pixels)])
+  }
+
+  /** Replaces the document with an image (File > Open, File > New). */
+  loadImage(width: number, height: number, pixels: Uint8Array): void {
+    this.run(['load', width, height, toBase64(pixels)])
+  }
+
   // --- UI state (for useSyncExternalStore; arrow functions keep `this`) ---
 
   readonly subscribe = (listener: () => void): (() => void) => {
@@ -135,12 +301,30 @@ export class Engine {
     return () => this.listeners.delete(listener)
   }
 
-  readonly getHistory = (): HistoryState => this.historyState
+  readonly getState = (): EngineState => this.state
 
   /** Calls `listener` after every action. Returns an unsubscribe function. */
   onAction(listener: () => void): () => void {
     this.actionListeners.add(listener)
     return () => this.actionListeners.delete(listener)
+  }
+
+  /** Changes whenever `overlay()` may have changed. */
+  overlayVersion(): number {
+    return this.editor.overlay_version()
+  }
+
+  overlay(): Overlay {
+    const o = this.editor.overlay()
+    const n = o[9]
+    const outline = []
+    for (let i = 0; i < n; i++) outline.push({ x: o[10 + i * 2], y: o[11 + i * 2] })
+    return {
+      frame: o[0] ? { x: o[1], y: o[2], w: o[3], h: o[4] } : null,
+      grips: o[5] === 1,
+      size: o[6] ? { w: o[7], h: o[8] } : null,
+      outline,
+    }
   }
 
   // --- For persistence -------------------------------------------------------
@@ -152,6 +336,10 @@ export class Engine {
 
   inGesture(): boolean {
     return this.editor.in_gesture()
+  }
+
+  getSettings(): Settings {
+    return this.settings
   }
 
   /** The image area changed since the last call, or `null`. */
@@ -186,7 +374,7 @@ export class Engine {
   /**
    * A layer's pixels as `ImageData` backed directly by WASM memory (no copy).
    * Use it right away and never keep it: `memory.grow()` detaches the
-   * underlying buffer.
+   * underlying buffer, and a size change moves the layers.
    */
   layerImageData(layer: LayerName): ImageData {
     const ptr = layer === 'image' ? this.editor.image_ptr() : this.editor.preview_ptr()
@@ -214,7 +402,7 @@ export class Engine {
     this.apply(call)
     this.lastSeq += 1
     this.log?.record(this.lastSeq, call)
-    this.refreshHistory()
+    this.refreshState()
     for (const listener of this.actionListeners) listener()
   }
 
@@ -238,27 +426,73 @@ export class Engine {
       const y = Math.floor(index / columns) * manifest.tileSize
       const w = Math.min(manifest.tileSize, manifest.width - x)
       const h = Math.min(manifest.tileSize, manifest.height - y)
-      this.editor.write_image(x, y, w, h, pixels)
+      if (w > 0 && h > 0 && pixels.length === w * h * 4) this.editor.write_image(x, y, w, h, pixels)
     }
     this.history.restore(steps, manifest)
+    if (manifest.settings) {
+      this.settings = { ...DEFAULT_SETTINGS, ...manifest.settings }
+      this.pushSettings(this.settings)
+    }
     this.lastSeq = manifest.seq
     this.restored = true
   }
 
+  /** Pushes every setting into the editor (at creation and after a restore). */
+  private pushSettings(s: Settings): void {
+    const e = this.editor
+    e.set_tool(s.tool)
+    e.set_brush(s.brush)
+    e.set_primary_color(...hexToRgb(s.primary))
+    e.set_secondary_color(...hexToRgb(s.secondary))
+    e.set_line_thickness(s.lineThickness)
+    e.set_eraser_thickness(s.eraserThickness)
+    e.set_brush_thickness(s.brushThickness)
+    e.set_transparent_selection(s.transparent)
+  }
+
   private apply(call: Call): void {
     const e = this.editor
+    const set = (changes: Partial<Settings>) => (this.settings = { ...this.settings, ...changes })
     switch (call[0]) {
       case 'tool':
         e.set_tool(call[1])
+        set({ tool: call[1] })
         break
       case 'primary':
         e.set_primary_color(call[1], call[2], call[3])
+        set({ primary: rgbToHex(call[1], call[2], call[3]) })
         break
       case 'secondary':
         e.set_secondary_color(call[1], call[2], call[3])
+        set({ secondary: rgbToHex(call[1], call[2], call[3]) })
         break
-      case 'thickness':
-        e.set_thickness(call[1])
+      case 'slot':
+        set({ slot: call[1] })
+        break
+      case 'lineThickness':
+        e.set_line_thickness(call[1])
+        set({ lineThickness: call[1] })
+        break
+      case 'eraserThickness':
+        e.set_eraser_thickness(call[1])
+        set({ eraserThickness: call[1] })
+        break
+      case 'brushThickness':
+        e.set_brush_thickness(call[1])
+        set({ brushThickness: e.brush_thickness() })
+        break
+      case 'brush':
+        // Selecting a brush also selects the brush tool and snaps the size.
+        e.set_tool(Tool.Brush)
+        e.set_brush(call[1])
+        set({ tool: Tool.Brush, brush: call[1], brushThickness: e.brush_thickness() })
+        break
+      case 'transparent':
+        e.set_transparent_selection(call[1])
+        set({ transparent: call[1] })
+        break
+      case 'screenScale':
+        e.set_screen_scale(call[1])
         break
       case 'begin':
         e.begin_stroke(call[1], call[2], call[3])
@@ -269,35 +503,115 @@ export class Engine {
       case 'end':
         e.end_stroke(call[1], call[2])
         break
+      case 'tick':
+        e.tick()
+        break
       case 'cancel':
         e.cancel()
+        break
+      case 'settle':
+        e.settle()
         break
       case 'undo':
       case 'redo': {
         // Commit pending work first, so the undo removes it.
         e.settle()
         this.drainPatches()
-        const applyStep = (step: Step) => e.apply_patch(step.x, step.y, step.w, step.h, step.pixels)
+        const applyStep = (step: Step): Swapped => {
+          // A whole-image patch hands back the current image, at its size.
+          const back = step.whole ? { x: 0, y: 0, w: this.width, h: this.height } : step
+          const pixels = e.apply_patch(step.x, step.y, step.w, step.h, step.whole ?? false, step.pixels)
+          return { x: back.x, y: back.y, w: back.w, h: back.h, pixels }
+        }
         if (call[0] === 'undo') this.history.undo(applyStep)
         else this.history.redo(applyStep)
         break
       }
+      case 'selectAll':
+        e.select_all()
+        set({ tool: Tool.RectSelect })
+        break
+      case 'deleteSelection':
+        e.delete_selection()
+        break
+      case 'crop':
+        e.crop()
+        break
+      case 'rotate':
+        e.rotate(call[1])
+        break
+      case 'resize':
+        e.resize(call[1], call[2])
+        break
+      case 'skew':
+        e.skew(call[1], call[2])
+        break
+      case 'canvasSize':
+        e.set_canvas_size(call[1], call[2])
+        break
+      case 'paste':
+        e.paste(call[1], call[2], call[3], call[4], fromBase64(call[5]))
+        set({ tool: Tool.RectSelect })
+        break
+      case 'stamp':
+        e.stamp(call[1], call[2], call[3], call[4], fromBase64(call[5]))
+        break
+      case 'load':
+        e.load_image(call[1], call[2], fromBase64(call[3]))
+        // A new document starts a new history.
+        this.history.clear()
+        break
     }
     this.drainPatches()
+    this.applyPickedColors()
   }
 
   /** Moves the patches of new commits from Rust into the history. */
   private drainPatches(): void {
     for (let patch = this.editor.take_patch(); patch; patch = this.editor.take_patch()) {
-      this.history.push({ x: patch.x, y: patch.y, w: patch.w, h: patch.h, pixels: patch.pixels })
+      const step = { x: patch.x, y: patch.y, w: patch.w, h: patch.h, pixels: patch.pixels }
+      this.history.push(patch.whole ? { ...step, whole: true } : step)
       patch.free()
     }
   }
 
-  private refreshHistory(): void {
-    const { canUndo, canRedo } = this.history
-    if (canUndo === this.historyState.canUndo && canRedo === this.historyState.canRedo) return
-    this.historyState = { canUndo, canRedo }
+  /**
+   * The color picker reports picks as events. A right-click (button 2) or
+   * a left-click with Color 2 active sets the secondary color. Picks happen
+   * again on replay, so they need no log entries of their own.
+   */
+  private applyPickedColors(): void {
+    const picked = this.editor.take_picked_colors()
+    for (let i = 0; i + 3 < picked.length; i += 4) {
+      const [r, g, b, button] = [picked[i], picked[i + 1], picked[i + 2], picked[i + 3]]
+      const hex = rgbToHex(r, g, b)
+      if (button === 2 || this.settings.slot === 2) {
+        this.editor.set_secondary_color(r, g, b)
+        this.settings = { ...this.settings, secondary: hex }
+      } else {
+        this.editor.set_primary_color(r, g, b)
+        this.settings = { ...this.settings, primary: hex }
+      }
+    }
+  }
+
+  private buildState(): EngineState {
+    return {
+      ...this.settings,
+      width: this.editor.width(),
+      height: this.editor.height(),
+      hasSelection: this.editor.has_selection(),
+      canUndo: this.history.canUndo,
+      canRedo: this.history.canRedo,
+    }
+  }
+
+  private refreshState(): void {
+    const next = this.buildState()
+    const prev = this.state
+    const same = (Object.keys(next) as (keyof EngineState)[]).every((k) => next[k] === prev[k])
+    if (same) return
+    this.state = next
     for (const listener of this.listeners) listener()
   }
 }
@@ -314,11 +628,6 @@ let wasmLoad: Promise<WebAssembly.Memory> | null = null
 function loadWasm(): Promise<WebAssembly.Memory> {
   wasmLoad ??= init().then((output) => output.memory)
   return wasmLoad
-}
-
-function hexToRgb(hex: string): [number, number, number] {
-  const value = parseInt(hex.slice(1), 16)
-  return [(value >> 16) & 255, (value >> 8) & 255, value & 255]
 }
 
 if (import.meta.hot) {

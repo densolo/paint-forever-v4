@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { History, type NewStep, type Step } from './history'
+import { History, type NewStep, type Step, type Swapped } from './history'
 
 /** A step of `w * h` pixels, every byte set to `fill`. */
 function step(fill: number, w = 2, h = 2): NewStep {
@@ -19,10 +19,10 @@ function fakeImage(initial: number) {
     set(v: number) {
       value = v
     },
-    apply(s: Step): Uint8Array {
+    apply(s: Step): Swapped {
       const replaced = new Uint8Array(s.pixels.length).fill(value)
       value = s.pixels[0]
-      return replaced
+      return { x: s.x, y: s.y, w: s.w, h: s.h, pixels: replaced }
     },
   }
 }
@@ -133,5 +133,20 @@ describe('History', () => {
     second.restore(saved, layout)
     second.undo((s) => image.apply(s))
     expect(image.value).toBe(0)
+  })
+
+  it('whole-image steps swap their size too', () => {
+    const h = new History()
+    h.push({ x: 0, y: 0, w: 4, h: 2, pixels: new Uint8Array(32), whole: true })
+    // Undo hands back the current image, 2 x 2.
+    h.undo(() => ({ x: 0, y: 0, w: 2, h: 2, pixels: new Uint8Array(16) }))
+    expect(h.totalBytes).toBe(16)
+    let seen: Step | null = null
+    h.redo((s) => {
+      seen = { ...s }
+      return { x: 0, y: 0, w: 4, h: 2, pixels: new Uint8Array(32) }
+    })
+    expect(seen).toMatchObject({ w: 2, h: 2, whole: true })
+    expect(h.totalBytes).toBe(32)
   })
 })

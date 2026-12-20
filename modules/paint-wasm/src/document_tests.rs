@@ -1,7 +1,8 @@
 //! Unit tests for `document.rs`, a child module of it (private items are visible).
 
 use super::*;
-use crate::tools::draw_disc;
+use crate::raster::hard_segment;
+use crate::tools::paint;
 
 const RED: Rgba = Rgba([255, 0, 0, 255]);
 
@@ -11,7 +12,7 @@ fn p(x: f64, y: f64) -> Point {
 
 fn doc() -> Document {
     let mut d = Document::new(40, 30);
-    d.set_thickness(4);
+    d.set_line_thickness(4);
     d
 }
 
@@ -76,7 +77,8 @@ struct KeepTool {
 
 impl Tool for KeepTool {
     fn pointer_down(&mut self, ctx: &mut ToolContext, p: Point, button: Button) {
-        draw_disc(ctx.preview, p, 4, ctx.settings.color(button));
+        let color = ctx.settings.color(button);
+        paint(ctx.preview, color, |plot| hard_segment(p, p, 4, plot));
         self.drawing = true;
     }
     fn pointer_move(&mut self, _ctx: &mut ToolContext, _p: Point) {}
@@ -276,7 +278,7 @@ fn fill_is_one_patch_and_same_color_adds_none() {
 #[test]
 fn patch_holds_only_the_stroke_area() {
     let mut d = Document::new(1000, 1000);
-    d.set_thickness(4);
+    d.set_line_thickness(4);
     stroke(&mut d, &[(500.0, 500.0)]);
     assert_eq!(d.take_patch().unwrap().pixels.len(), 4 * 4 * 4);
 }
@@ -284,15 +286,9 @@ fn patch_holds_only_the_stroke_area() {
 #[test]
 fn invalid_patches_are_rejected() {
     let mut d = doc();
-    let outside = Patch {
-        rect: Rect::new(38, 0, 4, 4).unwrap(),
-        pixels: vec![0; 4 * 4 * 4],
-    };
+    let outside = Patch::region(Rect::new(38, 0, 4, 4).unwrap(), vec![0; 4 * 4 * 4]);
     assert_eq!(d.apply_patch(outside), Err(PatchError::OutOfBounds));
-    let short = Patch {
-        rect: Rect::new(0, 0, 4, 4).unwrap(),
-        pixels: vec![0; 10],
-    };
+    let short = Patch::region(Rect::new(0, 0, 4, 4).unwrap(), vec![0; 10]);
     assert_eq!(d.apply_patch(short.clone()), Err(PatchError::WrongSize));
     assert_eq!(d.write_image(&short), Err(PatchError::WrongSize));
     assert_eq!(d.image(), Document::new(40, 30).image());
@@ -303,7 +299,7 @@ fn write_image_restores_pixels_without_a_patch() {
     let mut d = doc();
     let rect = Rect::new(2, 3, 2, 2).unwrap();
     let pixels = RED.0.repeat(4);
-    d.write_image(&Patch { rect, pixels }).unwrap();
+    d.write_image(&Patch::region(rect, pixels)).unwrap();
     assert_eq!(d.image().get(3, 4), Some(RED));
     assert!(d.take_patch().is_none());
     assert_eq!(
@@ -338,7 +334,7 @@ fn version_and_dirty_track_visible_changes() {
     let v0 = d.version();
 
     d.set_primary(RED);
-    d.set_thickness(2);
+    d.set_line_thickness(2);
     assert_eq!(d.version(), v0, "settings are not visible changes");
 
     d.begin_stroke(p(10.0, 10.0), Button::Primary);
@@ -349,7 +345,8 @@ fn version_and_dirty_track_visible_changes() {
     let v1 = d.version();
     d.add_point(p(30.0, 20.0));
     assert!(d.version() > v1);
-    assert_eq!(d.take_dirty(), Rect::new(29, 19, 2, 2));
+    // The pencil joins the points: the whole segment is new.
+    assert_eq!(d.take_dirty(), Rect::new(9, 9, 22, 12));
 
     d.end_stroke(p(30.0, 20.0));
     // The commit touches the whole stroke: image and cleared preview.
@@ -366,4 +363,70 @@ fn version_and_dirty_track_visible_changes() {
     d.settle(); // nothing pending: nothing happens
     assert_eq!(d.version(), v3);
     assert_eq!(d.take_dirty(), None);
+}
+
+#[test]
+fn whole_image_patches_restore_the_size() {
+    let mut d = doc();
+    let mut stacks = Stacks::default();
+    stroke(&mut d, &[(5.0, 5.0)]);
+    stacks.record(&mut d);
+    d.set_canvas_size(60, 10);
+    stacks.record(&mut d);
+    assert_eq!((d.width(), d.height()), (60, 10));
+    assert_eq!(d.preview().width(), 60, "the preview follows the size");
+
+    assert!(stacks.undo(&mut d));
+    assert_eq!((d.width(), d.height()), (40, 30));
+    assert_eq!(d.image().get(5, 5), Some(Rgba::BLACK));
+    assert!(stacks.redo(&mut d));
+    assert_eq!((d.width(), d.height()), (60, 10));
+    assert_eq!(
+        d.take_image_changes(),
+        Rect::new(0, 0, 60, 10),
+        "a size change saves everything"
+    );
+}
+
+#[test]
+fn a_press_where_the_tool_resets_commits_the_pending_line() {
+    let mut d = doc();
+    d.set_tool(ToolId::Line);
+    stroke(&mut d, &[(5.0, 5.0), (30.0, 5.0)]);
+    assert!(d.take_patch().is_none(), "the line waits");
+    stroke(&mut d, &[(5.0, 20.0), (30.0, 20.0)]);
+    assert!(
+        d.take_patch().is_some(),
+        "the next press commits the first line"
+    );
+    assert_eq!(d.image().get(15, 5), Some(Rgba::BLACK));
+}
+
+#[test]
+fn stamp_blends_pixels_as_one_step() {
+    let mut d = doc();
+    let rect = Rect::new(38, 28, 4, 4).unwrap(); // partly outside
+    d.stamp(rect, &RED.0.repeat(16)).unwrap();
+    assert_eq!(d.image().get(39, 29), Some(RED));
+    let patch = d.take_patch().unwrap();
+    assert_eq!(patch.rect, Rect::new(38, 28, 2, 2).unwrap());
+}
+
+#[test]
+fn picked_colors_are_events_not_pixels() {
+    let mut d = doc();
+    d.stamp(Rect::new(0, 0, 2, 2).unwrap(), &RED.0.repeat(4))
+        .unwrap();
+    drain(&mut d);
+    d.set_tool(ToolId::Picker);
+    d.begin_stroke(p(1.0, 1.0), Button::Secondary);
+    d.end_stroke(p(1.0, 1.0));
+    assert_eq!(
+        d.take_events(),
+        vec![Event::ColorPicked {
+            color: RED,
+            button: Button::Secondary
+        }]
+    );
+    assert!(d.take_patch().is_none());
 }

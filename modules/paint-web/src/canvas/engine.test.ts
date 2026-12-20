@@ -1,6 +1,6 @@
 // Integration tests: the Engine and History driving the real WASM core.
 import { afterEach, describe, expect, it } from 'vitest'
-import { Engine, Tool } from './engine'
+import { Engine, Rotation, Tool } from './engine'
 
 const W = 600
 const H = 300
@@ -8,7 +8,7 @@ const engines: Engine[] = []
 
 async function engine(): Promise<Engine> {
   const e = await Engine.create(W, H)
-  e.setThickness(4)
+  e.setSize(4)
   engines.push(e)
   return e
 }
@@ -23,6 +23,11 @@ function dab(e: Engine, x: number, y: number, button = 0): void {
   e.endStroke(x, y)
 }
 
+function undoState(e: Engine) {
+  const { canUndo, canRedo } = e.getState()
+  return { canUndo, canRedo }
+}
+
 function pixel(e: Engine, x: number, y: number): number[] {
   return [...e.copyImageRect(x, y, 1, 1)]
 }
@@ -34,19 +39,19 @@ const RED = [255, 0, 0, 255]
 describe('Engine on the WASM core', () => {
   it('draws, undoes and redoes', async () => {
     const e = await engine()
-    expect(e.getHistory()).toEqual({ canUndo: false, canRedo: false })
+    expect(undoState(e)).toEqual({ canUndo: false, canRedo: false })
 
     dab(e, 10, 10)
     expect(pixel(e, 10, 10)).toEqual(BLACK)
-    expect(e.getHistory()).toEqual({ canUndo: true, canRedo: false })
+    expect(undoState(e)).toEqual({ canUndo: true, canRedo: false })
 
     e.undo()
     expect(pixel(e, 10, 10)).toEqual(WHITE)
-    expect(e.getHistory()).toEqual({ canUndo: false, canRedo: true })
+    expect(undoState(e)).toEqual({ canUndo: false, canRedo: true })
 
     e.redo()
     expect(pixel(e, 10, 10)).toEqual(BLACK)
-    expect(e.getHistory()).toEqual({ canUndo: true, canRedo: false })
+    expect(undoState(e)).toEqual({ canUndo: true, canRedo: false })
   })
 
   it('stores one step per stroke, holding only the stroke area', async () => {
@@ -81,7 +86,7 @@ describe('Engine on the WASM core', () => {
     dab(e, 10, 10)
     e.undo()
     dab(e, 20, 20)
-    expect(e.getHistory()).toEqual({ canUndo: true, canRedo: false })
+    expect(undoState(e)).toEqual({ canUndo: true, canRedo: false })
     expect(pixel(e, 10, 10)).toEqual(WHITE)
   })
 
@@ -119,5 +124,88 @@ describe('Engine on the WASM core', () => {
     expect(e.takeImageChanges()).toEqual({ x: 8, y: 8, w: 4, h: 4 })
     e.undo()
     expect(e.takeImageChanges()).toEqual({ x: 8, y: 8, w: 4, h: 4 })
+  })
+
+  it('undoes and redoes size changes (whole-image steps)', async () => {
+    const e = await engine()
+    dab(e, 10, 10)
+    e.setCanvasSize(100, 50)
+    expect(e.getState()).toMatchObject({ width: 100, height: 50 })
+    e.rotate(Rotation.Right)
+    expect(e.getState()).toMatchObject({ width: 50, height: 100 })
+
+    e.undo()
+    expect(e.getState()).toMatchObject({ width: 100, height: 50 })
+    e.undo()
+    expect(e.getState()).toMatchObject({ width: W, height: H })
+    expect(pixel(e, 10, 10)).toEqual(BLACK)
+
+    e.redo()
+    e.redo()
+    expect(e.getState()).toMatchObject({ width: 50, height: 100 })
+    // The dab at (10, 10) of a 100 x 50 image is at (39, 10) after a right turn.
+    expect(pixel(e, 39, 10)).toEqual(BLACK)
+  })
+
+  it('crops to the selection', async () => {
+    const e = await engine()
+    dab(e, 30, 30)
+    e.setTool(Tool.RectSelect)
+    e.beginStroke(20, 20, 0)
+    e.addPoint(60, 50)
+    e.endStroke(60, 50)
+    expect(e.getState().hasSelection).toBe(true)
+    expect(e.selectionOrImageSize()).toEqual({ w: 40, h: 30 })
+    e.crop()
+    expect(e.getState()).toMatchObject({ width: 40, height: 30, hasSelection: false })
+    expect(pixel(e, 10, 10)).toEqual(BLACK)
+  })
+
+  it('the color picker sets Color 1, or Color 2 when it is active', async () => {
+    const e = await engine()
+    e.setPrimaryColor('#123456')
+    dab(e, 10, 10)
+    e.setPrimaryColor('#000000')
+    e.setTool(Tool.Picker)
+    dab(e, 10, 10)
+    expect(e.getState().primary).toBe('#123456')
+
+    e.setColorSlot(2)
+    dab(e, 100, 100)
+    expect(e.getState()).toMatchObject({ primary: '#123456', secondary: '#ffffff' })
+    dab(e, 10, 10, 0)
+    expect(e.getState().secondary).toBe('#123456')
+  })
+
+  it('selecting a brush selects the brush tool and a size it supports', async () => {
+    const e = await engine()
+    e.setBrush(4) // Oil
+    const state = e.getState()
+    expect(state.tool).toBe(Tool.Brush)
+    expect(Engine.brushSizes(4)).toContain(state.brushThickness)
+  })
+
+  it('pastes as a floating selection and stamps text as one step', async () => {
+    const e = await engine()
+    const red = new Uint8Array(10 * 10 * 4).map((_, i) => (i % 4 === 0 || i % 4 === 3 ? 255 : 0))
+    e.paste(5, 5, 10, 10, red)
+    expect(pixel(e, 8, 8)).toEqual(WHITE) // floating, not committed
+    e.settle()
+    expect(pixel(e, 8, 8)).toEqual(RED)
+
+    const ink = new Uint8Array(4 * 4 * 4).fill(0)
+    ink.set([0, 0, 255, 255], 0) // one blue pixel, the rest transparent
+    e.stamp(100, 100, 4, 4, ink)
+    expect(pixel(e, 100, 100)).toEqual([0, 0, 255, 255])
+    expect(pixel(e, 101, 101)).toEqual(WHITE)
+    e.undo()
+    expect(pixel(e, 100, 100)).toEqual(WHITE)
+  })
+
+  it('opening an image replaces the document and its history', async () => {
+    const e = await engine()
+    dab(e, 10, 10)
+    e.loadImage(2, 3, new Uint8Array(2 * 3 * 4).fill(255))
+    expect(e.getState()).toMatchObject({ width: 2, height: 3, canUndo: false, canRedo: false })
   })
 })

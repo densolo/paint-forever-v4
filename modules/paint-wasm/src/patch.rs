@@ -16,6 +16,20 @@ pub struct Patch {
     pub rect: Rect,
     /// RGBA, tightly packed rows, `rect.w * rect.h * 4` bytes.
     pub pixels: Vec<u8>,
+    /// A whole-image patch: `rect` is `(0, 0, width, height)` of the image it
+    /// holds, which may differ from the current size. Applying it replaces
+    /// the whole image, size included (crop, rotate, resize, canvas size).
+    pub whole: bool,
+}
+
+impl Patch {
+    pub fn region(rect: Rect, pixels: Vec<u8>) -> Patch {
+        Patch {
+            rect,
+            pixels,
+            whole: false,
+        }
+    }
 }
 
 /// Why a patch (or restored pixels) can't be applied.

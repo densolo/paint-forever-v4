@@ -36,7 +36,12 @@ export class Autosaver {
   private readonly pendingPut = new Map<number, Step>()
   private readonly pendingDeleted = new Set<number>()
   private pendingLayout = false
+  /** The size and settings of the last save, to notice changes. */
+  private savedWidth: number
+  private savedHeight: number
+  private savedSettings: unknown
 
+  private replaceTiles = false
   private timer: ReturnType<typeof setTimeout> | null = null
   private firstChangeAt: number | null = null
   private saving: Promise<void> | null = null
@@ -53,6 +58,9 @@ export class Autosaver {
     this.log = log
     this.debounceMs = options.debounceMs ?? 1000
     this.maxDelayMs = options.maxDelayMs ?? 5000
+    this.savedWidth = engine.width
+    this.savedHeight = engine.height
+    this.savedSettings = engine.getSettings()
     if (options.fullSave) {
       for (const tile of allTiles(engine.width, engine.height)) this.pendingTiles.add(tile.index)
       this.pendingLayout = true
@@ -112,9 +120,17 @@ export class Autosaver {
   /** Moves the engine's tracked changes into the pending sets. */
   private collect(): void {
     const changed = this.engine.takeImageChanges()
-    if (changed) {
+    const { width, height } = this.engine
+    if (width !== this.savedWidth || height !== this.savedHeight) {
+      // A new size moves every tile: rewrite them all.
+      this.replaceTiles = true
+      this.pendingTiles.clear()
+      for (const tile of allTiles(width, height)) this.pendingTiles.add(tile.index)
+      this.pendingLayout = true
+    } else if (changed) {
       for (const index of tilesTouching(changed, this.engine.width, this.engine.height)) this.pendingTiles.add(index)
     }
+    if (this.engine.getSettings() !== this.savedSettings) this.pendingLayout = true
     const history = this.engine.history
     if (history.hasChanges()) {
       const { put, deleted } = history.takeChanges()
@@ -140,6 +156,8 @@ export class Autosaver {
     const put = [...this.pendingPut.values()]
     const deleted = [...this.pendingDeleted]
     const seq = this.engine.seq
+    const settings = this.engine.getSettings()
+    const replaceTiles = this.replaceTiles
     const manifest = {
       tabId: this.tabId,
       width,
@@ -147,8 +165,13 @@ export class Autosaver {
       tileSize: TILE_SIZE,
       seq,
       savedAt: Date.now(),
+      settings,
       ...this.engine.history.layout(),
     }
+    this.replaceTiles = false
+    this.savedWidth = width
+    this.savedHeight = height
+    this.savedSettings = settings
     this.pendingTiles.clear()
     this.pendingPut.clear()
     this.pendingDeleted.clear()
@@ -156,7 +179,7 @@ export class Autosaver {
     this.firstChangeAt = null
 
     try {
-      await this.store.save(this.tabId, { manifest, tiles, put, deleted })
+      await this.store.save(this.tabId, { manifest, tiles, put, deleted, replaceTiles })
       this.log.trim(seq)
       if (import.meta.env.DEV) {
         const bytes = tiles.reduce((n, t) => n + t.pixels.length, 0) + put.reduce((n, s) => n + s.pixels.length, 0)
@@ -166,6 +189,7 @@ export class Autosaver {
     } catch (error) {
       // Keep the changes for the next attempt (newer pending entries win).
       for (const t of tiles) this.pendingTiles.add(t.index)
+      this.replaceTiles ||= replaceTiles
       for (const s of put) if (!this.pendingDeleted.has(s.id) && !this.pendingPut.has(s.id)) this.pendingPut.set(s.id, s)
       for (const id of deleted) if (!this.pendingPut.has(id)) this.pendingDeleted.add(id)
       this.pendingLayout = true

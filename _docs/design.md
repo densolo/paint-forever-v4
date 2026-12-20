@@ -17,12 +17,13 @@ App.tsx                   canvas size (800 × 600)
    │     └─ Document      paint-wasm/src/document.rs
    │        ├─ image: Layer     the committed picture, Vec<u8> (800 × 600 × 4 ≈ 1.9 MB)
    │        ├─ preview: Layer   the tool's work in progress, transparent (≈ 1.9 MB)
-   │        ├─ tool, settings   active tool; primary and secondary colors, thickness
+   │        ├─ tool, settings   active tool; colors, thicknesses, brush style, selection mode
    │        └─ outbox           patches of new commits, until the Engine takes them
    ├─ Autosaver           canvas/persistence/autosaver.ts: saves changed tiles and steps to IndexedDB
-   └─ MainWindow.tsx      UI settings (tool, colors, size) in React state, keyboard shortcuts
-      ├─ Toolbar.tsx      tool and color controls; Undo/Redo enabled from engine.getHistory()
-      └─ PaintCanvas.tsx  pointer events → engine actions; starts a Renderer
+   └─ MainWindow.tsx      view state (zoom, rulers, ribbon tab), text box, keyboard shortcuts
+      ├─ Ribbon.tsx       tools, brushes, sizes, colors, image commands; reads engine.getState()
+      ├─ Workspace.tsx    pointer events → engine actions; starts a Renderer; overlay, rulers
+      └─ StatusBar.tsx    cursor position, selection size, image size, zoom
          └─ Renderer      canvas/renderer.ts: draws the two layers onto two stacked canvases
 ```
 
@@ -41,7 +42,7 @@ React's StrictMode mounts twice in dev. The first engine is disposed as soon as 
 - **Undo steps in JS memory.** Each step's pixels are a JS `Uint8Array`, freed by the garbage collector when the step is dropped. WASM memory can grow but never shrink, so keeping history out of it keeps it at about the size of the two layers.
 - **A thin handle on the JS side.** `Engine` holds the wasm-bindgen `Editor` object, a small JS wrapper around a pointer into WASM memory. A call such as `editor.begin_stroke(...)` runs the Rust method on that pointer.
 - **Reached through context.** Components get the engine with `useEngine()`. The only page-wide singletons are the WASM module load and the persistence session (the tab identity), which are page-wide by nature.
-- **No pixels in React.** `MainWindow` keeps only UI settings and pushes them into the engine (`engine.setTool`, `engine.setPrimaryColor`, ...).
+- **No pixels in React.** The engine owns the document settings (tool, colors, sizes) and publishes them with the undo state as `EngineState` (`engine.subscribe` / `engine.getState`). React keeps only view state: zoom, rulers, the ribbon tab, and the text box being typed, which becomes pixels only when it is committed (`textRaster.ts` → `engine.stamp`).
 
 ### The layers in between
 - **`Engine`** (JS) is the single owner of the `Editor` and the `History`. Every action goes through one private `run` method: apply it to the editor, move the patches of new commits into the history, number the action and record it in the `CallLog`, update the undo state for the UI, and notify the autosaver.
@@ -52,10 +53,12 @@ React's StrictMode mounts twice in dev. The first engine is disposed as soon as 
 
 ## How pixels reach the screen
 
-1. Pointer events in `PaintCanvas.tsx` become engine actions: `engine.beginStroke`, `addPoint`, `endStroke`, `cancel`.
+1. Pointer events in `Workspace.tsx` become engine actions: `engine.beginStroke`, `addPoint`, `endStroke`, `cancel`.
 2. The active tool paints into the **preview** layer. When the stroke ends, `Document` blends the preview over the **image**, puts a patch with the pixels it replaced into its outbox, and clears the preview. The `Engine` moves the patch into the `History`.
 3. Every visible change bumps `Document`'s **version** and grows its **dirty rectangle**.
 4. Each animation frame, the `Renderer` compares `engine.version()`. On a change, it takes the dirty rectangle, gets each layer as `ImageData` backed directly by WASM memory (`engine.layerImageData`), and puts just that rectangle onto two stacked `<canvas>` elements: the image below, the preview above. The browser composites the preview's transparency.
+
+When the image size changes (crop, rotate, resize, canvas size), the `Renderer` resizes both canvases and redraws everything. Zoom is CSS scaling of the canvases with `image-rendering: pixelated`; selection frames, grips and gridlines are an SVG overlay drawn from `engine.overlay()`, at screen resolution.
 
 Nothing is copied into JS-owned arrays for drawing, and the view on WASM memory is never cached, because `memory.grow()` detaches the old `ArrayBuffer`.
 
@@ -66,6 +69,8 @@ A **patch** is a rectangle plus the pixels on the other side of a change. A comm
 1. `editor.settle()`: cancel a stroke in progress, and commit a tool's pending work (its patch goes into the history first, so this undo removes it).
 2. `history.undo(...)` pops the newest step and calls `editor.apply_patch(step)`.
 3. The returned pixels replace the step's pixels, and the step moves to the redo stack.
+
+Operations that change the image size (crop, rotate, resize, skew, canvas size) produce a **whole-image** patch: the whole old image, at its old size. Applying one swaps the whole image and returns the current one, so undo restores the size too.
 
 A new commit clears the redo stack. Over 128 MiB, the oldest steps are dropped; the newest is always kept.
 

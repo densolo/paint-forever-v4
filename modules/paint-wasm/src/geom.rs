@@ -12,6 +12,83 @@ impl Point {
     pub fn new(x: f64, y: f64) -> Point {
         Point { x, y }
     }
+
+    pub fn distance(&self, other: Point) -> f64 {
+        (self.x - other.x).hypot(self.y - other.y)
+    }
+
+    /// The pixel that contains this point.
+    pub fn pixel(&self) -> (i32, i32) {
+        (self.x.floor() as i32, self.y.floor() as i32)
+    }
+}
+
+/// A rectangle in image coordinates with fractional edges (selection frames
+/// while they are dragged). `w` and `h` may be negative while a grip is
+/// dragged past the opposite edge; `normalized` fixes that.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct RectF {
+    pub x: f64,
+    pub y: f64,
+    pub w: f64,
+    pub h: f64,
+}
+
+impl RectF {
+    pub fn new(x: f64, y: f64, w: f64, h: f64) -> RectF {
+        RectF { x, y, w, h }
+    }
+
+    /// The rectangle spanned by two corners, in any order.
+    pub fn from_points(a: Point, b: Point) -> RectF {
+        RectF {
+            x: a.x.min(b.x),
+            y: a.y.min(b.y),
+            w: (a.x - b.x).abs(),
+            h: (a.y - b.y).abs(),
+        }
+    }
+
+    pub fn from_rect(r: Rect) -> RectF {
+        RectF::new(r.x as f64, r.y as f64, r.w as f64, r.h as f64)
+    }
+
+    pub fn right(&self) -> f64 {
+        self.x + self.w
+    }
+
+    pub fn bottom(&self) -> f64 {
+        self.y + self.h
+    }
+
+    pub fn normalized(&self) -> RectF {
+        RectF::from_points(
+            Point::new(self.x, self.y),
+            Point::new(self.right(), self.bottom()),
+        )
+    }
+
+    pub fn contains(&self, p: Point) -> bool {
+        p.x >= self.x && p.x < self.right() && p.y >= self.y && p.y < self.bottom()
+    }
+
+    pub fn inset(&self, d: f64) -> RectF {
+        RectF::new(self.x + d, self.y + d, self.w - 2.0 * d, self.h - 2.0 * d)
+    }
+
+    pub fn offset(&self, dx: f64, dy: f64) -> RectF {
+        RectF::new(self.x + dx, self.y + dy, self.w, self.h)
+    }
+
+    /// The pixel rectangle with rounded edges; at least 1 × 1.
+    pub fn round(&self) -> Rect {
+        let n = self.normalized();
+        let x = n.x.round() as i32;
+        let y = n.y.round() as i32;
+        let w = ((n.right().round() as i32) - x).max(1);
+        let h = ((n.bottom().round() as i32) - y).max(1);
+        Rect { x, y, w, h }
+    }
 }
 
 /// An integer pixel rectangle. Empty rectangles are represented as `None`
@@ -61,6 +138,24 @@ impl Rect {
             y: y0,
             w: x1 - x0,
             h: y1 - y0,
+        }
+    }
+
+    pub fn offset(&self, dx: i32, dy: i32) -> Rect {
+        Rect {
+            x: self.x + dx,
+            y: self.y + dy,
+            ..*self
+        }
+    }
+
+    /// Grows the rectangle by `d` on every side.
+    pub fn outset(&self, d: i32) -> Rect {
+        Rect {
+            x: self.x - d,
+            y: self.y - d,
+            w: self.w + 2 * d,
+            h: self.h + 2 * d,
         }
     }
 

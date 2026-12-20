@@ -8,8 +8,10 @@ pub mod color;
 pub mod document;
 pub mod geom;
 pub mod layer;
+pub mod ops;
 pub mod patch;
+pub mod raster;
 pub mod tools;
 mod wasm_api;
 
-pub use wasm_api::{Editor, Patch, Tool};
+pub use wasm_api::{brush_thicknesses, Brush, Editor, Patch, Rotation, Tool};

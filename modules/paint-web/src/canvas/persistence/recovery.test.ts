@@ -46,20 +46,24 @@ function reload(log: CallLog): void {
   log.flush()
 }
 
-/** A 4 px dab. (Size 4, because a 1 px dab at whole coordinates paints
- * nothing: a known bug of the placeholder DabTool.) */
+/** A 4 px pencil dot. */
 function dab(e: Engine, x: number, y: number): void {
-  e.setThickness(4)
+  e.setSize(4)
   e.beginStroke(x, y, 0)
   e.endStroke(x, y)
 }
 
 function image(e: Engine): Uint8Array {
-  return e.copyImageRect(0, 0, W, H)
+  return e.copyImageRect(0, 0, e.width, e.height)
+}
+
+function undoState(e: Engine) {
+  const { canUndo, canRedo } = e.getState()
+  return { canUndo, canRedo }
 }
 
 function undoAll(e: Engine): void {
-  while (e.getHistory().canUndo) e.undo()
+  while (undoState(e).canUndo) e.undo()
 }
 
 describe('reload recovery', () => {
@@ -76,7 +80,7 @@ describe('reload recovery', () => {
     expect(b.engine.restored).toBe(true)
     expect(image(b.engine)).toEqual(image(a.engine))
     expect(b.engine.history.layout()).toEqual(a.engine.history.layout())
-    expect(b.engine.getHistory()).toEqual({ canUndo: true, canRedo: true })
+    expect(undoState(b.engine)).toEqual({ canUndo: true, canRedo: true })
 
     // The restored history works: redo, then undo everything.
     b.engine.redo()
@@ -112,14 +116,14 @@ describe('reload recovery', () => {
     const b = await openTab()
     expect(b.engine.restored).toBe(false)
     expect(image(b.engine)).toEqual(image(a.engine))
-    expect(b.engine.getHistory()).toEqual({ canUndo: true, canRedo: true })
+    expect(undoState(b.engine)).toEqual({ canUndo: true, canRedo: true })
   })
 
   it('drops a stroke cut off by the reload', async () => {
     const a = await openTab()
     dab(a.engine, 10, 10)
     await a.saver.saveNow()
-    a.engine.setThickness(4)
+    a.engine.setSize(4)
     a.engine.beginStroke(200, 100, 0)
     a.engine.addPoint(250, 100)
     reload(a.log)
@@ -214,9 +218,18 @@ describe('Autosaver', () => {
 
   it('skips the save when nothing changed', async () => {
     const { engine, saver, saves } = await spiedTab()
-    engine.setThickness(9) // a setting: no pixels, no history
+    engine.settle() // an action that changes nothing
     await saver.saveNow()
     expect(saves).toHaveLength(0)
+  })
+
+  it('saves only the manifest when a setting changes', async () => {
+    const { engine, saver, saves } = await spiedTab()
+    engine.setSize(9)
+    await saver.saveNow()
+    expect(saves).toHaveLength(1)
+    expect(saves[0]).toMatchObject({ tiles: [], put: [], deleted: [] })
+    expect(saves[0].manifest.settings?.lineThickness).toBe(9)
   })
 
   it('never saves during a stroke', async () => {
@@ -284,5 +297,54 @@ describe('SnapshotStore', () => {
     expect(await store.load(old)).toBeNull()
     expect(await store.load(recent)).not.toBeNull()
     expect(await store.load(openOld)).not.toBeNull()
+  })
+
+  it('restores a changed image size, and its undo, from a save', async () => {
+    const a = await openTab()
+    dab(a.engine, 10, 10)
+    a.engine.setCanvasSize(300, 700) // 2 x 3 tiles instead of 3 x 2
+    dab(a.engine, 290, 690)
+    await a.saver.saveNow()
+    reload(a.log)
+
+    const b = await openTab()
+    expect(b.engine.getState()).toMatchObject({ width: 300, height: 700 })
+    expect(image(b.engine)).toEqual(image(a.engine))
+    b.engine.undo()
+    b.engine.undo()
+    expect(b.engine.getState()).toMatchObject({ width: W, height: H })
+    expect([...b.engine.copyImageRect(10, 10, 1, 1)]).toEqual([0, 0, 0, 255])
+  })
+
+  it('restores the tool, colors and sizes', async () => {
+    const a = await openTab()
+    a.engine.setPrimaryColor('#ff8000')
+    a.engine.setBrush(5) // Crayon
+    a.engine.setColorSlot(2)
+    await a.saver.saveNow()
+    reload(a.log)
+
+    const b = await openTab()
+    const { tool, brush, primary, slot, brushThickness } = b.engine.getState()
+    const before = a.engine.getState()
+    expect({ tool, brush, primary, slot, brushThickness }).toEqual({
+      tool: before.tool,
+      brush: 5,
+      primary: '#ff8000',
+      slot: 2,
+      brushThickness: before.brushThickness,
+    })
+  })
+
+  it('replays pasted pixels from the log', async () => {
+    const a = await openTab()
+    a.saver.stop()
+    const blue = new Uint8Array(3 * 3 * 4).map((_, i) => (i % 4 === 2 || i % 4 === 3 ? 255 : 0))
+    a.engine.paste(1, 1, 3, 3, blue)
+    a.engine.settle()
+    reload(a.log)
+
+    const b = await openTab()
+    expect([...b.engine.copyImageRect(2, 2, 1, 1)]).toEqual([0, 0, 255, 255])
   })
 })

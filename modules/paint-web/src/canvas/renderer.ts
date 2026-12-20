@@ -5,7 +5,9 @@ import type { Engine } from './engine'
  * image below, the transparent preview above (the browser composites them).
  *
  * Each animation frame it compares the engine's version and, on a change,
- * puts only the dirty rectangle of each layer. It never changes the drawing.
+ * puts only the dirty rectangle of each layer. When the image size changes
+ * (crop, rotate, resize), it resizes both canvases and redraws them whole.
+ * It never changes the drawing.
  */
 export class Renderer {
   private frame = 0
@@ -32,10 +34,18 @@ export class Renderer {
   private readonly draw = (): void => {
     const version = this.engine.version()
     if (version !== this.lastVersion) {
-      const first = this.lastVersion === -1
+      const { width, height } = this.engine
+      let full = this.lastVersion === -1
+      if (this.image.canvas.width !== width || this.image.canvas.height !== height) {
+        for (const ctx of [this.image, this.preview]) {
+          ctx.canvas.width = width
+          ctx.canvas.height = height
+        }
+        full = true
+      }
       this.lastVersion = version
       const dirty = this.engine.takeDirty()
-      const rect = first ? { x: 0, y: 0, w: this.engine.width, h: this.engine.height } : dirty
+      const rect = full ? { x: 0, y: 0, w: width, h: height } : dirty
       if (rect) {
         const { x, y, w, h } = rect
         this.image.putImageData(this.engine.layerImageData('image'), 0, 0, x, y, w, h)

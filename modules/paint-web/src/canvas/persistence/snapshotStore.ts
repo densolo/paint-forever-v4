@@ -1,3 +1,4 @@
+import type { Settings } from '../engine'
 import type { HistoryLayout, Step } from '../history'
 
 /**
@@ -19,6 +20,8 @@ export interface Manifest extends HistoryLayout {
   /** The number of actions this snapshot includes. */
   seq: number
   savedAt: number
+  /** Tool, colors and sizes (absent in saves from before they were stored). */
+  settings?: Settings
 }
 
 export interface Snapshot {
@@ -32,6 +35,8 @@ export interface SnapshotDelta {
   tiles: { index: number; pixels: Uint8Array }[]
   put: Step[]
   deleted: number[]
+  /** Delete the tab's old tiles first (the image size changed). */
+  replaceTiles?: boolean
 }
 
 const DB_NAME = 'paint-forever'
@@ -76,6 +81,7 @@ export class SnapshotStore {
     const tx = this.db.transaction(STORES, 'readwrite')
     const tiles = tx.objectStore('tiles')
     const steps = tx.objectStore('steps')
+    if (delta.replaceTiles) tiles.delete(tabRange(tabId))
     for (const { index, pixels } of delta.tiles) tiles.put(pixels, [tabId, index])
     for (const step of delta.put) steps.put(step, [tabId, step.id])
     for (const id of delta.deleted) steps.delete([tabId, id])

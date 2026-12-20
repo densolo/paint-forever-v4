@@ -1,57 +1,191 @@
-import { useEffect, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react'
 import { useEngine } from '../canvas/engineContext'
 import { Tool } from '../canvas/engine'
-import { PaintCanvas } from './PaintCanvas'
-import { Toolbar } from './Toolbar'
+import { renderText } from '../canvas/textRaster'
+import { DEFAULT_ZOOM, zoomIn, zoomOut } from '../canvas/zoom'
+import * as commands from './commands'
+import { ResizeDialog } from './ResizeDialog'
+import { Ribbon, type RibbonTab } from './Ribbon'
+import { StatusBar } from './StatusBar'
+import { DEFAULT_TEXT_STYLE, type TextBox, type TextStyle, type UiTool, type ViewOptions } from './ui'
+import { useOverlay } from './useOverlay'
+import { Workspace } from './Workspace'
 
 /**
- * The editor window: toolbar and canvas. Holds the UI settings (tool,
- * colors, size), pushes them into the engine, and handles shortcuts.
+ * The editor window: ribbon, work area and status bar.
+ *
+ * Document settings (tool, colors, sizes) live in the engine; this holds
+ * only view state (zoom, rulers, the ribbon tab), the web-layer tools (text
+ * and magnifier) and the text box being edited, and handles the keyboard
+ * shortcuts.
  */
 export function MainWindow() {
   const engine = useEngine()
-  const [tool, setTool] = useState<Tool>(Tool.Dab)
-  const [primary, setPrimary] = useState('#000000')
-  const [secondary, setSecondary] = useState('#ffffff')
-  const [thickness, setThickness] = useState(6)
+  const state = useSyncExternalStore(engine.subscribe, engine.getState)
+  const overlay = useOverlay(engine)
+  const [zoom, setZoom] = useState(DEFAULT_ZOOM)
+  const [view, setView] = useState<ViewOptions>({ rulers: false, gridlines: false, statusBar: true })
+  const [tab, setTab] = useState<RibbonTab>('home')
+  const [uiTool, setUiTool] = useState<UiTool>(null)
+  const [text, setText] = useState<TextBox | null>(null)
+  const [textStyle, setTextStyle] = useState<TextStyle>(DEFAULT_TEXT_STYLE)
+  const [resizeOpen, setResizeOpen] = useState(false)
+  const [customColors, setCustomColors] = useState<string[]>([])
+  const [pointer, setPointer] = useState<{ x: number; y: number } | null>(null)
+  const [gripSize, setGripSize] = useState<{ w: number; h: number } | null>(null)
 
-  useEffect(() => engine.setTool(tool), [engine, tool])
-  useEffect(() => engine.setPrimaryColor(primary), [engine, primary])
-  useEffect(() => engine.setSecondaryColor(secondary), [engine, secondary])
-  useEffect(() => engine.setThickness(thickness), [engine, thickness])
+  // Text is drawn in Color 1, on Color 2 when opaque.
+  const effectiveStyle: TextStyle = useMemo(
+    () => ({ ...textStyle, color: state.primary, background: textStyle.background === null ? null : state.secondary }),
+    [textStyle, state.primary, state.secondary],
+  )
+
+  // The open text box, readable from callbacks without re-creating them.
+  const textRef = useRef<TextBox | null>(null)
+  useEffect(() => {
+    textRef.current = text
+  }, [text])
+
+  /** Stamps the text box into the image (one undo step) and closes it. */
+  const commitText = useCallback(() => {
+    const box = textRef.current
+    textRef.current = null
+    // Side effects stay out of state updaters: StrictMode runs those twice.
+    if (box && box.text.trim()) {
+      const pixels = renderText(box.text, box.w, box.h, effectiveStyle)
+      engine.stamp(box.x, box.y, box.w, box.h, pixels)
+    }
+    setText(null)
+  }, [engine, effectiveStyle])
+  const commitTextRef = useRef(commitText)
+  useEffect(() => {
+    commitTextRef.current = commitText
+  }, [commitText])
+
+  /** Opens, updates or closes the text box; the Text tab shows while it is open. */
+  const changeText = (box: TextBox | null) => {
+    if (box && !text) setTab('text')
+    if (!box && tab === 'text') setTab('home')
+    setText(box)
+  }
+  // Committing closes the box too.
+  const shownTab: RibbonTab = !text && tab === 'text' ? 'home' : tab
+
+  const selectTool = (tool: Tool | Exclude<UiTool, null>) => {
+    commitText()
+    if (tool === 'text' || tool === 'magnifier') {
+      engine.setTool(Tool.None)
+      setUiTool(tool)
+    } else {
+      setUiTool(null)
+      engine.setTool(tool)
+    }
+  }
+
+  // Paste from the system clipboard (Ctrl+V and the browser's paste event).
+  useEffect(() => {
+    const onPaste = (e: ClipboardEvent) => {
+      if ((e.target as HTMLElement)?.tagName === 'TEXTAREA' || (e.target as HTMLElement)?.tagName === 'INPUT') return
+      const file = [...(e.clipboardData?.files ?? [])].find((f) => f.type.startsWith('image/'))
+      if (!file) return
+      e.preventDefault()
+      void import('../canvas/files').then(async ({ decodeImage }) => {
+        commitTextRef.current()
+        setUiTool(null)
+        commands.pasteImage(engine, await decodeImage(file))
+      })
+    }
+    window.addEventListener('paste', onPaste)
+    return () => window.removeEventListener('paste', onPaste)
+  }, [engine])
 
   useEffect(() => {
     function onKeyDown(e: KeyboardEvent) {
       const mod = e.ctrlKey || e.metaKey
       const key = e.key.toLowerCase()
-      if (mod && key === 'z') {
-        e.preventDefault()
-        if (e.shiftKey) engine.redo()
-        else engine.undo()
-      } else if (mod && key === 'y') {
-        e.preventDefault()
-        engine.redo()
-      } else if (e.key === 'Escape') {
-        engine.cancel()
+      const editingText = (e.target as HTMLElement)?.tagName === 'TEXTAREA'
+      const inField = editingText || (e.target as HTMLElement)?.tagName === 'INPUT' || (e.target as HTMLElement)?.tagName === 'SELECT'
+      if (e.key === 'Escape') {
+        if (editingText) setText(null)
+        else engine.cancel()
+        return
       }
+      if (inField) return
+      const run = (action: () => void) => {
+        e.preventDefault()
+        action()
+      }
+      if (mod && key === 'z') run(() => (e.shiftKey ? engine.redo() : engine.undo()))
+      else if (mod && key === 'y') run(() => engine.redo())
+      else if (mod && key === 'a') run(() => (setUiTool(null), engine.selectAll()))
+      else if (mod && key === 'c') run(() => void commands.copy(engine))
+      else if (mod && key === 'x' && e.shiftKey) run(() => engine.crop())
+      else if (mod && key === 'x') run(() => void commands.cut(engine))
+      else if (mod && key === 's') run(() => void commands.saveFile(engine))
+      else if (mod && key === 'o') run(() => void commands.openFile(engine))
+      else if (mod && key === 'n') run(() => commands.newFile(engine))
+      else if (mod && key === 'w') run(() => setResizeOpen(true))
+      else if (mod && key === 'r') run(() => setView((v) => ({ ...v, rulers: !v.rulers })))
+      else if (mod && key === 'g') run(() => setView((v) => ({ ...v, gridlines: !v.gridlines })))
+      else if (mod && (key === '=' || key === '+')) run(() => setZoom((z) => zoomIn(z)))
+      else if (mod && key === '-') run(() => setZoom((z) => zoomOut(z)))
+      else if (e.key === 'Delete' && state.hasSelection) run(() => engine.deleteSelection())
     }
     window.addEventListener('keydown', onKeyDown)
     return () => window.removeEventListener('keydown', onKeyDown)
-  }, [engine])
+  }, [engine, state.hasSelection])
+
+  const resizeBase = resizeOpen ? engine.selectionOrImageSize() : null
 
   return (
     <div className="app">
-      <Toolbar
-        tool={tool}
-        onToolChange={setTool}
-        primary={primary}
-        onPrimaryChange={setPrimary}
-        secondary={secondary}
-        onSecondaryChange={setSecondary}
-        thickness={thickness}
-        onThicknessChange={setThickness}
+      <Ribbon
+        engine={engine}
+        state={state}
+        uiTool={uiTool}
+        onTool={selectTool}
+        tab={shownTab}
+        onTab={setTab}
+        textActive={text !== null}
+        textStyle={textStyle}
+        onTextStyle={setTextStyle}
+        view={view}
+        onView={setView}
+        zoom={zoom}
+        onZoom={setZoom}
+        onResizeDialog={() => (commitText(), setResizeOpen(true))}
+        customColors={customColors}
+        onCustomColor={(hex) => setCustomColors((list) => [hex, ...list.filter((c) => c !== hex)].slice(0, 10))}
       />
-      <PaintCanvas />
+      <Workspace
+        engine={engine}
+        state={state}
+        uiTool={uiTool}
+        zoom={zoom}
+        onZoom={(z) => setZoom(z)}
+        view={view}
+        text={text}
+        onText={changeText}
+        onCommitText={commitText}
+        textStyle={effectiveStyle}
+        onPointer={setPointer}
+        onGripSize={setGripSize}
+      />
+      {view.statusBar && (
+        <StatusBar pointer={pointer} size={gripSize ?? overlay.size} width={state.width} height={state.height} zoom={zoom} onZoom={setZoom} />
+      )}
+      {resizeBase && (
+        <ResizeDialog
+          width={resizeBase.w}
+          height={resizeBase.h}
+          allowSkew={!state.hasSelection}
+          onCancel={() => setResizeOpen(false)}
+          onOk={(w, h, sh, sv) => {
+            setResizeOpen(false)
+            engine.resizeAndSkew(w, h, sh, sv)
+          }}
+        />
+      )}
     </div>
   )
 }

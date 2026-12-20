@@ -1,0 +1,333 @@
+import { useEffect, useLayoutEffect, useRef, useState, type PointerEvent as ReactPointerEvent } from 'react'
+import { Brush, Tool, type Engine, type EngineState } from '../canvas/engine'
+import { Renderer } from '../canvas/renderer'
+import { AREA_SHIFT } from '../canvas/rulers'
+import { LINE_HEIGHT, type TextStyle } from '../canvas/textRaster'
+import { scrollToKeep, zoomIn, zoomOut, zoomScale } from '../canvas/zoom'
+import { Ruler, RULER_SIZE } from './Ruler'
+import { textBoxFor, type TextBox, type UiTool, type ViewOptions } from './ui'
+import { useOverlay } from './useOverlay'
+
+interface WorkspaceProps {
+  engine: Engine
+  state: EngineState
+  uiTool: UiTool
+  zoom: number
+  /** Changes the zoom; `anchor` is an image point to keep under the pointer. */
+  onZoom: (zoom: number, anchor?: { x: number; y: number; vx: number; vy: number }) => void
+  view: ViewOptions
+  text: TextBox | null
+  onText: (text: TextBox | null) => void
+  onCommitText: () => void
+  textStyle: TextStyle
+  onPointer: (p: { x: number; y: number } | null) => void
+  /** The canvas size while a grip is dragged (for the status bar). */
+  onGripSize: (size: { w: number; h: number } | null) => void
+}
+
+type Grip = 'right' | 'bottom' | 'corner'
+
+const AIRBRUSH_TICK_MS = 30
+const GRIP_SIZE = 5
+
+/**
+ * The scrollable work area: the two stacked canvases at the zoom scale, the
+ * tool overlay (selection frame, grips, free-form outline), the canvas
+ * resize grips, the text box, and the rulers.
+ *
+ * Pointer events become engine gestures in image coordinates. The text tool
+ * and the magnifier are handled here, since the core has no such tools.
+ */
+export function Workspace(props: WorkspaceProps) {
+  const { engine, state, uiTool, zoom, onZoom, view, text, onText, onCommitText, textStyle, onPointer, onGripSize } = props
+  const scale = zoomScale(zoom)
+  const imageRef = useRef<HTMLCanvasElement>(null)
+  const previewRef = useRef<HTMLCanvasElement>(null)
+  const pageRef = useRef<HTMLDivElement>(null)
+  const scrollerRef = useRef<HTMLDivElement>(null)
+  const anchorRef = useRef<{ x: number; y: number; vx: number; vy: number } | null>(null)
+  const overlay = useOverlay(engine)
+  const [scroll, setScroll] = useState({ left: 0, top: 0 })
+  const [viewport, setViewport] = useState({ w: 800, h: 600 })
+  const [pointer, setPointer] = useState<{ x: number; y: number } | null>(null)
+  const [gripDrag, setGripDrag] = useState<{ w: number; h: number } | null>(null)
+  const [textDrag, setTextDrag] = useState<{ x0: number; y0: number; x1: number; y1: number } | null>(null)
+
+  // The renderer draws the engine's layers on every changed frame.
+  useEffect(() => {
+    const image = imageRef.current?.getContext('2d')
+    const preview = previewRef.current?.getContext('2d')
+    if (!image || !preview) return
+    const renderer = new Renderer(engine, image, preview)
+    renderer.start()
+    return () => renderer.stop()
+  }, [engine])
+
+  // Selection grips keep their screen size at any zoom.
+  useEffect(() => {
+    engine.setScreenScale(1 / scale)
+  }, [engine, scale])
+
+  // After a zoom change, keep the anchor point under the pointer.
+  useLayoutEffect(() => {
+    const anchor = anchorRef.current
+    const scroller = scrollerRef.current
+    if (!anchor || !scroller) return
+    anchorRef.current = null
+    const { left, top } = scrollToKeep(anchor.x, anchor.y, anchor.vx, anchor.vy, scale, AREA_SHIFT)
+    scroller.scrollLeft = left
+    scroller.scrollTop = top
+  }, [scale])
+
+  useEffect(() => {
+    const scroller = scrollerRef.current
+    if (!scroller) return
+    const observer = new ResizeObserver(() => setViewport({ w: scroller.clientWidth, h: scroller.clientHeight }))
+    observer.observe(scroller)
+    return () => observer.disconnect()
+  }, [view.rulers])
+
+  const toImage = (e: { clientX: number; clientY: number }) => {
+    const rect = pageRef.current!.getBoundingClientRect()
+    return { x: (e.clientX - rect.left) / scale, y: (e.clientY - rect.top) / scale }
+  }
+
+  const zoomAt = (next: number, e: { clientX: number; clientY: number }) => {
+    const p = toImage(e)
+    const rect = scrollerRef.current!.getBoundingClientRect()
+    anchorRef.current = { x: p.x, y: p.y, vx: e.clientX - rect.left, vy: e.clientY - rect.top }
+    onZoom(next, anchorRef.current)
+  }
+
+  // --- Drawing gestures -------------------------------------------------------
+
+  const airbrush = useRef<ReturnType<typeof setInterval> | null>(null)
+  const stopAirbrush = () => {
+    if (airbrush.current) clearInterval(airbrush.current)
+    airbrush.current = null
+  }
+  useEffect(() => stopAirbrush, [])
+
+  const onPointerDown = (e: ReactPointerEvent<HTMLDivElement>) => {
+    if (e.button !== 0 && e.button !== 2) return
+    e.preventDefault()
+    const p = toImage(e)
+    if (uiTool === 'magnifier') {
+      zoomAt(e.button === 2 ? zoomOut(zoom) : zoomIn(zoom), e)
+      return
+    }
+    if (uiTool === 'text') {
+      // As in MS Paint, a click outside an open box only commits it.
+      if (text) {
+        onCommitText()
+        return
+      }
+      e.currentTarget.setPointerCapture(e.pointerId)
+      setTextDrag({ x0: p.x, y0: p.y, x1: p.x, y1: p.y })
+      return
+    }
+    e.currentTarget.setPointerCapture(e.pointerId)
+    engine.beginStroke(p.x, p.y, e.button)
+    if (state.tool === Tool.Brush && state.brush === Brush.Airbrush) {
+      stopAirbrush()
+      airbrush.current = setInterval(() => engine.tick(), AIRBRUSH_TICK_MS)
+    }
+  }
+
+  const onPointerMove = (e: ReactPointerEvent<HTMLDivElement>) => {
+    const p = toImage(e)
+    const shown = { x: Math.floor(p.x), y: Math.floor(p.y) }
+    const inside = shown.x >= 0 && shown.y >= 0 && shown.x < state.width && shown.y < state.height
+    setPointer(inside ? shown : null)
+    onPointer(inside ? shown : null)
+    if (textDrag) {
+      setTextDrag({ ...textDrag, x1: p.x, y1: p.y })
+      return
+    }
+    if (!engine.inGesture()) return
+    // Coalesced events keep fast strokes smooth.
+    const events = e.nativeEvent.getCoalescedEvents?.() ?? []
+    for (const ev of events.length > 0 ? events : [e.nativeEvent]) {
+      const q = toImage(ev)
+      engine.addPoint(q.x, q.y)
+    }
+  }
+
+  const onPointerUp = (e: ReactPointerEvent<HTMLDivElement>) => {
+    const p = toImage(e)
+    if (textDrag) {
+      const box = textBoxFor(textDrag.x0, textDrag.y0, p.x, p.y, state.width, state.height)
+      setTextDrag(null)
+      onText({ ...box, text: '' })
+      return
+    }
+    stopAirbrush()
+    if (engine.inGesture()) engine.endStroke(p.x, p.y)
+  }
+
+  const onPointerCancel = () => {
+    stopAirbrush()
+    setTextDrag(null)
+    if (engine.inGesture()) engine.cancel()
+  }
+
+  // --- Canvas grips (resize the canvas) --------------------------------------
+
+  const startGrip = (grip: Grip) => (e: ReactPointerEvent<HTMLDivElement>) => {
+    if (e.button !== 0) return
+    e.stopPropagation()
+    e.preventDefault()
+    onCommitText()
+    e.currentTarget.setPointerCapture(e.pointerId)
+    const move = (ev: PointerEvent) => {
+      const p = toImage(ev)
+      const size = {
+        w: grip === 'bottom' ? state.width : Math.max(1, Math.round(p.x)),
+        h: grip === 'right' ? state.height : Math.max(1, Math.round(p.y)),
+      }
+      setGripDrag(size)
+      onGripSize(size)
+    }
+    const target = e.currentTarget
+    const up = (ev: PointerEvent) => {
+      target.removeEventListener('pointermove', move)
+      target.removeEventListener('pointerup', up)
+      const p = toImage(ev)
+      const w = grip === 'bottom' ? state.width : Math.max(1, Math.round(p.x))
+      const h = grip === 'right' ? state.height : Math.max(1, Math.round(p.y))
+      setGripDrag(null)
+      onGripSize(null)
+      if (w !== state.width || h !== state.height) engine.setCanvasSize(w, h)
+    }
+    target.addEventListener('pointermove', move)
+    target.addEventListener('pointerup', up)
+  }
+
+  // --- Rendering ---------------------------------------------------------------
+
+  const w = state.width * scale
+  const h = state.height * scale
+  const cursor = uiTool === 'magnifier' ? 'zoom-in' : uiTool === 'text' ? 'text' : state.tool === Tool.None ? 'default' : 'crosshair'
+  const textPreview = textDrag ? textBoxFor(textDrag.x0, textDrag.y0, textDrag.x1, textDrag.y1, state.width, state.height) : null
+
+  return (
+    <div className={`workspace${view.rulers ? ' with-rulers' : ''}`}>
+      {view.rulers && (
+        <>
+          <div className="ruler-corner" style={{ width: RULER_SIZE, height: RULER_SIZE }} />
+          <Ruler length={viewport.w} scroll={scroll.left} zoom={zoom} pointer={pointer?.x ?? null} />
+          <Ruler vertical length={viewport.h} scroll={scroll.top} zoom={zoom} pointer={pointer?.y ?? null} />
+        </>
+      )}
+      <div
+        className="scroller"
+        ref={scrollerRef}
+        onScroll={(e) => setScroll({ left: e.currentTarget.scrollLeft, top: e.currentTarget.scrollTop })}
+        onWheel={(e) => {
+          if (!(e.ctrlKey || e.metaKey)) return
+          e.preventDefault()
+          zoomAt(e.deltaY < 0 ? zoomIn(zoom) : zoomOut(zoom), e)
+        }}
+      >
+        <div className="page-area" style={{ width: w + AREA_SHIFT * 2 + 40, height: h + AREA_SHIFT * 2 + 40 }}>
+          <div
+            className="page"
+            ref={pageRef}
+            style={{ left: AREA_SHIFT, top: AREA_SHIFT, width: w, height: h, cursor }}
+            onPointerDown={onPointerDown}
+            onPointerMove={onPointerMove}
+            onPointerUp={onPointerUp}
+            onPointerCancel={onPointerCancel}
+            onPointerLeave={() => {
+              setPointer(null)
+              onPointer(null)
+            }}
+            onContextMenu={(e) => e.preventDefault()}
+          >
+            <canvas ref={imageRef} className="layer" width={state.width} height={state.height} style={{ width: w, height: h }} />
+            <canvas ref={previewRef} className="layer" width={state.width} height={state.height} style={{ width: w, height: h }} />
+            <svg className="overlay" width={w} height={h}>
+              {view.gridlines && scale >= 2 && (
+                <>
+                  <defs>
+                    <pattern id="grid" width={scale} height={scale} patternUnits="userSpaceOnUse">
+                      <path d={`M ${scale} 0 V ${scale} H 0`} fill="none" stroke="rgba(0,0,0,0.25)" strokeWidth="1" />
+                    </pattern>
+                  </defs>
+                  <rect width={w} height={h} fill="url(#grid)" />
+                </>
+              )}
+              {overlay.outline.length > 1 && (
+                <polyline className="outline" points={overlay.outline.map((p) => `${p.x * scale},${p.y * scale}`).join(' ')} />
+              )}
+              {overlay.frame && <SelectionFrame frame={overlay.frame} grips={overlay.grips} scale={scale} />}
+              {textPreview && <rect className="frame" x={textPreview.x * scale + 0.5} y={textPreview.y * scale + 0.5} width={textPreview.w * scale} height={textPreview.h * scale} />}
+            </svg>
+            {text && <TextEditor box={text} scale={scale} style={textStyle} onChange={(value) => onText({ ...text, text: value })} />}
+          </div>
+          {!text && !engine.inGesture() && (
+            <>
+              <div className="canvas-grip right" style={{ left: AREA_SHIFT + w, top: AREA_SHIFT + h / 2 - GRIP_SIZE / 2 }} onPointerDown={startGrip('right')} />
+              <div className="canvas-grip bottom" style={{ left: AREA_SHIFT + w / 2 - GRIP_SIZE / 2, top: AREA_SHIFT + h }} onPointerDown={startGrip('bottom')} />
+              <div className="canvas-grip corner" style={{ left: AREA_SHIFT + w, top: AREA_SHIFT + h }} onPointerDown={startGrip('corner')} />
+            </>
+          )}
+          {gripDrag && <div className="grip-outline" style={{ left: AREA_SHIFT, top: AREA_SHIFT, width: gripDrag.w * scale, height: gripDrag.h * scale }} />}
+        </div>
+      </div>
+    </div>
+  )
+}
+
+/** The dashed selection frame and its eight resize grips. */
+function SelectionFrame({ frame, grips, scale }: { frame: { x: number; y: number; w: number; h: number }; grips: boolean; scale: number }) {
+  const x = Math.round(frame.x * scale) + 0.5
+  const y = Math.round(frame.y * scale) + 0.5
+  const w = Math.round(frame.w * scale)
+  const h = Math.round(frame.h * scale)
+  const g = GRIP_SIZE
+  const spots = grips
+    ? [
+        [x - g, y - g], [x + w / 2 - g / 2, y - g], [x + w, y - g],
+        [x - g, y + h / 2 - g / 2], [x + w, y + h / 2 - g / 2],
+        [x - g, y + h], [x + w / 2 - g / 2, y + h], [x + w, y + h],
+      ]
+    : []
+  return (
+    <g>
+      <rect className="frame" x={x} y={y} width={w} height={h} />
+      {spots.map(([gx, gy], i) => (
+        <rect key={i} className="grip" x={gx} y={gy} width={g} height={g} />
+      ))}
+    </g>
+  )
+}
+
+/** The text box: a borderless textarea styled like the text it will stamp. */
+function TextEditor({ box, scale, style, onChange }: { box: TextBox; scale: number; style: TextStyle; onChange: (text: string) => void }) {
+  return (
+    <textarea
+      className="text-editor"
+      autoFocus
+      spellCheck={false}
+      value={box.text}
+      onChange={(e) => onChange(e.target.value)}
+      onPointerDown={(e) => e.stopPropagation()}
+      style={{
+        left: box.x * scale,
+        top: box.y * scale,
+        width: box.w * scale,
+        height: box.h * scale,
+        fontFamily: style.family,
+        fontSize: style.size * scale,
+        fontWeight: style.bold ? 'bold' : 'normal',
+        fontStyle: style.italic ? 'italic' : 'normal',
+        lineHeight: LINE_HEIGHT,
+        color: style.color,
+        background: style.background ?? 'transparent',
+        textDecoration: style.underline ? 'underline' : 'none',
+        padding: 2 * scale,
+      }}
+    />
+  )
+}

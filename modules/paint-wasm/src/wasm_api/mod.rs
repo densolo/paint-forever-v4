@@ -16,4 +16,4 @@ mod tool;
 
 pub use editor::Editor;
 pub use patch::Patch;
-pub use tool::Tool;
+pub use tool::{brush_thicknesses, Brush, Rotation, Tool};
