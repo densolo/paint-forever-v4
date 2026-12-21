@@ -14,7 +14,10 @@ It is a port of our earlier native macOS app,
 is now archived. That app served as the reference implementation: its
 behavior, tests and known bugs were the spec for this port.
 
-Try the web version at **https://paint-forever.dc8.app**.
+Open the app in your browser:
+
+- **https://paint-forever.dc8.app**
+- **https://densolo.github.io/paint-forever-v4/** (the same app on GitHub Pages)
 
 ![Paint Forever with a drawing made of shapes, brush strokes, fill and text](_docs/images/screenshot-drawing.png)
 
