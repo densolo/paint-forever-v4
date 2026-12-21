@@ -4,10 +4,11 @@
 
 # Paint Forever
 
-A cross-platform drawing app (MS Paint analog) targeting web, macOS desktop
-(via Tauri), and later iOS/Android (via Tauri mobile). All drawing compute
-happens in a Rust/WASM module (`modules/paint-wasm`), loaded by the same
-webview on every platform.
+A drawing app in the spirit of MS Paint, for the web and the Mac. All drawing
+compute happens in a Rust/WASM module (`modules/paint-wasm`), run by the same
+web app everywhere: in the browser, and inside a native macOS app (a thin
+Swift shell around a web view) for the Mac App Store. Windows and Linux
+(through the Tauri shell) and mobile may follow.
 
 It is a port of our earlier native macOS app,
 [PaintForever](https://github.com/densolo/paint-forever) (Swift/AppKit), which
@@ -18,6 +19,8 @@ Open the app in your browser:
 
 - **https://paint-forever.dc8.app**
 - **https://densolo.github.io/paint-forever-v4/** (the same app on GitHub Pages)
+
+On the Mac: Paint Forever 4.0 is in review for the Mac App Store.
 
 ![Paint Forever with a drawing made of shapes, brush strokes, fill and text](_docs/images/screenshot-drawing.png)
 
@@ -34,9 +37,11 @@ regenerates them from the live site (or `--url http://localhost:5173`).
 
 ```
 modules/
-  paint-wasm/     # Rust + wasm-bindgen — canvas pixel buffer & drawing logic
-  paint-web/      # Vite + React + TypeScript frontend
-  paint-desktop/  # Tauri shell wrapping paint-web's built output
+  paint-wasm/         # Rust + wasm-bindgen: the pixels and all drawing logic
+  paint-web/          # Vite + React + TypeScript front end (the whole app UI)
+  paint-mac-desktop/  # Native macOS app (Swift, WKWebView) for the Mac App Store
+  paint-desktop/      # Tauri shell, kept for Windows and Linux (not released yet)
+  paint-e2e/          # Playwright end-to-end tests
 ```
 
 ## Prerequisites
@@ -48,6 +53,8 @@ modules/
 - [`just`](https://github.com/casey/just)
 - Node.js + [`pnpm`](https://pnpm.io/) (or run `corepack enable` — Node ships
   Corepack, which provides `pnpm` without a separate global install)
+- Xcode (macOS 14+ app), only needed for the Mac app recipes (`build-mac`,
+  `run-mac`, `test-mac`, `archive-mac`)
 - [Tauri CLI](https://v2.tauri.app/start/prerequisites/) (`cargo install tauri-cli --version "^2"`)
   and its platform prerequisites, only needed for `build-desktop` / `dev-desktop`
 
@@ -56,20 +63,23 @@ modules/
 - `just dev` — builds the wasm module once, then runs a `cargo watch` rebuild
   loop for paint-wasm alongside the Vite dev server. Open the printed
   localhost URL and draw on the canvas.
-- `just build-desktop` — builds paint-web and bundles it into a native macOS
-  app via Tauri.
+- `just test` — Rust tests of the core, then the web app's Vitest tests;
+  `just test-e2e` runs the Playwright tests.
+- `just build-mac` / `just run-mac` — builds the web app, then the native
+  macOS app around it (ad hoc signed), and opens it; `just test-mac` runs its
+  unit, integration and UI tests.
+- `just upload-mac` — a Release archive signed for the App Store, uploaded to
+  App Store Connect for TestFlight (needs the team's Apple account in Xcode).
 
-See the `justfile` for the full list of recipes (`build-wasm`, `build-web`,
-`dev-desktop`, `test`).
+See the `justfile` for the full list of recipes.
 
 ## Notes
 
-- `modules/paint-desktop/icons/icon.png` is a placeholder — run
-  `cargo tauri icon path/to/logo.png` (from `modules/paint-desktop`) to
-  generate the full icon set from a real logo before shipping a release
-  bundle with `just build-desktop`.
-- iOS/Android targets aren't scaffolded yet; add them later with
-  `cargo tauri ios init` / `cargo tauri android init` from `modules/paint-desktop`.
+- The Tauri shell (`modules/paint-desktop`, `just build-desktop`) builds a
+  desktop app around the same web build; it is kept for a later Windows and
+  Linux release. Its `tauri.conf.json` holds the app version for every
+  platform.
+- iOS/Android targets aren't scaffolded yet.
 
 ## License
 
