@@ -129,6 +129,8 @@ pub struct Overlay {
     pub outline: Vec<Point>,
     /// The size shown in the status bar (selection or shape being drawn).
     pub size: Option<(f64, f64)>,
+    /// Grips centered on points (an editable line's two ends).
+    pub handles: Vec<Point>,
 }
 
 /// What a tool may see and change while handling an event.

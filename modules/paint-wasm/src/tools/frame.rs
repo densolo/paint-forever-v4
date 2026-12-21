@@ -101,6 +101,13 @@ pub fn match_grip(rect: RectF, p: Point, scale: f64) -> Grip {
     Grip::None
 }
 
+/// Whether a press at `p` grabs a grip centered on `center` (a line's end),
+/// with the same hit area as a frame's grips.
+pub fn grip_hit(center: Point, p: Point, scale: f64) -> bool {
+    let half = (GRIP_SIDE / 2.0 + GRIP_SLACK) * scale;
+    (p.x - center.x).abs() <= half && (p.y - center.y).abs() <= half
+}
+
 /// `resize_or_move`, keeping the width-to-height `ratio` when a corner grip
 /// is dragged (Shift). The corner opposite the grip stays where it is.
 pub fn resize_keeping_ratio(rect: RectF, dx: f64, dy: f64, grip: Grip, ratio: f64) -> RectF {

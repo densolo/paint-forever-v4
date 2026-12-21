@@ -164,8 +164,9 @@ impl Editor {
     }
 
     /// What to draw over the canvas for the active tool, flattened:
-    /// `[has_frame, x, y, w, h, grips, has_size, size_w, size_h, n, x0, y0, ...]`
-    /// where the last part is a free-form outline of `n` points.
+    /// `[has_frame, x, y, w, h, grips, has_size, size_w, size_h, n, x0, y0, ..., m, hx0, hy0, ...]`
+    /// with a free-form outline of `n` points, then `m` grips centered on
+    /// points (an editable line's ends).
     pub fn overlay(&self) -> Vec<f64> {
         let o = self.doc.overlay();
         let mut out = Vec::with_capacity(10 + o.outline.len() * 2);
@@ -180,6 +181,10 @@ impl Editor {
         }
         out.push(o.outline.len() as f64);
         for p in o.outline {
+            out.extend([p.x, p.y]);
+        }
+        out.push(o.handles.len() as f64);
+        for p in o.handles {
             out.extend([p.x, p.y]);
         }
         out

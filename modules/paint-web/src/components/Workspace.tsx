@@ -318,6 +318,10 @@ export function Workspace(props: WorkspaceProps) {
                 <polyline className="outline" points={overlay.outline.map((p) => `${p.x * scale},${p.y * scale}`).join(' ')} />
               )}
               {overlay.frame && <SelectionFrame frame={overlay.frame} grips={overlay.grips} scale={scale} />}
+              {overlay.handles.map((p, i) => (
+                // Centered on the point, the size of a frame grip.
+                <rect key={`handle-${i}`} className="grip" x={Math.round(p.x * scale - GRIP_SIZE / 2) + 0.5} y={Math.round(p.y * scale - GRIP_SIZE / 2) + 0.5} width={GRIP_SIZE} height={GRIP_SIZE} />
+              ))}
               {textPreview && <rect className="frame" x={textPreview.x * scale + 0.5} y={textPreview.y * scale + 0.5} width={textPreview.w * scale} height={textPreview.h * scale} />}
             </svg>
             {text && (

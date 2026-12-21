@@ -209,6 +209,24 @@ describe('Engine on the WASM core', () => {
     expect(e.getState()).toMatchObject({ width: 2, height: 3, canUndo: false, canRedo: false })
   })
 
+  it('shows grips on an editable line and moves an end by its grip', async () => {
+    const e = await engine()
+    e.setTool(Tool.Line)
+    e.beginStroke(10, 20, 0)
+    e.addPoint(90, 20)
+    e.endStroke(90, 20)
+    expect(e.overlay().handles).toEqual([{ x: 10, y: 20 }, { x: 90, y: 20 }])
+
+    e.beginStroke(90, 20, 0)
+    e.addPoint(90, 80)
+    e.endStroke(90, 80)
+    expect(e.overlay().handles).toEqual([{ x: 10, y: 20 }, { x: 90, y: 80 }])
+
+    e.settle()
+    expect(e.overlay().handles).toEqual([])
+    expect(e.getState().canUndo).toBe(true)
+  })
+
   it('draws an editable shape and commits it as one step', async () => {
     const e = await engine()
     e.setShape(Shape.Rectangle)

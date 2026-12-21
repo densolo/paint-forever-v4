@@ -368,6 +368,7 @@ impl Tool for SelectionTool {
                     grips: false,
                     outline: Vec::new(),
                     size: Some((frame.w.round(), frame.h.round())),
+                    handles: Vec::new(),
                 }
             }
             Gesture::Outlining { points } => {
@@ -380,6 +381,7 @@ impl Tool for SelectionTool {
                     grips: false,
                     outline: points.clone(),
                     size: Some(((x1 - x0).round(), (y1 - y0).round())),
+                    handles: Vec::new(),
                 }
             }
             _ => match self.current_rect() {
@@ -390,6 +392,7 @@ impl Tool for SelectionTool {
                         grips: true,
                         outline: Vec::new(),
                         size: Some((rect.w.round(), rect.h.round())),
+                        handles: Vec::new(),
                     }
                 }
                 None => Overlay::default(),

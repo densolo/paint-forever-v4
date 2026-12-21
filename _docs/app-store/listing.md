@@ -45,8 +45,6 @@ MADE FOR THE MAC
 PRIVATE BY DESIGN
 Everything happens on your Mac. Paint Forever collects no data, shows no ads and has no account to sign up for.
 
-Paint Forever also runs in your browser at paint-forever.dc8.app.
-
 ## Keywords (100, comma separated, no spaces needed)
 paint,draw,drawing,sketch,annotate,screenshot,markup,collage,meme,brush,shapes,arrow,image,editor
 
@@ -61,7 +59,7 @@ paint,draw,drawing,sketch,annotate,screenshot,markup,collage,meme,brush,shapes,a
 - Age rating: answer "None" / "No" to every question (4+).
 - App Privacy: "Data Not Collected".
 - Price: Free (or your choice).
-- Screenshots (2880 × 1800): `1-drawing.png`, `2-annotate.png`, `4-collage.png`, `3-brushes.png` in this folder (suggested order: annotate, collage, drawing, brushes).
+- Screenshots (2880 × 1800): `1-drawing.png`, `2-annotate.png`, `4-collage.png`, `3-brushes.png` in this folder, uploaded in that order: the drawing first, as the eye-catcher.
 
 ## Notes for App Review
 Paint Forever is a simple paint program. No account or sign-in is needed, and nothing is sent anywhere.

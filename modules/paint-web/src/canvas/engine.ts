@@ -53,6 +53,8 @@ export interface Overlay {
   size: { w: number; h: number } | null
   /** A free-form outline being drawn. */
   outline: { x: number; y: number }[]
+  /** Grips centered on points: an editable line's two ends. */
+  handles: { x: number; y: number }[]
 }
 
 export interface EngineOptions {
@@ -372,11 +374,15 @@ export class Engine {
     const n = o[9]
     const outline = []
     for (let i = 0; i < n; i++) outline.push({ x: o[10 + i * 2], y: o[11 + i * 2] })
+    const at = 10 + n * 2
+    const handles = []
+    for (let i = 0; i < o[at]; i++) handles.push({ x: o[at + 1 + i * 2], y: o[at + 2 + i * 2] })
     return {
       frame: o[0] ? { x: o[1], y: o[2], w: o[3], h: o[4] } : null,
       grips: o[5] === 1,
       size: o[6] ? { w: o[7], h: o[8] } : null,
       outline,
+      handles,
     }
   }
 

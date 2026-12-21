@@ -581,6 +581,7 @@ impl Tool for ShapeTool {
                     grips,
                     outline: Vec::new(),
                     size: Some((frame.w, frame.h)),
+                    handles: Vec::new(),
                 }
             }
             None => Overlay::default(),

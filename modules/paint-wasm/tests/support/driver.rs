@@ -374,6 +374,16 @@ impl PaintDriver {
         self.doc.has_selection()
     }
 
+    /// The grips centered on points (an editable line's ends), as `(x, y)`.
+    pub fn handles(&self) -> Vec<(f64, f64)> {
+        self.doc
+            .overlay()
+            .handles
+            .iter()
+            .map(|p| (p.x, p.y))
+            .collect()
+    }
+
     /// The frame of a selection or an editable shape.
     pub fn frame(&self) -> Option<RectF> {
         self.doc.overlay().frame

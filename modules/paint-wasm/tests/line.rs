@@ -97,3 +97,126 @@ fn starting_second_line_keeps_the_first() {
     );
     assert_pixel!(paint.image(), 50, 20, BLACK);
 }
+
+// Grips on an editable line, as in MS Paint (beyond the Swift app; plan
+// `_docs/plans/2026-12-21-line-grips.md`).
+
+#[test]
+fn an_editable_line_shows_a_grip_at_each_end() {
+    let mut paint = PaintDriver::default();
+    paint.select(ToolId::Line);
+
+    paint.press(10.0, 20.0);
+    paint.drag(90.0, 20.0);
+    assert!(paint.handles().is_empty(), "no grips while drawing");
+
+    paint.release(90.0, 20.0);
+    assert_eq!(paint.handles(), vec![(10.0, 20.0), (90.0, 20.0)]);
+
+    paint.commit();
+    assert!(paint.handles().is_empty(), "no grips once committed");
+}
+
+#[test]
+fn dragging_an_end_grip_moves_that_end() {
+    let mut paint = PaintDriver::default();
+    paint.set_line_thickness(3);
+    paint.select(ToolId::Line);
+    paint.stroke(&[(10.0, 20.0), (90.0, 20.0)]);
+
+    paint.stroke(&[(90.0, 20.0), (90.0, 80.0)]);
+    assert_blank!(paint.image(), "adjusting the line commits nothing");
+    assert_eq!(paint.handles(), vec![(10.0, 20.0), (90.0, 80.0)]);
+
+    paint.commit();
+    assert_pixel!(paint.image(), 50, 50, BLACK, "the middle of the new line");
+    assert_pixel!(paint.image(), 80, 20, WHITE, "the old end is gone");
+}
+
+#[test]
+fn dragging_the_start_grip_moves_the_start() {
+    let mut paint = PaintDriver::default();
+    paint.set_line_thickness(3);
+    paint.select(ToolId::Line);
+    paint.stroke(&[(10.0, 20.0), (90.0, 20.0)]);
+
+    paint.stroke(&[(11.0, 21.0), (10.0, 80.0)]);
+    assert_eq!(paint.handles(), vec![(10.0, 80.0), (90.0, 20.0)]);
+}
+
+#[test]
+fn dragging_the_line_moves_it_whole() {
+    let mut paint = PaintDriver::default();
+    paint.set_line_thickness(3);
+    paint.select(ToolId::Line);
+    paint.stroke(&[(10.0, 20.0), (90.0, 20.0)]);
+
+    // Grab the middle, one pixel off the line's center.
+    paint.stroke(&[(50.0, 21.0), (50.0, 71.0)]);
+    assert_eq!(paint.handles(), vec![(10.0, 70.0), (90.0, 70.0)]);
+
+    paint.commit();
+    assert_pixel!(paint.image(), 50, 70, BLACK);
+    assert_pixel!(paint.image(), 50, 20, WHITE, "nothing left where it was");
+    assert_rect!(paint.image().painted_bounds(), (10, 69, 80, 3));
+}
+
+#[test]
+fn shift_snaps_a_dragged_end_to_45_degrees() {
+    let mut paint = PaintDriver::default();
+    paint.select(ToolId::Line);
+    paint.stroke(&[(10.0, 90.0), (90.0, 90.0)]);
+
+    // Up and to the right, a little off 45°.
+    paint.set_shift(true);
+    paint.stroke(&[(90.0, 90.0), (75.0, 30.0)]);
+    paint.set_shift(false);
+
+    let ends = paint.handles();
+    let (x, y) = ends[1];
+    assert!(x > 10.0, "{ends:?}");
+    assert_eq!(
+        x - 10.0,
+        90.0 - y,
+        "the end lies on the 45° line through the start: {ends:?}"
+    );
+}
+
+#[test]
+fn a_press_away_from_the_line_commits_it_and_starts_a_new_one() {
+    let mut paint = PaintDriver::default();
+    paint.set_line_thickness(3);
+    paint.select(ToolId::Line);
+    paint.stroke(&[(10.0, 20.0), (90.0, 20.0)]);
+
+    paint.stroke(&[(10.0, 60.0), (90.0, 60.0)]);
+
+    assert_pixel!(paint.image(), 50, 20, BLACK, "the first line is committed");
+    assert_eq!(paint.handles(), vec![(10.0, 60.0), (90.0, 60.0)]);
+}
+
+#[test]
+fn a_line_with_its_adjustments_is_one_undo_step() {
+    let mut paint = PaintDriver::default();
+    paint.set_line_thickness(3);
+    paint.select(ToolId::Line);
+    paint.stroke(&[(10.0, 20.0), (90.0, 20.0)]);
+    paint.stroke(&[(90.0, 20.0), (90.0, 80.0)]);
+    paint.stroke(&[(50.0, 51.0), (40.0, 51.0)]);
+    paint.commit();
+    assert!(paint.image().painted_bounds().is_some());
+
+    paint.undo();
+    assert_blank!(
+        paint.image(),
+        "one undo removes the line and its adjustments"
+    );
+}
+
+#[test]
+fn a_click_makes_no_grips() {
+    let mut paint = PaintDriver::default();
+    paint.select(ToolId::Line);
+    paint.click(50.0, 50.0);
+    assert!(paint.handles().is_empty());
+}
