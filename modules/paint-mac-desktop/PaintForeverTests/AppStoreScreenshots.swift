@@ -30,7 +30,7 @@ struct AppStoreScreenshots {
     init() async throws {
         let root = try #require(WebResource.bundledRoot, "the app bundle has no Resources/web")
         webView = WebViewFactory.make(root: root, bridge: bridge)
-        window = NSWindow(
+        window = FullSizeWindow(
             contentRect: NSRect(origin: .zero, size: Self.size),
             styleMask: [.titled, .closable, .miniaturizable, .resizable],
             backing: .buffered, defer: false
@@ -78,6 +78,25 @@ struct AppStoreScreenshots {
         try await run("document.querySelector('button[title^=\"Brushes\"]').click()")
         try await waitFor(webView, "!!document.querySelector('.brush-grid')")
         try await capture("3-brushes")
+    }
+
+    /// A collage: two pictures side by side on a canvas made bigger by
+    /// dragging its corner (the grip at the bottom right), with a caption.
+    @Test func collage() async throws {
+        let (help, _) = try await helpPageShot()
+        try await run(Self.scene)
+        try await run("""
+            const pf = window.paintForever
+            const scene = await pf.getImage()
+            pf.newImage(1240, 640)
+            await pf.pasteImage(scene, { x: 20, y: 20, width: 600 })
+            await pf.pasteImage('data:image/png;base64,\(help)', { x: 640, y: 20, width: 580 })
+            pf.shape('rectangle', 640, 20, 580, 361, { outline: '#c8d1e0', fill: false, size: 1 })
+            pf.text(20, 350, 'Before and after, side by side', { size: 30, bold: true, color: '#1d3557' })
+            pf.text(20, 400, 'Paste pictures next to each other, add a caption, copy it out.', { size: 20, color: '#333333' })
+            pf.text(980, 560, 'Drag the corner\\nfor more room  ↘', { size: 22, bold: true, color: '#d9534f' })
+            """)
+        try await capture("4-collage")
     }
 
     // MARK: - Pictures (from scripts/readme-screenshots.mjs)
@@ -186,6 +205,7 @@ struct AppStoreScreenshots {
     /// The window as a 2880 × 1800 PNG: the frame view (title bar) with the
     /// page's snapshot over the content area.
     func capture(_ name: String) async throws {
+        try #require(window.frame.size == Self.size, "the window is \(window.frame.size), not \(Self.size)")
         // Active window (colored traffic lights), and the renderer's next frame.
         NSApp.activate(ignoringOtherApps: true)
         window.makeKeyAndOrderFront(nil)
@@ -219,4 +239,10 @@ struct AppStoreScreenshots {
         try data.write(to: file)
         print("SCREENSHOTS_DIR=\(self.out.path)")
     }
+}
+
+/// A window macOS doesn't shrink to fit the screen, so the screenshots are
+/// 1440 × 900 points on any display.
+private final class FullSizeWindow: NSWindow {
+    override func constrainFrameRect(_ frameRect: NSRect, to screen: NSScreen?) -> NSRect { frameRect }
 }

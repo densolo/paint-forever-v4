@@ -10,13 +10,16 @@ Paint Forever
 Simple, familiar paint program
 
 ## Promotional text (170)
-Paste a screenshot, draw a box and an arrow, add a few words, copy it back. The quick, familiar paint program you know, made for the Mac.
+Paste a screenshot and mark it up, or drag the canvas corner to make room and put pictures side by side. The quick, familiar paint program, made for the Mac.
 
 ## Description (4000)
 Paint Forever is a simple paint program that works the way you remember: a ribbon with the tools you know, a white canvas, and no learning curve. Made for everyone who moved to the Mac and still reaches for good old Paint.
 
 MARK UP SCREENSHOTS IN SECONDS
 Paste a screenshot or picture with Command-V. It arrives selected, so you can move it or drag a corner to resize it. Draw a box, an arrow or a few words on top, then select all, copy and paste it wherever you need it. Or save it as a PNG.
+
+COMPOSE AND COLLAGE
+Need more room? Drag the corner of the canvas, just like in the paint program you grew up with. Paste a second picture next to the first, add a caption, and copy the whole thing out: side-by-side comparisons for a report, a quick collage, or a meme with big bold text.
 
 DRAW AND PAINT
 • Pencil, eraser, fill and color picker
@@ -45,7 +48,7 @@ Everything happens on your Mac. Paint Forever collects no data, shows no ads and
 Paint Forever also runs in your browser at paint-forever.dc8.app.
 
 ## Keywords (100, comma separated, no spaces needed)
-paint,draw,drawing,sketch,annotate,screenshot,markup,pixel,brush,shapes,arrow,image,editor,simple
+paint,draw,drawing,sketch,annotate,screenshot,markup,collage,meme,brush,shapes,arrow,image,editor
 
 ## URLs
 - Support URL: https://paint-forever.dc8.app/help
@@ -58,7 +61,7 @@ paint,draw,drawing,sketch,annotate,screenshot,markup,pixel,brush,shapes,arrow,im
 - Age rating: answer "None" / "No" to every question (4+).
 - App Privacy: "Data Not Collected".
 - Price: Free (or your choice).
-- Screenshots (2880 × 1800): `1-drawing.png`, `2-annotate.png`, `3-brushes.png` in this folder.
+- Screenshots (2880 × 1800): `1-drawing.png`, `2-annotate.png`, `4-collage.png`, `3-brushes.png` in this folder (suggested order: annotate, collage, drawing, brushes).
 
 ## Notes for App Review
 Paint Forever is a simple paint program. No account or sign-in is needed, and nothing is sent anywhere.
