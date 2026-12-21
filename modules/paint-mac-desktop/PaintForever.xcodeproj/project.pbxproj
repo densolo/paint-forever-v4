@@ -24,7 +24,7 @@
 /* End PBXContainerItemProxy section */
 
 /* Begin PBXFileReference section */
-		3637C7F3E9EB03018775CBA9 /* PaintForever.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = PaintForever.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		3637C7F3E9EB03018775CBA9 /* Paint Forever.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = "Paint Forever.app"; sourceTree = BUILT_PRODUCTS_DIR; };
 		75FFD54160D7B89A91AED93E /* PaintForeverTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = PaintForeverTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		23A49642FDE7A1C54726FFDB /* PaintForeverUITests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = PaintForeverUITests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 /* End PBXFileReference section */
@@ -73,7 +73,7 @@
 		5170898500DDE7E5E33CBD15 /* Products */ = {
 			isa = PBXGroup;
 			children = (
-				3637C7F3E9EB03018775CBA9 /* PaintForever.app */,
+				3637C7F3E9EB03018775CBA9 /* Paint Forever.app */,
 				75FFD54160D7B89A91AED93E /* PaintForeverTests.xctest */,
 				23A49642FDE7A1C54726FFDB /* PaintForeverUITests.xctest */,
 			);
@@ -101,7 +101,7 @@
 			);
 			name = PaintForever;
 			productName = PaintForever;
-			productReference = 3637C7F3E9EB03018775CBA9 /* PaintForever.app */;
+			productReference = 3637C7F3E9EB03018775CBA9 /* Paint Forever.app */;
 			productType = "com.apple.product-type.application";
 		};
 		12B7C521781CB8578E4182F1 /* PaintForeverTests */ = {
@@ -363,7 +363,8 @@ cp -R \"${SRC}/\" \"${DEST}/\"
 				);
 				MARKETING_VERSION = 0.1.0;
 				PRODUCT_BUNDLE_IDENTIFIER = app.dc8.paintforever;
-				PRODUCT_NAME = "$(TARGET_NAME)";
+				PRODUCT_MODULE_NAME = PaintForever;
+				PRODUCT_NAME = "Paint Forever";
 				SWIFT_EMIT_LOC_STRINGS = YES;
 				SWIFT_DEFAULT_ACTOR_ISOLATION = MainActor;
 				SWIFT_APPROACHABLE_CONCURRENCY = YES;
@@ -395,7 +396,8 @@ cp -R \"${SRC}/\" \"${DEST}/\"
 				);
 				MARKETING_VERSION = 0.1.0;
 				PRODUCT_BUNDLE_IDENTIFIER = app.dc8.paintforever;
-				PRODUCT_NAME = "$(TARGET_NAME)";
+				PRODUCT_MODULE_NAME = PaintForever;
+				PRODUCT_NAME = "Paint Forever";
 				SWIFT_EMIT_LOC_STRINGS = YES;
 				SWIFT_DEFAULT_ACTOR_ISOLATION = MainActor;
 				SWIFT_APPROACHABLE_CONCURRENCY = YES;
@@ -415,7 +417,7 @@ cp -R \"${SRC}/\" \"${DEST}/\"
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SWIFT_EMIT_LOC_STRINGS = NO;
 				SWIFT_APPROACHABLE_CONCURRENCY = YES;
-				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/PaintForever.app/Contents/MacOS/PaintForever";
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/Paint Forever.app/Contents/MacOS/Paint Forever";
 			};
 			name = Debug;
 		};
@@ -432,7 +434,7 @@ cp -R \"${SRC}/\" \"${DEST}/\"
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SWIFT_EMIT_LOC_STRINGS = NO;
 				SWIFT_APPROACHABLE_CONCURRENCY = YES;
-				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/PaintForever.app/Contents/MacOS/PaintForever";
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/Paint Forever.app/Contents/MacOS/Paint Forever";
 			};
 			name = Release;
 		};

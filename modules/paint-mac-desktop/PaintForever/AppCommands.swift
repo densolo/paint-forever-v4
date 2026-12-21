@@ -2,41 +2,50 @@ import AppKit
 import SwiftUI
 
 /// The menu bar: the web app's File menu, edit commands, Image and View
-/// commands, and Help, as native menus. Each item runs a web command through
-/// `DesktopBridge`. Keyboard shortcuts reach the page first; it handles the ones
-/// it knows (and the menu item then doesn't fire), the rest arrive here.
+/// commands, and Help, as native menus. Each item runs a web command in the
+/// focused window, through its `DesktopBridge`. Keyboard shortcuts reach the
+/// page first; it handles the ones it knows (and the menu item then doesn't
+/// fire), the rest arrive here.
 struct AppCommands: Commands {
-    let bridge: DesktopBridge
+    @FocusedValue(\.desktopBridge) private var bridge
+    @Environment(\.openWindow) private var openWindow
 
     private func run(_ command: String) {
+        guard let bridge else { return }
         Task { await bridge.run(command) }
     }
 
+    private var noWindow: Bool { bridge == nil }
+
     var body: some Commands {
         CommandGroup(replacing: .newItem) {
-            Button("New") { run("new") }
+            Button("New Window") { openWindow(id: PaintForeverApp.windowId, value: UUID().uuidString) }
                 .keyboardShortcut("n")
+            Button("New Picture") { run("newPicture") }
+                .disabled(noWindow)
             Button("Open…") { run("open") }
                 .keyboardShortcut("o")
+                .disabled(noWindow)
         }
         CommandGroup(replacing: .saveItem) {
             Button("Save as PNG…") { run("save") }
                 .keyboardShortcut("s")
+                .disabled(noWindow)
         }
         CommandGroup(replacing: .undoRedo) {
             Button("Undo") { run("undo") }
                 .keyboardShortcut("z")
-                .disabled(!bridge.canUndo)
+                .disabled(!(bridge?.canUndo ?? false))
             Button("Redo") { run("redo") }
                 .keyboardShortcut("z", modifiers: [.command, .shift])
-                .disabled(!bridge.canRedo)
+                .disabled(!(bridge?.canRedo ?? false))
         }
         CommandGroup(replacing: .pasteboard) {
-            Button("Cut") { Task { await bridge.cut() } }
+            Button("Cut") { Task { await bridge?.cut() } }
                 .keyboardShortcut("x")
-            Button("Copy") { Task { await bridge.copy() } }
+            Button("Copy") { Task { await bridge?.copy() } }
                 .keyboardShortcut("c")
-            Button("Paste") { Task { await bridge.paste() } }
+            Button("Paste") { Task { await bridge?.paste() } }
                 .keyboardShortcut("v")
             // No shortcut: a bare Delete key equivalent would take Backspace
             // from the text box; the page handles the Delete key itself.
@@ -48,7 +57,7 @@ struct AppCommands: Commands {
         CommandMenu("Image") {
             Button("Crop") { run("crop") }
                 .keyboardShortcut("x", modifiers: [.command, .shift])
-                .disabled(!bridge.hasSelection)
+                .disabled(!(bridge?.hasSelection ?? false))
             Button("Resize and Skew…") { run("resize") }
             Divider()
             Button("Rotate Right 90°") { run("rotate-right") }

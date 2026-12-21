@@ -1,11 +1,11 @@
 import { Rotation, type Engine } from '../canvas/engine'
 import { zoomIn, zoomOut } from '../canvas/zoom'
-import type { DesktopResult } from '../desktop'
+import type { MenuCommandResult } from '../host'
 import * as commands from './commands'
 import { openHelp, type UiTool, type ViewOptions } from './ui'
 
-/** What the native menu bar's commands need from the main window. */
-export interface DesktopContext {
+/** What the host's menu bar commands need from the main window. */
+export interface MenuContext {
   engine: Engine
   commitText: () => void
   setUiTool: (tool: UiTool) => void
@@ -35,12 +35,12 @@ function replaceSelection(field: HTMLTextAreaElement | HTMLInputElement, text: s
 }
 
 /**
- * Runs a command from the Mac app's menu bar (`window.paintDesktopRun`). In a
+ * Runs a command from the host's menu bar (`Host.onMenuCommand`; the Mac app). In a
  * text field, the edit commands act on its text, as in any Mac app; elsewhere
- * on the picture. Copy and Cut return what the desktop app puts on the pasteboard;
- * the desktop app answers Paste with `pasteImage` or `pasteText`.
+ * on the picture. Copy and Cut return what the host puts on the clipboard;
+ * the host answers Paste with `pasteImage` or `pasteText`.
  */
-export async function runDesktopCommand(ctx: DesktopContext, command: string, arg?: string): Promise<DesktopResult> {
+export async function runMenuCommand(ctx: MenuContext, command: string, arg?: string): Promise<MenuCommandResult> {
   const { engine } = ctx
   const field = focusedField()
   const rotation = ROTATIONS[command]
@@ -50,6 +50,7 @@ export async function runDesktopCommand(ctx: DesktopContext, command: string, ar
   }
   switch (command) {
     case 'new':
+    case 'newPicture':
       commands.newFile(engine)
       return null
     case 'open':

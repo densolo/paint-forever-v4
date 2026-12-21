@@ -1,6 +1,10 @@
 <component name="ProjectRunConfigurationManager">
   <configuration default="false" name="just dev-desktop" type="JustRunConfiguration" factoryName="JustRunConfiguration">
+    <option name="dotenvPath" />
+    <option name="envVariables" />
     <option name="fileName" value="$PROJECT_DIR$/justfile" />
+    <option name="overrideVariables" />
+    <option name="recipeArgs" />
     <option name="recipeName" value="dev-desktop" />
     <method v="2" />
   </configuration>

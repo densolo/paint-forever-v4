@@ -51,7 +51,7 @@ test-mac: build-web
 
 # Build and open the macOS app.
 run-mac: build-mac
-    open modules/paint-mac-desktop/build/DerivedData/Build/Products/Debug/PaintForever.app
+    open "modules/paint-mac-desktop/build/DerivedData/Build/Products/Debug/Paint Forever.app"
 
 # The same tests against the live site.
 test-e2e-live:

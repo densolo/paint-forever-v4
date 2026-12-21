@@ -1,20 +1,29 @@
+import AppKit
 import SwiftUI
 
-/// Paint Forever for macOS: a native window around the web app
+/// Paint Forever for macOS: native windows around the web app
 /// (`modules/paint-web`, React UI + Rust/WASM core), bundled in
 /// `Resources/web` and served by `AppSchemeHandler`.
 @main
 struct PaintForeverApp: App {
-    @State private var bridge = DesktopBridge()
+    static let windowId = "main"
+    @NSApplicationDelegateAdaptor private var delegate: AppDelegate
 
     var body: some Scene {
-        // One window: the web app keeps one picture per browser tab, and the
-        // window is that tab.
-        Window("Paint Forever", id: "main") {
-            PaintWebView(bridge: bridge)
-                .frame(minWidth: 800, minHeight: 560)
+        // Several windows, one picture each; the value is the picture's id,
+        // stored with the window so macOS reopens it with its picture.
+        WindowGroup("Paint Forever", id: Self.windowId, for: String.self) { $pictureId in
+            PaintWindow(pictureId: $pictureId)
         }
         .defaultSize(width: 1280, height: 860)
-        .commands { AppCommands(bridge: bridge) }
+        .commands { AppCommands() }
+    }
+}
+
+final class AppDelegate: NSObject, NSApplicationDelegate {
+    func applicationShouldTerminate(_ sender: NSApplication) -> NSApplication.TerminateReply {
+        // Windows closing now keep their pictures for the next launch.
+        WindowRegistry.shared.isTerminating = true
+        return .terminateNow
     }
 }

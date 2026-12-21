@@ -3,14 +3,6 @@ import Observation
 import OSLog
 import WebKit
 
-/// The link between the menu bar and the web app (`paint-web/src/desktop.ts`).
-///
-/// - Before the page loads it injects `window.paintDesktop`, which makes the web
-///   app hide its own File menu and Help link, and a script that sends
-///   JavaScript errors here for the system log.
-/// - The web app posts its undo and selection state (menu items enable from
-///   it), images and text to copy, and paste requests.
-/// - Menu commands run through `window.paintDesktopRun(command, arg)`.
 /// What Copy or Cut returned from the page, for the pasteboard.
 enum DesktopResult: Sendable, Equatable {
     case image(png: Data)
@@ -29,6 +21,14 @@ enum DesktopResult: Sendable, Equatable {
     }
 }
 
+/// The link between one window's web app and the menu bar (`paint-web/src/host/desktopHost.ts`).
+///
+/// - Before the page loads it injects `window.paintDesktop`, which makes the web
+///   app hide its own File menu and Help link, and a script that sends
+///   JavaScript errors here for the system log.
+/// - The web app posts its undo and selection state (menu items enable from
+///   it), images and text to copy, and paste requests.
+/// - Menu commands run through `window.paintDesktopRun(command, arg)`.
 @Observable
 final class DesktopBridge: NSObject, WKScriptMessageHandler {
     static let handlerName = "paintDesktop"
@@ -37,31 +37,56 @@ final class DesktopBridge: NSObject, WKScriptMessageHandler {
     private(set) var canUndo = false
     private(set) var canRedo = false
     private(set) var hasSelection = false
+    /// The window title: the page's title when it names a file ("x.png - Paint").
+    private(set) var title = "Paint Forever"
 
-    @ObservationIgnored weak var webView: WKWebView?
+    @ObservationIgnored weak var webView: WKWebView? {
+        didSet { observeTitle() }
+    }
     @ObservationIgnored let pasteboard: NSPasteboard
+    /// The picture this window shows (the page's tab id).
+    @ObservationIgnored let windowId: String
+    /// Pictures of other windows, which the page's housekeeping must keep.
+    @ObservationIgnored let keep: [String]
+    @ObservationIgnored private var titleObservation: NSKeyValueObservation?
 
-    init(pasteboard: NSPasteboard = .general) {
+    init(windowId: String = UUID().uuidString, keep: [String] = [], pasteboard: NSPasteboard = .general) {
+        self.windowId = windowId
+        self.keep = keep
         self.pasteboard = pasteboard
+    }
+
+    private func observeTitle() {
+        titleObservation = webView?.observe(\.title, options: [.new]) { [weak self] webView, _ in
+            let pageTitle = webView.title ?? ""
+            MainActor.assumeIsolated {
+                self?.title = pageTitle.hasSuffix(" - Paint") ? pageTitle : "Paint Forever"
+            }
+        }
     }
 
     /// Adds the injected script and the message handler to a configuration.
     func install(in configuration: WKWebViewConfiguration) {
         let controller = configuration.userContentController
-        controller.addUserScript(WKUserScript(source: Self.startScript, injectionTime: .atDocumentStart, forMainFrameOnly: true))
+        controller.addUserScript(WKUserScript(source: startScript, injectionTime: .atDocumentStart, forMainFrameOnly: true))
         controller.add(self, name: Self.handlerName)
     }
 
-    static let startScript = """
-        window.paintDesktop = Object.freeze({ platform: 'mac' });
+    /// `window.paintDesktop` for this window, and the error forwarder.
+    var startScript: String {
+        let info: [String: Any] = ["platform": "mac", "windowId": windowId, "keep": keep]
+        let json = (try? JSONSerialization.data(withJSONObject: info)).flatMap { String(data: $0, encoding: .utf8) } ?? "{}"
+        return """
+        window.paintDesktop = Object.freeze(\(json));
         (() => {
-          const post = (message) => window.webkit.messageHandlers.\(handlerName).postMessage(message);
+          const post = (message) => window.webkit.messageHandlers.\(Self.handlerName).postMessage(message);
           window.addEventListener('error', (e) =>
             post({ type: 'log', message: String(e.message), stack: String(e.error?.stack ?? '') }));
           window.addEventListener('unhandledrejection', (e) =>
             post({ type: 'log', message: String(e.reason?.message ?? e.reason), stack: String(e.reason?.stack ?? '') }));
         })();
         """
+    }
 
     // MARK: Menu commands
 

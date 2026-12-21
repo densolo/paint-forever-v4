@@ -6,6 +6,8 @@ import WebKit
 /// The window's content: the web app in a WKWebView.
 struct PaintWebView: NSViewRepresentable {
     let bridge: DesktopBridge
+    /// Called when the window closes (by hand or because the app quits).
+    var onClose: @MainActor @Sendable () -> Void = {}
 
     func makeCoordinator() -> WebViewCoordinator { WebViewCoordinator() }
 
@@ -13,6 +15,7 @@ struct PaintWebView: NSViewRepresentable {
         let webView = WebViewFactory.make(root: WebResource.bundledRoot, bridge: bridge)
         webView.navigationDelegate = context.coordinator
         webView.uiDelegate = context.coordinator
+        context.coordinator.watchClose(of: webView, onClose)
         webView.load(URLRequest(url: WebResource.startURL))
         return webView
     }
@@ -46,6 +49,23 @@ enum WebViewFactory {
 final class WebViewCoordinator: NSObject, WKNavigationDelegate, WKUIDelegate, WKDownloadDelegate {
     /// The live site, for pages the app links to (help, privacy).
     static let site = URL(string: "https://paint-forever.dc8.app")!
+
+    private var closeObserver: NSObjectProtocol?
+
+    /// Calls `onClose` once when the web view's window closes.
+    func watchClose(of webView: WKWebView, _ onClose: @escaping @MainActor @Sendable () -> Void) {
+        closeObserver = NotificationCenter.default.addObserver(
+            forName: NSWindow.willCloseNotification, object: nil, queue: .main
+        ) { [weak self, weak webView] note in
+            let closing = (note.object as AnyObject?).map(ObjectIdentifier.init)
+            MainActor.assumeIsolated {
+                guard let self, let window = webView?.window, closing == ObjectIdentifier(window) else { return }
+                if let observer = self.closeObserver { NotificationCenter.default.removeObserver(observer) }
+                self.closeObserver = nil
+                onClose()
+            }
+        }
+    }
 
     func webView(
         _ webView: WKWebView,

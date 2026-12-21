@@ -1,4 +1,4 @@
-import { shortcut as platformShortcut } from '../desktop'
+import { shortcut as platformShortcut } from '../shortcut'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 
 interface DropdownProps {

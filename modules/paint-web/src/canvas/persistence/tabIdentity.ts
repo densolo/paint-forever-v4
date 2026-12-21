@@ -6,6 +6,9 @@
  * also holds a Web Lock named after its id: a page that can't get the lock
  * is a duplicate, takes a new id, and reports the original's id so its
  * drawing can be copied.
+ *
+ * The desktop app names each window's picture itself instead
+ * (`host/desktopHost.ts`).
  */
 
 const ID_KEY = 'paint-forever:tab-id'
@@ -17,22 +20,23 @@ export interface TabIdentity {
   duplicateOf: string | null
 }
 
-let identity: Promise<TabIdentity> | null = null
-
-/** Resolved once per page (the tab is page-wide by nature). */
-export function getTabIdentity(): Promise<TabIdentity> {
-  identity ??= resolveIdentity()
-  return identity
-}
-
-async function resolveIdentity(): Promise<TabIdentity> {
-  const stored = sessionStorage.getItem(ID_KEY)
+/**
+ * Claims `stored` as this page's tab id if no other open page holds it;
+ * otherwise (a duplicated tab, or no id yet) a new id, reporting the one it
+ * copies from. Called once per page, through the host (`host/`).
+ */
+export async function claimTabId(stored: string | null): Promise<TabIdentity> {
   if (stored && (await holdLock(stored))) return { tabId: stored, duplicateOf: null }
-
   const tabId = crypto.randomUUID()
-  sessionStorage.setItem(ID_KEY, tabId)
   await holdLock(tabId)
   return { tabId, duplicateOf: stored }
+}
+
+/** A browser tab's identity: the id in `sessionStorage`, kept across reloads. */
+export async function sessionTabIdentity(): Promise<TabIdentity> {
+  const identity = await claimTabId(sessionStorage.getItem(ID_KEY))
+  sessionStorage.setItem(ID_KEY, identity.tabId)
+  return identity
 }
 
 /**

@@ -25,7 +25,8 @@ Plans for larger tasks live in [plans/](plans/), named `YYYY-MM-DD-<slug>.md`. T
 - [x] Spike: `modules/paint-mac-desktop` (app, unit tests, UI tests), WKWebView + `app://` scheme handler serving `dist/`; WASM, IndexedDB, Web Locks, sessionStorage work (tests). Clipboard and speed still to try by hand.
 - [ ] Signing proof: archive, upload, TestFlight.
 - [x] Bridge and menus: `window.paintDesktop`, File/Help hidden in the app, native File/Edit/Image/View/Help menus, pasteboard copy/paste, JS errors to the system log, ⌘ labels; tests on both sides.
-- [ ] Launch restore, privacy manifest, tests in CI, listing.
+- [x] Windows and launch restore: several windows, one picture each, all back after relaunch (plan: step 4).
+- [ ] Privacy manifest, tests in CI, listing.
 
 ## Backlog
 

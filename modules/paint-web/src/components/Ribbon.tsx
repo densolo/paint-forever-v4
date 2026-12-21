@@ -7,7 +7,8 @@ import { Dropdown, MenuItem } from './Dropdown'
 import { Icon } from './icons'
 import { CUSTOM_SLOTS, PALETTE } from './palette'
 import { HELP_URL, openHelp, type TextStyle, type UiTool, type ViewOptions } from './ui'
-import { desktop, shortcut } from '../desktop'
+import { host } from '../host'
+import { shortcut } from '../shortcut'
 
 export type RibbonTab = 'home' | 'view' | 'text'
 
@@ -58,8 +59,8 @@ export function Ribbon(props: RibbonProps) {
         <span className="app-title">Paint Forever</span>
       </div>
       <nav className="tabs" role="tablist">
-        {/* The Mac app has these in its menu bar (File, Help, About). */}
-        {!desktop && (
+        {/* A host with its own menu bar (the Mac app) has File, Help and About there. */}
+        {!host.hasMenuBar && (
         <Dropdown label="File" title="File" className="file-menu">
           {(close) => (
             <>
@@ -80,7 +81,7 @@ export function Ribbon(props: RibbonProps) {
             Text
           </TabButton>
         )}
-        {!desktop && <a className="help-button" href={HELP_URL} target="_blank" rel="noopener" title="Help (F1)" aria-label="Help">?</a>}
+        {!host.hasMenuBar && <a className="help-button" href={HELP_URL} target="_blank" rel="noopener" title="Help (F1)" aria-label="Help">?</a>}
       </nav>
       <div className="panel">
         {tab === 'home' && <HomeTab {...props} />}

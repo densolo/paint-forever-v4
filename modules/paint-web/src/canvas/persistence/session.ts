@@ -1,5 +1,6 @@
 import { SnapshotStore, type Snapshot } from './snapshotStore'
-import { getTabIdentity, openTabIds } from './tabIdentity'
+import { host } from '../../host'
+import { openTabIds } from './tabIdentity'
 
 /** Closed tabs' records are kept this long (Cmd+Shift+T restores a tab id). */
 const STALE_AFTER_MS = 7 * 24 * 60 * 60 * 1000
@@ -28,12 +29,13 @@ export function openPersistence(): Promise<PersistenceSession | null> {
 }
 
 async function open(): Promise<PersistenceSession> {
-  const [{ tabId, duplicateOf }, store] = await Promise.all([getTabIdentity(), SnapshotStore.open()])
+  const [{ tabId, duplicateOf }, store] = await Promise.all([host.resolveIdentity(), SnapshotStore.open()])
   if (duplicateOf) await store.copy(duplicateOf, tabId)
   const snapshot = await store.load(tabId)
   // Housekeeping in the background; a failure here costs nothing.
+  const keep = host.keptPictures
   void openTabIds()
-    .then((open) => store.cleanup(tabId, open, STALE_AFTER_MS))
+    .then((open) => store.cleanup(tabId, new Set([...open, ...keep]), STALE_AFTER_MS))
     .catch(() => {})
   return { tabId, store, snapshot }
 }

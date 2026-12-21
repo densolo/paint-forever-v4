@@ -99,7 +99,7 @@ modules/paint-mac-desktop/
   `xcodebuild -list`, build and test accept it.
 
 ## Bridge and menus (step 3, 2026-12-21)
-- Naming: the web side calls the native app "desktop" (`desktop.ts`,
+- Naming: the web side calls the native app "desktop" (`host/desktopHost.ts`,
   `window.paintDesktop`, `DesktopBridge`), not "shell", which reads as a terminal.
 - Error monitoring: Apple's built-in crash reports only (decided); the page's
   JavaScript errors go to the system log through the bridge.
@@ -114,10 +114,49 @@ modules/paint-mac-desktop/
 - ⌘W closes the window in the app (the page's Ctrl/⌘W Resize shortcut is
   skipped there); shortcut labels in the page read ⌘ on Apple keyboards,
   in the browser too.
-- Tests: web `desktop.test.ts`; Mac `WebAppLoadTests` (desktop app detected, File
+- Tests: web `host/desktopHost.test.ts`, `shortcut.test.ts`; Mac `WebAppLoadTests` (desktop app detected, File
   menu hidden, state reaches the menus, copy/paste through a private
   pasteboard, commands); `LaunchTests` (File/Help hidden in the page, present
   in the menu bar); Playwright `menus.spec.ts` (present in the web version).
+
+## Windows and launch restore (step 4, 2026-12-21)
+Prompt: support several windows in the Mac app, one picture each, and bring
+every picture back after quitting and relaunching.
+
+- Today: one `Window`, one `DesktopBridge`; the page finds its picture by a
+  tab id in `sessionStorage`, which a WKWebView loses on quit.
+- Each window shows one picture, named by a picture id. The window is a
+  `WindowGroup(for: String.self)` whose value is that id, so macOS's own
+  window restoration reopens each window with its picture.
+- macOS skips restoration when "Close windows when quitting an application"
+  is on (the default). So the app also keeps its own list of open pictures
+  (`WindowRegistry`, in `UserDefaults`): a window opened without an id (the
+  launch window) takes the pictures nobody shows yet and opens a window for
+  each; only when there are none does it start a new picture. Closing a
+  window by hand removes its picture from the list (quitting doesn't).
+- The page takes its id from `window.paintDesktop.windowId` instead of
+  `sessionStorage` (`DesktopHost.resolveIdentity`), and housekeeping keeps every listed
+  picture (`paintDesktop.keep`); pictures of closed windows go after 7 days,
+  like closed browser tabs.
+- One `DesktopBridge` per window; the menu bar talks to the focused window's
+  (`focusedSceneValue`), so Undo, Redo and Crop follow the window in front.
+- File: New Window (⌘N, the Mac's convention; the page's own ⌘N is skipped in
+  the app), New Picture (clears this window, asks first), Open, Save.
+- Window title: the page's `document.title` when it names a file
+  ("x.png - Paint"), otherwise "Paint Forever".
+- Tests: web `tabIdentity` with a desktop id; Mac `WindowRegistry` unit
+  tests (claim, release, quit keeps); WebAppLoadTests (the page uses the
+  window id, two web views keep separate pictures and get them back after
+  being recreated); LaunchTests (⌘N opens a second window).
+
+- The built app is `Paint Forever.app` (`PRODUCT_NAME`; the Swift module
+  stays `PaintForever`), since the Dock and Finder show the file name, not
+  `CFBundleDisplayName`, for an app that isn't localized.
+
+- Web structure (2026-12-21): everything that differs between a browser tab
+  and the app goes through a `Host` interface in `paint-web/src/host/`
+  (`host.ts`, `browserHost.ts`, `desktopHost.ts`, `index.ts` choosing one),
+  instead of `window.paintDesktop` checks in each component.
 
 ## Testing
 - Unit (Swift Testing, in-process): scheme handler resolves paths and MIME

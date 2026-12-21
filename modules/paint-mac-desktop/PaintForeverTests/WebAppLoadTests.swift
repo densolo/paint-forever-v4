@@ -83,7 +83,7 @@ struct WebAppLoadTests {
         #expect(!build.isEmpty)
     }
 
-    // MARK: The desktop app bridge (DesktopBridge, paint-web src/desktop.ts)
+    // MARK: The desktop app bridge (DesktopBridge, paint-web src/host/desktopHost.ts)
 
     @Test func pageKnowsItRunsInTheDesktopAppAndHidesItsFileMenu() async throws {
         #expect(try await js("return window.paintDesktop?.platform", as: String.self) == "mac")
