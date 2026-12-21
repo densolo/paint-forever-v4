@@ -60,9 +60,11 @@ final class DesktopBridge: NSObject, WKScriptMessageHandler {
 
     private func observeTitle() {
         titleObservation = webView?.observe(\.title, options: [.new]) { [weak self] webView, _ in
-            let pageTitle = webView.title ?? ""
-            let title = pageTitle.hasSuffix(" - Paint") ? pageTitle : "Paint Forever"
-            Task { @MainActor in self?.title = title }
+            // The title belongs to the main actor: read it there.
+            Task { @MainActor in
+                let pageTitle = webView.title ?? ""
+                self?.title = pageTitle.hasSuffix(" - Paint") ? pageTitle : "Paint Forever"
+            }
         }
     }
 
