@@ -7,6 +7,7 @@ import { Dropdown, MenuItem } from './Dropdown'
 import { Icon } from './icons'
 import { CUSTOM_SLOTS, PALETTE } from './palette'
 import { HELP_URL, openHelp, type TextStyle, type UiTool, type ViewOptions } from './ui'
+import { desktop, shortcut } from '../desktop'
 
 export type RibbonTab = 'home' | 'view' | 'text'
 
@@ -45,18 +46,20 @@ export function Ribbon(props: RibbonProps) {
       <div className="quick-access">
         <img className="app-icon" src="/favicon-32.png" srcSet="/favicon-32.png 1x, /icon-256.png 2x" width={18} height={18} alt="" />
         <span className="quick-divider" aria-hidden="true" />
-        <button type="button" className="icon-button" title="Save (Ctrl+S)" onClick={() => void commands.saveFile(engine)}>
+        <button type="button" className="icon-button" title={`Save (${shortcut('Ctrl+S')})`} onClick={() => void commands.saveFile(engine)}>
           <Icon name="save" />
         </button>
-        <button type="button" className="icon-button" title="Undo (Ctrl+Z)" disabled={!props.state.canUndo} onClick={() => engine.undo()}>
+        <button type="button" className="icon-button" title={`Undo (${shortcut('Ctrl+Z')})`} disabled={!props.state.canUndo} onClick={() => engine.undo()}>
           <Icon name="undo" />
         </button>
-        <button type="button" className="icon-button" title="Redo (Ctrl+Y)" disabled={!props.state.canRedo} onClick={() => engine.redo()}>
+        <button type="button" className="icon-button" title={`Redo (${shortcut('Ctrl+Y')})`} disabled={!props.state.canRedo} onClick={() => engine.redo()}>
           <Icon name="redo" />
         </button>
         <span className="app-title">Paint Forever</span>
       </div>
       <nav className="tabs" role="tablist">
+        {/* The Mac app has these in its menu bar (File, Help, About). */}
+        {!desktop && (
         <Dropdown label="File" title="File" className="file-menu">
           {(close) => (
             <>
@@ -69,6 +72,7 @@ export function Ribbon(props: RibbonProps) {
             </>
           )}
         </Dropdown>
+        )}
         <TabButton id="home" tab={tab} onTab={onTab}>Home</TabButton>
         <TabButton id="view" tab={tab} onTab={onTab}>View</TabButton>
         {textActive && (
@@ -76,7 +80,7 @@ export function Ribbon(props: RibbonProps) {
             Text
           </TabButton>
         )}
-        <a className="help-button" href={HELP_URL} target="_blank" rel="noopener" title="Help (F1)" aria-label="Help">?</a>
+        {!desktop && <a className="help-button" href={HELP_URL} target="_blank" rel="noopener" title="Help (F1)" aria-label="Help">?</a>}
       </nav>
       <div className="panel">
         {tab === 'home' && <HomeTab {...props} />}
@@ -122,15 +126,15 @@ function HomeTab({ engine, state, uiTool, onTool, onResizeDialog, customColors, 
   return (
     <>
       <Group label="Clipboard">
-        <button type="button" className="ribbon-button large" title="Paste (Ctrl+V)" onClick={() => void commands.paste(engine)}>
+        <button type="button" className="ribbon-button large" title={`Paste (${shortcut('Ctrl+V')})`} onClick={() => void commands.paste(engine)}>
           <Icon name="paste" />
           <span>Paste</span>
         </button>
         <div className="stack">
-          <button type="button" className="ribbon-button" title="Cut (Ctrl+X)" disabled={!state.hasSelection} onClick={() => void commands.cut(engine)}>
+          <button type="button" className="ribbon-button" title={`Cut (${shortcut('Ctrl+X')})`} disabled={!state.hasSelection} onClick={() => void commands.cut(engine)}>
             <Icon name="cut" /> Cut
           </button>
-          <button type="button" className="ribbon-button" title="Copy (Ctrl+C)" disabled={!state.hasSelection} onClick={() => void commands.copy(engine)}>
+          <button type="button" className="ribbon-button" title={`Copy (${shortcut('Ctrl+C')})`} disabled={!state.hasSelection} onClick={() => void commands.copy(engine)}>
             <Icon name="copy" /> Copy
           </button>
         </div>
@@ -162,10 +166,10 @@ function HomeTab({ engine, state, uiTool, onTool, onResizeDialog, customColors, 
             )}
         </Dropdown>
         <div className="stack">
-          <button type="button" className="ribbon-button" title="Crop (Ctrl+Shift+X)" disabled={!state.hasSelection} onClick={() => engine.crop()}>
+          <button type="button" className="ribbon-button" title={`Crop (${shortcut('Ctrl+Shift+X')})`} disabled={!state.hasSelection} onClick={() => engine.crop()}>
             <Icon name="crop" /> Crop
           </button>
-          <button type="button" className="ribbon-button" title="Resize and skew (Ctrl+W)" onClick={onResizeDialog}>
+          <button type="button" className="ribbon-button" title={`Resize and skew (${shortcut('Ctrl+W')})`} onClick={onResizeDialog}>
             <Icon name="resize" /> Resize
           </button>
           <Dropdown label={<><Icon name="rotate" /> Rotate</>} title="Rotate or flip">
@@ -283,11 +287,11 @@ function ViewTab({ view, onView, zoom, onZoom }: RibbonProps) {
   return (
     <>
       <Group label="Zoom">
-        <button type="button" className="ribbon-button large" title="Zoom in (Ctrl+Plus)" disabled={zoom === ZOOM_LEVELS.length - 1} onClick={() => onZoom(zoomIn(zoom))}>
+        <button type="button" className="ribbon-button large" title={`Zoom in (${shortcut('Ctrl+Plus')})`} disabled={zoom === ZOOM_LEVELS.length - 1} onClick={() => onZoom(zoomIn(zoom))}>
           <Icon name="zoomIn" />
           <span>Zoom in</span>
         </button>
-        <button type="button" className="ribbon-button large" title="Zoom out (Ctrl+Minus)" disabled={zoom === 0} onClick={() => onZoom(zoomOut(zoom))}>
+        <button type="button" className="ribbon-button large" title={`Zoom out (${shortcut('Ctrl+Minus')})`} disabled={zoom === 0} onClick={() => onZoom(zoomOut(zoom))}>
           <Icon name="zoomOut" />
           <span>Zoom out</span>
         </button>

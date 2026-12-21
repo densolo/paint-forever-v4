@@ -98,6 +98,27 @@ modules/paint-mac-desktop/
 - Project file written by hand (synchronized folders, objectVersion 77);
   `xcodebuild -list`, build and test accept it.
 
+## Bridge and menus (step 3, 2026-12-21)
+- Naming: the web side calls the native app "desktop" (`desktop.ts`,
+  `window.paintDesktop`, `DesktopBridge`), not "shell", which reads as a terminal.
+- Error monitoring: Apple's built-in crash reports only (decided); the page's
+  JavaScript errors go to the system log through the bridge.
+- The page detects the desktop app through `window.paintDesktop` (injected at
+  document start) and hides the File menu and the Help link; the menu bar has
+  File (New, Open, Save as PNG), Edit (Undo, Redo, Cut, Copy, Paste, Delete,
+  Select All), Image (Crop, Resize and Skew, rotate and flip), View (zoom,
+  rulers, gridlines, status bar) and Help (help page, privacy policy, on the
+  site). About is the standard macOS panel.
+- Clipboard through `NSPasteboard` (PNG + TIFF out; PNG, TIFF, PDF in), so no
+  WebKit permission prompt.
+- ⌘W closes the window in the app (the page's Ctrl/⌘W Resize shortcut is
+  skipped there); shortcut labels in the page read ⌘ on Apple keyboards,
+  in the browser too.
+- Tests: web `desktop.test.ts`; Mac `WebAppLoadTests` (desktop app detected, File
+  menu hidden, state reaches the menus, copy/paste through a private
+  pasteboard, commands); `LaunchTests` (File/Help hidden in the page, present
+  in the menu bar); Playwright `menus.spec.ts` (present in the web version).
+
 ## Testing
 - Unit (Swift Testing, in-process): scheme handler resolves paths and MIME
   types, rejects `..` and unknown files; bridge parses messages.

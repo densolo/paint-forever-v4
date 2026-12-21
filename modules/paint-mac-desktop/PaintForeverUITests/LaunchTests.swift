@@ -19,6 +19,12 @@ final class LaunchTests: XCTestCase {
         XCTAssertTrue(pencil.waitForExistence(timeout: 30))
         XCTAssertEqual(pencil.value as? Int, 1)
         XCTAssertTrue(webView.buttons["Paste"].exists)
+        // The web version's File menu and Help link are hidden: the menu bar has them.
+        XCTAssertFalse(webView.buttons["File"].exists)
+        XCTAssertFalse(webView.links["Help"].exists)
+        XCTAssertTrue(app.menuBars.menuBarItems["File"].exists)
+        XCTAssertTrue(app.menuBars.menuBarItems["Image"].exists)
+        XCTAssertTrue(app.menuBars.menuBarItems["Help"].exists)
         // Clicking another tool selects it.
         webView.checkBoxes["Eraser"].click()
         XCTAssertEqual(webView.checkBoxes["Eraser"].value as? Int, 1)

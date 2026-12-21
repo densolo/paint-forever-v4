@@ -1,5 +1,6 @@
 import type { Engine } from '../canvas/engine'
 import { blankImage, copyToClipboard, decodeImage, download, encodePng, pickImageFile, readClipboardImage, type Pixels } from '../canvas/files'
+import { base64ToBlob, blobToBase64, postToDesktop, desktop } from '../desktop'
 
 /**
  * Ribbon and shortcut commands that need the browser (files, clipboard).
@@ -27,7 +28,9 @@ export async function copy(engine: Engine): Promise<boolean> {
   const selection = engine.copySelection()
   if (!selection) return false
   try {
-    await copyToClipboard(selection)
+    // The Mac app writes the system pasteboard itself: no permission prompt.
+    if (desktop) postToDesktop({ type: 'copyImage', png: await blobToBase64(await encodePng(selection)) })
+    else await copyToClipboard(selection)
     return true
   } catch (error) {
     report('Copy', error)
@@ -41,6 +44,8 @@ export async function cut(engine: Engine): Promise<void> {
 
 /** Pastes the clipboard image at the top-left of the visible area. */
 export async function paste(engine: Engine, at = { x: 0, y: 0 }): Promise<void> {
+  // The Mac app reads the system pasteboard and answers with paintDesktopRun('pasteImage').
+  if (desktop) return postToDesktop({ type: 'paste' })
   try {
     const image = await readClipboardImage()
     if (image) pasteImage(engine, image, at)
@@ -81,6 +86,21 @@ export async function saveFile(engine: Engine, name = 'Untitled.png'): Promise<v
   } catch (error) {
     report('Save', error)
   }
+}
+
+/** Pastes a PNG the desktop app read from the system pasteboard. */
+export async function pastePng(engine: Engine, base64: string, at = { x: 0, y: 0 }): Promise<void> {
+  try {
+    pasteImage(engine, await decodeImage(base64ToBlob(base64)), at)
+  } catch (error) {
+    report('Paste', error)
+  }
+}
+
+/** The selection as a base64 PNG, for the desktop app's Copy and Cut. */
+export async function selectionPng(engine: Engine): Promise<string | null> {
+  const selection = engine.copySelection()
+  return selection ? blobToBase64(await encodePng(selection)) : null
 }
 
 export function newFile(engine: Engine, width = 800, height = 600): void {

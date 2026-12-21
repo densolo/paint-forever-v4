@@ -1,3 +1,4 @@
+import { shortcut as platformShortcut } from '../desktop'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 
 interface DropdownProps {
@@ -66,7 +67,7 @@ export function MenuItem({ onClick, children, checked, disabled, shortcut }: Men
     <button type="button" role="menuitem" className={`menu-item${checked ? ' checked' : ''}`} disabled={disabled} onClick={onClick}>
       <span className="check">{checked ? '✓' : ''}</span>
       <span className="menu-label">{children}</span>
-      {shortcut && <span className="shortcut">{shortcut}</span>}
+      {shortcut && <span className="shortcut">{platformShortcut(shortcut)}</span>}
     </button>
   )
 }

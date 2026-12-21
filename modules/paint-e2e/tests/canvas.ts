@@ -7,6 +7,13 @@ interface PaintApi {
   getPixel(x: number, y: number): [number, number, number, number]
   getState(): { tool: string; color2: string; canUndo: boolean }
   undo(): void
+  // Drawing calls the gallery uses (see paint-web public/api.md for all options).
+  pencil(points: number[][], options?: { color?: string; size?: number }): void
+  brush(points: number[][], options?: { style?: string; color?: string; size?: number }): void
+  line(x1: number, y1: number, x2: number, y2: number, options?: { color?: string; size?: number }): void
+  eraser(points: number[][], options?: { size?: number }): void
+  shape(kind: string, x: number, y: number, width: number, height: number, options?: { outline?: string | false; fill?: string | false; size?: number }): void
+  text(x: number, y: number, text: string, options?: Record<string, unknown>): void
 }
 
 declare global {

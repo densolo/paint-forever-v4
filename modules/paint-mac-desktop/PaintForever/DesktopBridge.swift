@@ -1,0 +1,154 @@
+import AppKit
+import Observation
+import OSLog
+import WebKit
+
+/// The link between the menu bar and the web app (`paint-web/src/desktop.ts`).
+///
+/// - Before the page loads it injects `window.paintDesktop`, which makes the web
+///   app hide its own File menu and Help link, and a script that sends
+///   JavaScript errors here for the system log.
+/// - The web app posts its undo and selection state (menu items enable from
+///   it), images and text to copy, and paste requests.
+/// - Menu commands run through `window.paintDesktopRun(command, arg)`.
+/// What Copy or Cut returned from the page, for the pasteboard.
+enum DesktopResult: Sendable, Equatable {
+    case image(png: Data)
+    case text(String)
+
+    /// Parses the page's `{kind: 'image', png}` / `{kind: 'text', text}`.
+    init?(_ value: Any?) {
+        guard let dict = value as? [String: Any], let kind = dict["kind"] as? String else { return nil }
+        if kind == "image", let base64 = dict["png"] as? String, let png = Data(base64Encoded: base64) {
+            self = .image(png: png)
+        } else if kind == "text", let text = dict["text"] as? String {
+            self = .text(text)
+        } else {
+            return nil
+        }
+    }
+}
+
+@Observable
+final class DesktopBridge: NSObject, WKScriptMessageHandler {
+    static let handlerName = "paintDesktop"
+    static let log = Logger(subsystem: "app.dc8.paintforever", category: "web")
+
+    private(set) var canUndo = false
+    private(set) var canRedo = false
+    private(set) var hasSelection = false
+
+    @ObservationIgnored weak var webView: WKWebView?
+    @ObservationIgnored let pasteboard: NSPasteboard
+
+    init(pasteboard: NSPasteboard = .general) {
+        self.pasteboard = pasteboard
+    }
+
+    /// Adds the injected script and the message handler to a configuration.
+    func install(in configuration: WKWebViewConfiguration) {
+        let controller = configuration.userContentController
+        controller.addUserScript(WKUserScript(source: Self.startScript, injectionTime: .atDocumentStart, forMainFrameOnly: true))
+        controller.add(self, name: Self.handlerName)
+    }
+
+    static let startScript = """
+        window.paintDesktop = Object.freeze({ platform: 'mac' });
+        (() => {
+          const post = (message) => window.webkit.messageHandlers.\(handlerName).postMessage(message);
+          window.addEventListener('error', (e) =>
+            post({ type: 'log', message: String(e.message), stack: String(e.error?.stack ?? '') }));
+          window.addEventListener('unhandledrejection', (e) =>
+            post({ type: 'log', message: String(e.reason?.message ?? e.reason), stack: String(e.reason?.stack ?? '') }));
+        })();
+        """
+
+    // MARK: Menu commands
+
+    /// Runs a command in the web app; returns what it answered (Copy, Cut).
+    @discardableResult
+    func run(_ command: String, _ arg: String? = nil) async -> DesktopResult? {
+        guard let webView else { return nil }
+        do {
+            let result = try await webView.callAsyncJavaScript(
+                "return window.paintDesktopRun ? await window.paintDesktopRun(command, arg ?? undefined) : null",
+                arguments: ["command": command, "arg": arg ?? NSNull()],
+                contentWorld: .page
+            )
+            return DesktopResult(result)
+        } catch {
+            Self.log.error("command \(command, privacy: .public) failed: \(error.localizedDescription, privacy: .public)")
+            return nil
+        }
+    }
+
+    func copy() async { write(await run("copy")) }
+    func cut() async { write(await run("cut")) }
+
+    /// Pastes an image from the pasteboard onto the picture, or text into the
+    /// text box being edited.
+    func paste() async {
+        if let png = Self.pngData(from: pasteboard) {
+            await run("pasteImage", png.base64EncodedString())
+        } else if let text = pasteboard.string(forType: .string) {
+            await run("pasteText", text)
+        }
+    }
+
+    // MARK: Pasteboard
+
+    /// Writes what Copy or Cut returned.
+    func write(_ result: DesktopResult?) {
+        switch result {
+        case let .image(png): writeImage(png)
+        case let .text(text):
+            pasteboard.clearContents()
+            pasteboard.setString(text, forType: .string)
+        case nil: break
+        }
+    }
+
+    /// Puts a PNG on the pasteboard as PNG and TIFF, so every app can paste it.
+    func writeImage(_ png: Data) {
+        pasteboard.clearContents()
+        pasteboard.setData(png, forType: .png)
+        if let tiff = NSImage(data: png)?.tiffRepresentation {
+            pasteboard.setData(tiff, forType: .tiff)
+        }
+    }
+
+    /// The pasteboard's image as PNG: PNG as is, anything else AppKit reads
+    /// (TIFF from screenshots and Preview, PDF, files) converted.
+    static func pngData(from pasteboard: NSPasteboard) -> Data? {
+        if let png = pasteboard.data(forType: .png) { return png }
+        guard let image = NSImage(pasteboard: pasteboard),
+              let tiff = image.tiffRepresentation,
+              let bitmap = NSBitmapImageRep(data: tiff)
+        else { return nil }
+        return bitmap.representation(using: .png, properties: [:])
+    }
+
+    // MARK: Messages from the page
+
+    func userContentController(_ controller: WKUserContentController, didReceive message: WKScriptMessage) {
+        guard let body = message.body as? [String: Any], let type = body["type"] as? String else { return }
+        switch type {
+        case "state":
+            canUndo = body["canUndo"] as? Bool ?? false
+            canRedo = body["canRedo"] as? Bool ?? false
+            hasSelection = body["hasSelection"] as? Bool ?? false
+        case "copyImage":
+            if let base64 = body["png"] as? String, let data = Data(base64Encoded: base64) { writeImage(data) }
+        case "copyText":
+            if let text = body["text"] as? String { write(.text(text)) }
+        case "paste":
+            Task { await paste() }
+        case "log":
+            let text = body["message"] as? String ?? "?"
+            let stack = body["stack"] as? String ?? ""
+            Self.log.error("\(text, privacy: .public)\n\(stack, privacy: .public)")
+        default:
+            Self.log.debug("unknown message \(type, privacy: .public)")
+        }
+    }
+}

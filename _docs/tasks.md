@@ -24,7 +24,8 @@ Plans for larger tasks live in [plans/](plans/), named `YYYY-MM-DD-<slug>.md`. T
 ### Mac App Store app ([plan](plans/2026-12-21-mac-app-store.md))
 - [x] Spike: `modules/paint-mac-desktop` (app, unit tests, UI tests), WKWebView + `app://` scheme handler serving `dist/`; WASM, IndexedDB, Web Locks, sessionStorage work (tests). Clipboard and speed still to try by hand.
 - [ ] Signing proof: archive, upload, TestFlight.
-- [ ] Bridge (open/save, clipboard, menus), launch restore, privacy manifest, icon, tests, CI, listing.
+- [x] Bridge and menus: `window.paintDesktop`, File/Help hidden in the app, native File/Edit/Image/View/Help menus, pasteboard copy/paste, JS errors to the system log, ⌘ labels; tests on both sides.
+- [ ] Launch restore, privacy manifest, tests in CI, listing.
 
 ## Backlog
 

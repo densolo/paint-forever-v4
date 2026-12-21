@@ -5,10 +5,12 @@ import WebKit
 
 /// The window's content: the web app in a WKWebView.
 struct PaintWebView: NSViewRepresentable {
+    let bridge: DesktopBridge
+
     func makeCoordinator() -> WebViewCoordinator { WebViewCoordinator() }
 
     func makeNSView(context: Context) -> WKWebView {
-        let webView = WebViewFactory.make(root: WebResource.bundledRoot)
+        let webView = WebViewFactory.make(root: WebResource.bundledRoot, bridge: bridge)
         webView.navigationDelegate = context.coordinator
         webView.uiDelegate = context.coordinator
         webView.load(URLRequest(url: WebResource.startURL))
@@ -20,14 +22,16 @@ struct PaintWebView: NSViewRepresentable {
 
 /// Builds the web view the window and the tests use.
 enum WebViewFactory {
-    static func make(root: URL?) -> WKWebView {
+    static func make(root: URL?, bridge: DesktopBridge? = nil) -> WKWebView {
         let configuration = WKWebViewConfiguration()
         if let root {
             configuration.setURLSchemeHandler(AppSchemeHandler(root: root), forURLScheme: WebResource.scheme)
         }
+        bridge?.install(in: configuration)
         // The persistent store: IndexedDB (reload recovery) survives quitting.
         configuration.websiteDataStore = .default()
         let webView = WKWebView(frame: .zero, configuration: configuration)
+        bridge?.webView = webView
         #if DEBUG
             // Safari > Develop > (this Mac) > Paint Forever.
             webView.isInspectable = true

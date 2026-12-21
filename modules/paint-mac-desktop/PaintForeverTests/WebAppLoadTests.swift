@@ -12,10 +12,12 @@ import WebKit
 struct WebAppLoadTests {
     let webView: WKWebView
     let window: NSWindow
+    /// On a private pasteboard, so tests never touch the user's clipboard.
+    let bridge = DesktopBridge(pasteboard: NSPasteboard(name: NSPasteboard.Name("paintforever-tests-\(UUID().uuidString)")))
 
     init() async throws {
         let root = try #require(WebResource.bundledRoot, "the app bundle has no Resources/web")
-        webView = WebViewFactory.make(root: root)
+        webView = WebViewFactory.make(root: root, bridge: bridge)
         window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 1280, height: 860), styleMask: [.titled], backing: .buffered, defer: false)
         window.contentView = webView
         webView.load(URLRequest(url: WebResource.startURL))
@@ -79,5 +81,77 @@ struct WebAppLoadTests {
     @Test func versionFileIsServed() async throws {
         let build: String = try await js("return (await (await fetch('/version.json')).json()).build")
         #expect(!build.isEmpty)
+    }
+
+    // MARK: The desktop app bridge (DesktopBridge, paint-web src/desktop.ts)
+
+    @Test func pageKnowsItRunsInTheDesktopAppAndHidesItsFileMenu() async throws {
+        #expect(try await js("return window.paintDesktop?.platform", as: String.self) == "mac")
+        #expect(try await js("return document.querySelector('.file-menu') === null && document.querySelector('.help-button') === null", as: Bool.self))
+        #expect(try await js("return document.querySelector('[title^=\"Save\"]').title", as: String.self) == "Save (⌘S)")
+    }
+
+    @Test func undoStateReachesTheMenus() async throws {
+        let _: Bool = try await js("window.paintForever.newImage(100, 80); return true")
+        try await waitFor("true", timeout: 1)
+        #expect(!bridge.canUndo)
+        let _: Bool = try await js("window.paintForever.line(5, 5, 90, 70, { color: '#000000', size: 2 }); return true")
+        try await until { bridge.canUndo }
+        await bridge.run("undo")
+        try await until { !bridge.canUndo && bridge.canRedo }
+    }
+
+    @Test func copyPutsTheSelectionOnThePasteboardAsPNG() async throws {
+        let _: Bool = try await js("""
+            const pf = window.paintForever
+            pf.newImage(100, 80)
+            pf.fill(1, 1, { color: '#ff0000' })
+            pf.select(10, 10, 30, 20)
+            return true
+            """)
+        try await until { bridge.hasSelection }
+        await bridge.copy()
+        let png = try #require(bridge.pasteboard.data(forType: .png))
+        let image = try #require(NSBitmapImageRep(data: png))
+        #expect(image.pixelsWide == 30 && image.pixelsHigh == 20)
+        #expect(bridge.pasteboard.data(forType: .tiff) != nil)
+    }
+
+    @Test func pasteTakesAnImageFromThePasteboard() async throws {
+        let _: Bool = try await js("window.paintForever.newImage(100, 80); return true")
+        let image = try #require(NSBitmapImageRep(bitmapDataPlanes: nil, pixelsWide: 12, pixelsHigh: 9, bitsPerSample: 8, samplesPerPixel: 4, hasAlpha: true, isPlanar: false, colorSpaceName: .deviceRGB, bytesPerRow: 0, bitsPerPixel: 0))
+        let bytes = try #require(image.bitmapData)
+        for i in 0..<(image.bytesPerRow * 9 / 4) { (bytes[i * 4], bytes[i * 4 + 1], bytes[i * 4 + 2], bytes[i * 4 + 3]) = (0, 0, 255, 255) }
+        // TIFF only, as screenshots and Preview put it: the bridge converts.
+        bridge.pasteboard.clearContents()
+        bridge.pasteboard.setData(try #require(image.tiffRepresentation), forType: .tiff)
+        await bridge.paste()
+        try await until { bridge.hasSelection }
+        // The pasted image floats as the selection; copying it back gives the same pixels.
+        bridge.pasteboard.clearContents()
+        await bridge.copy()
+        let png = try #require(bridge.pasteboard.data(forType: .png))
+        let copied = try #require(NSBitmapImageRep(data: png))
+        #expect(copied.pixelsWide == 12 && copied.pixelsHigh == 9)
+        let color = try #require(copied.colorAt(x: 5, y: 5)?.usingColorSpace(.deviceRGB))
+        #expect(color.blueComponent > 0.9 && color.redComponent < 0.1)
+    }
+
+    @Test func menuCommandsRunInThePage() async throws {
+        let _: Bool = try await js("window.paintForever.newImage(100, 80); return true")
+        await bridge.run("rotate-right")
+        #expect(try await js("return window.paintForever.getState().width", as: Int.self) == 80)
+    }
+
+    /// Waits for a condition the page's messages make true.
+    func until(timeout: TimeInterval = 5, _ condition: () -> Bool) async throws {
+        let deadline = Date().addingTimeInterval(timeout)
+        while !condition() {
+            if Date() > deadline {
+                Issue.record("condition not met in \(timeout) s")
+                throw CancellationError()
+            }
+            try await Task.sleep(for: .milliseconds(50))
+        }
     }
 }

@@ -10,6 +10,8 @@ import { Ribbon, type RibbonTab } from './Ribbon'
 import { StatusBar } from './StatusBar'
 import { DEFAULT_TEXT_STYLE, type TextBox, type TextStyle, type UiTool, type ViewOptions, openHelp } from './ui'
 import { useOverlay } from './useOverlay'
+import { runDesktopCommand } from './desktopCommands'
+import { postToDesktop, desktop } from '../desktop'
 import { Workspace } from './Workspace'
 
 /**
@@ -84,6 +86,31 @@ export function MainWindow() {
     }
   }
 
+  // The Mac app: its menu bar runs commands here, and enables Undo, Redo,
+  // Cut and Copy from this state.
+  useEffect(() => {
+    if (!desktop) return
+    window.paintDesktopRun = (command, arg) =>
+      runDesktopCommand(
+        {
+          engine,
+          commitText: () => commitTextRef.current(),
+          setUiTool,
+          setZoom,
+          setView,
+          openResize: () => setResizeOpen(true),
+        },
+        command,
+        arg,
+      )
+    return () => {
+      delete window.paintDesktopRun
+    }
+  }, [engine])
+  useEffect(() => {
+    if (desktop) postToDesktop({ type: 'state', canUndo: state.canUndo, canRedo: state.canRedo, hasSelection: state.hasSelection })
+  }, [state.canUndo, state.canRedo, state.hasSelection])
+
   // Paste from the system clipboard (Ctrl+V and the browser's paste event).
   useEffect(() => {
     const onPaste = (e: ClipboardEvent) => {
@@ -131,7 +158,8 @@ export function MainWindow() {
       else if (mod && key === 's') run(() => void commands.saveFile(engine))
       else if (mod && key === 'o') run(() => void commands.openFile(engine))
       else if (mod && key === 'n') run(() => commands.newFile(engine))
-      else if (mod && key === 'w') run(() => setResizeOpen(true))
+      // ⌘W closes the window in the Mac app (Image > Resize has the dialog).
+      else if (mod && key === 'w' && !(desktop && e.metaKey)) run(() => setResizeOpen(true))
       else if (mod && key === 'r') run(() => setView((v) => ({ ...v, rulers: !v.rulers })))
       else if (mod && key === 'g') run(() => setView((v) => ({ ...v, gridlines: !v.gridlines })))
       else if (mod && (key === '=' || key === '+')) run(() => setZoom((z) => zoomIn(z)))
