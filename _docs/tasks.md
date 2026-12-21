@@ -27,7 +27,8 @@ Plans for larger tasks live in [plans/](plans/), named `YYYY-MM-DD-<slug>.md`. T
 - [x] Bridge and menus: `window.paintDesktop`, File/Help hidden in the app, native File/Edit/Image/View/Help menus, pasteboard copy/paste, JS errors to the system log, ⌘ labels; tests on both sides.
 - [x] Windows and launch restore: several windows, one picture each, all back after relaunch (plan: step 4).
 - [x] Privacy manifest (2026-12-21); Mac unit and integration tests in CI (`ci.yml`, job `mac`, run by hand); App Store screenshots (`just app-store-screenshots` → `_docs/app-store/`).
-- [ ] Listing text, App Store Connect fields, submit for review.
+- [x] Listing text (`_docs/app-store/listing.md`), App Store Connect fields; 4.0.0 (build 202612211356) submitted for review 2026-12-21.
+- [ ] Release once approved (App Review, up to 48 h).
 
 ## Backlog
 - GitHub Pages copy (2026-12-21): app path-independent, `pages` and `e2e-pages` jobs in `deploy.yml`; goes live when the repo is public and Settings > Pages > Source is "GitHub Actions".
