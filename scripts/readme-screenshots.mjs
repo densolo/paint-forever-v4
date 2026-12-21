@@ -127,10 +127,10 @@ const annotate = (shot, row) => `(async () => {
   const s = 640 / ${shot.width}
   await pf.pasteImage(${JSON.stringify(shot.dataUrl)}, { x: 20, y: 20, width: 640 })
   await pf.pasteImage('/icon-256.png', { x: 820, y: 40, width: 128 })
-  const box = { x: 20 + ${row.x} * s - 10, y: 20 + ${row.y} * s - 8, w: ${row.width} * s + 20, h: ${row.height} * s + 16 }
-  pf.shape('rounded-rectangle', box.x, box.y, box.w, box.h, { outline: '#e81123', fill: false, size: 4 })
-  pf.shape('arrow-left', box.x + box.w + 16, box.y + box.h / 2 - 28, 150, 56, { outline: false, fill: '#e81123' })
-  pf.text(box.x + box.w + 10, box.y + box.h / 2 + 40, 'Try it in\\nyour browser', { size: 26, bold: true, color: '#e81123' })
+  const box = { x: 20 + ${row.x} * s - 18, y: 20 + ${row.y} * s - 16, w: ${row.width} * s + 36, h: ${row.height} * s + 32 }
+  pf.shape('rounded-rectangle', box.x, box.y, box.w, box.h, { outline: '#d9534f', fill: false, size: 4 })
+  pf.shape('arrow-left', box.x + box.w + 16, box.y + box.h / 2 - 28, 150, 56, { outline: false, fill: '#d9534f' })
+  pf.text(box.x + box.w + 10, box.y + box.h / 2 + 40, 'Try it in\\nyour browser', { size: 26, bold: true, color: '#d9534f' })
   pf.line(820, 180, 948, 180, { color: '#1979ca', size: 2 })
   pf.text(812, 186, 'the app icon', { size: 18, color: '#1979ca' })
 })()`

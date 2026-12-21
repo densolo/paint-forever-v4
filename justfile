@@ -49,6 +49,20 @@ build-mac: build-web
 test-mac: build-web
     {{MAC_XCODEBUILD}} test
 
+# The opt-in AppStoreScreenshots test draws them in a window and saves them
+# in the sandboxed app's temporary folder, which this copies from.
+# App Store screenshots (2880 x 1800) of the real Mac app into _docs/app-store/.
+app-store-screenshots: build-web
+    #!/usr/bin/env bash
+    set -euo pipefail
+    log=$(mktemp)
+    TEST_RUNNER_PF_APP_STORE_SCREENSHOTS=1 {{MAC_XCODEBUILD}} -only-testing:PaintForeverTests/AppStoreScreenshots test > "$log" 2>&1 || { tail -40 "$log"; exit 1; }
+    grep "SCREENSHOT " "$log" | sort -u || true
+    dir=$(grep -o "SCREENSHOTS_DIR=.*" "$log" | head -1 | cut -d= -f2-)
+    mkdir -p _docs/app-store
+    cp "$dir"/*.png _docs/app-store/
+    ls -l _docs/app-store
+
 # Build and open the macOS app.
 run-mac: build-mac
     open "modules/paint-mac-desktop/build/DerivedData/Build/Products/Debug/Paint Forever.app"
