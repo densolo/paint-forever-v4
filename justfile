@@ -32,3 +32,11 @@ dev-desktop:
 test: build-wasm
     cargo test -p paint-wasm
     cd modules/paint-web && pnpm test
+
+# Playwright end-to-end tests (modules/paint-e2e) on a Vite dev server of their own.
+test-e2e: build-wasm
+    cd modules/paint-e2e && pnpm test
+
+# The same tests against the live site.
+test-e2e-live:
+    cd modules/paint-e2e && E2E_BASE_URL=https://paint-forever.dc8.app pnpm test

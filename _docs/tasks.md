@@ -16,13 +16,17 @@ Plans for larger tasks live in [plans/](plans/), named `YYYY-MM-DD-<slug>.md`. T
 - [ ] Touch versions of right-click and Shift.
 - [ ] Playwright touch tests; manual iPad pass.
 
+### Playwright pointer tests ([plan](plans/2026-12-21-e2e-pointer.md))
+- [x] `modules/paint-e2e`: Playwright on installed Chrome, canvas pointer cases, `just test-e2e`, CI step.
+- [x] Local or live target (`E2E_BASE_URL`); `/version.json` and a wait for the new build; tests on the live site after each deploy; failure screenshots, traces and HTML report as run artifacts.
+
 ## Backlog
 
 - [ ] Search: verify dc8.app in Google Search Console and Bing Webmaster Tools (DNS record in Cloudflare), submit the sitemap; list on AlternativeTo, Show HN, r/mac, Product Hunt (user's accounts).
 
 - Claude skill for the page API (zip on the site, plugin in a public repo); headless MCP server on the WASM core for annotating images without a browser ([plan](plans/2026-12-20-agent-api.md), open questions).
 
-- [ ] Playwright end-to-end tests (real reload, IndexedDB, Web Locks, two tabs, pointer input).
+- [ ] Playwright end-to-end tests, more: real reload, IndexedDB, Web Locks, two tabs (the pointer tests are in `modules/paint-e2e`).
 - [ ] Tauri: native open/save dialogs and multiple windows (needs the dialog and window plugins; ask before adding).
 - [ ] Shapes: Curve and Polygon (multi-click tools, `shapes/curve.rs`, `shapes/polygon.rs`); see the [shapes plan](plans/2026-12-20-shapes.md).
 - [ ] Shapes: textured Outline and Fill (crayon, marker, oil, natural pencil, watercolor), reusing the brush code.

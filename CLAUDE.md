@@ -11,6 +11,7 @@ modules/
   paint-wasm/     Rust crate (wasm-bindgen, cdylib + rlib). Owns the pixels and all drawing logic.
   paint-web/      Vite + React + TypeScript. UI chrome, input, and blitting pixels to a <canvas>.
   paint-desktop/  Tauri v2 shell. Loads paint-web (dev server URL or built dist/). No IPC yet.
+  paint-e2e/      Playwright end-to-end tests of paint-web, locally or against the live site.
 justfile          Build orchestration (see below).
 Cargo.toml        Workspace: paint-wasm, paint-desktop.
 _docs/            Tasks and plans (see the last section).
@@ -62,6 +63,8 @@ Design: [`_docs/plans/2026-12-19-core-design.md`](_docs/plans/2026-12-19-core-de
 | `just dev-desktop` | Tauri dev window on the Vite dev server (start `just dev` first) |
 | `just build-desktop` | `build-web` + `cargo tauri build` (release `.app` and `.dmg`) |
 | `just test` | `build-wasm`, then `cargo test -p paint-wasm`, then `pnpm test` (Vitest) in paint-web |
+| `just test-e2e` | `build-wasm`, then the Playwright tests on a Vite dev server of their own (port 5174) |
+| `just test-e2e-live` | the Playwright tests against https://paint-forever.dc8.app |
 
 `node scripts/readme-screenshots.mjs [--url …]` regenerates the README screenshots (`_docs/images/`) and the link-preview image (`public/og-image.png`): headless Chrome over the DevTools protocol, drawing with `window.paintForever` on the live site; rerun it after visible UI changes.
 
@@ -78,6 +81,7 @@ Toolchain: Rust (pinned in `rust-toolchain.toml`, with the `wasm32-unknown-unkno
 - When porting Swift code or tests, name the Swift source in the plan, and port its findings (thresholds, known bugs) along with the code.
 - Prefer small pure functions and plain data in Rust; avoid global state, so tests can run in parallel.
 - TypeScript: React function components, no pixel data in props or state. Lint with `pnpm lint` (oxlint). Tests sit next to their module as `<name>.test.ts` (Vitest, Node environment). `vitest.setup.ts` loads the real WASM module (build it first), an in-memory IndexedDB (`fake-indexeddb`) and stand-ins for `sessionStorage`, `window` and `document`, so integration tests run the `Engine` on the real core: `engine.test.ts`, and `persistence/recovery.test.ts` for save → reload → restore.
+- **End-to-end tests** (`modules/paint-e2e`, its own pnpm package): Playwright on the installed Google Chrome (`channel: 'chrome'`, no browser download), for what needs a real browser (pointer input and capture, later reload and tabs). Tests drive real input and read results through `window.paintForever`; helpers in `tests/canvas.ts`. `E2E_BASE_URL` switches to a deployed site; `E2E_EXPECT_BUILD` makes `global-setup.ts` wait until its `/version.json` (emitted by `vite.config.ts`, never cached) reports that commit. CI runs them locally in `ci.yml`, and against the live site after each deploy (`deploy.yml`, job `e2e-live`); both upload the HTML report and failed tests' screenshots and traces as run artifacts (`e2e-local`, `e2e-live`, kept 14 days).
 - Don't edit generated output (`modules/paint-web/src/wasm/`, `modules/paint-desktop/gen/`, `target/`, `dist/`).
 - Ask before installing tools or packages, before committing, and before anything outward-facing (creating a remote, pushing, opening PRs).
 
