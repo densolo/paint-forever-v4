@@ -5,6 +5,11 @@ on:
     branches: [master]
   pull_request:
   workflow_dispatch:
+    inputs:
+      mac:
+        description: Also run the Mac app tests (macOS runners are scarce, so they don't run on every push)
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -83,6 +88,7 @@ jobs:
   # The UI tests stay local (`just test-mac`): slow and flaky on runners.
   mac:
     name: Mac app tests
+    if: inputs.mac
     runs-on: macos-26
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1

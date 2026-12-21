@@ -26,7 +26,7 @@ Plans for larger tasks live in [plans/](plans/), named `YYYY-MM-DD-<slug>.md`. T
 - [x] Signing proof: archive, upload (4.0.0, 2026-12-21), TestFlight.
 - [x] Bridge and menus: `window.paintDesktop`, File/Help hidden in the app, native File/Edit/Image/View/Help menus, pasteboard copy/paste, JS errors to the system log, ⌘ labels; tests on both sides.
 - [x] Windows and launch restore: several windows, one picture each, all back after relaunch (plan: step 4).
-- [x] Privacy manifest (2026-12-21); Mac unit and integration tests in CI (`ci.yml`, job `mac`); App Store screenshots (`just app-store-screenshots` → `_docs/app-store/`).
+- [x] Privacy manifest (2026-12-21); Mac unit and integration tests in CI (`ci.yml`, job `mac`, run by hand); App Store screenshots (`just app-store-screenshots` → `_docs/app-store/`).
 - [ ] Listing text, App Store Connect fields, submit for review.
 
 ## Backlog
