@@ -109,6 +109,11 @@ jobs:
       - run: pnpm install --frozen-lockfile
         working-directory: modules/paint-web
       - run: just build-web
+      # The project needs Xcode 26 (Swift 6.2: main actor by default); the
+      # image's default is older, so pick its newest Xcode 26.
+      - run: |
+          ls -d /Applications/Xcode*.app
+          sudo xcode-select -s "$(ls -d /Applications/Xcode_26*.app | sort -V | tail -1)"
       - run: xcodebuild -version
       - run: >
           xcodebuild -project modules/paint-mac-desktop/PaintForever.xcodeproj
