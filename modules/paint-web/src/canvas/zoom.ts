@@ -44,3 +44,29 @@ export function fitZoom(width: number, height: number, viewWidth: number, viewHe
 export function scrollToKeep(x: number, y: number, vx: number, vy: number, scale: number, margin: number) {
   return { left: Math.max(0, margin + x * scale - vx), top: Math.max(0, margin + y * scale - vy) }
 }
+
+/** Wheel distance (CSS pixels) per zoom step: about one mouse-wheel click, or a short pinch. */
+export const WHEEL_ZOOM_STEP = 50
+
+/**
+ * Turns Ctrl/⌘ + wheel events into zoom steps. A trackpad pinch arrives as a
+ * stream of small wheel events (often dozens per pinch), so stepping on every
+ * event jumped straight to the largest zoom; this adds them up and steps once
+ * per `WHEEL_ZOOM_STEP`. A pause resets the sum, so leftovers don't carry over.
+ */
+export class WheelZoom {
+  private sum = 0
+  private last = 0
+
+  /** -1 (zoom out), 0 or +1 (zoom in) for one wheel event. */
+  step(deltaY: number, deltaMode: number, now: number): -1 | 0 | 1 {
+    if (now - this.last > 300) this.sum = 0
+    this.last = now
+    // Lines and pages (Firefox, some mice) into pixels.
+    this.sum += deltaY * (deltaMode === 1 ? 16 : deltaMode === 2 ? 800 : 1)
+    if (Math.abs(this.sum) < WHEEL_ZOOM_STEP) return 0
+    const dir = this.sum < 0 ? 1 : -1
+    this.sum = 0
+    return dir
+  }
+}

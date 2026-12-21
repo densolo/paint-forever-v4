@@ -4,7 +4,7 @@ import { PointerFilter } from '../canvas/pointerFilter'
 import { Renderer } from '../canvas/renderer'
 import { AREA_SHIFT } from '../canvas/rulers'
 import { LINE_HEIGHT, type TextStyle } from '../canvas/textRaster'
-import { scrollToKeep, zoomIn, zoomOut, zoomScale } from '../canvas/zoom'
+import { scrollToKeep, zoomIn, zoomOut, zoomScale, WheelZoom } from '../canvas/zoom'
 import { Ruler, RULER_SIZE } from './Ruler'
 import { textBoxFor, type TextBox, type UiTool, type ViewOptions } from './ui'
 import { useOverlay } from './useOverlay'
@@ -95,6 +95,8 @@ export function Workspace(props: WorkspaceProps) {
     return { x: (e.clientX - rect.left) / scale, y: (e.clientY - rect.top) / scale }
   }
 
+  // Ctrl/⌘ + wheel and trackpad pinch, summed into whole zoom steps.
+  const wheelZoom = useRef(new WheelZoom())
   const zoomAt = (next: number, e: { clientX: number; clientY: number }) => {
     const p = toImage(e)
     const rect = scrollerRef.current!.getBoundingClientRect()
@@ -279,7 +281,8 @@ export function Workspace(props: WorkspaceProps) {
         onWheel={(e) => {
           if (!(e.ctrlKey || e.metaKey)) return
           e.preventDefault()
-          zoomAt(e.deltaY < 0 ? zoomIn(zoom) : zoomOut(zoom), e)
+          const dir = wheelZoom.current.step(e.deltaY, e.deltaMode, e.timeStamp)
+          if (dir) zoomAt(dir > 0 ? zoomIn(zoom) : zoomOut(zoom), e)
         }}
       >
         <div className="page-area" style={{ width: w + AREA_SHIFT * 2 + 40, height: h + AREA_SHIFT * 2 + 40 }}>
