@@ -103,7 +103,7 @@ declare global {
 export function installAgentApi(engine: Engine): () => void {
   const api = createAgentApi(engine)
   window.paintForever = api
-  console.info('Paint Forever: window.paintForever is available for scripts and AI agents. paintForever.help() for a reference; full docs at /api.md.')
+  console.info('Paint Forever: window.paintForever is available for scripts and AI agents. paintForever.help() for a reference; full docs in api.md next to this page.')
   return () => {
     if (window.paintForever === api) delete window.paintForever
   }

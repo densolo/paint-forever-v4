@@ -24,7 +24,7 @@ declare global {
 
 /** Opens the app on a fresh white image of the given size, Pencil selected. */
 export async function openCanvas(page: Page, width = 400, height = 300): Promise<Canvas> {
-  await page.goto('/')
+  await page.goto('./')
   await page.waitForFunction(() => 'paintForever' in window)
   await page.evaluate(([w, h]) => window.paintForever.newImage(w, h), [width, height])
   await page.getByRole('button', { name: 'Pencil', exact: true }).click()

@@ -27,6 +27,9 @@ const versionFile: Plugin = {
 // https://vite.dev/config/
 export default defineConfig({
   plugins: [react(), wasm(), topLevelAwait(), versionFile],
+  // Relative asset URLs: the same build works at a domain's root
+  // (paint-forever.dc8.app, the Mac app) and under a path (GitHub Pages).
+  base: './',
   // Shown in File > About; the build id also goes into error reports.
   define: {
     __APP_VERSION__: JSON.stringify(build.version),

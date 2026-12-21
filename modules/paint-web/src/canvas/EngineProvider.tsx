@@ -67,7 +67,7 @@ export function EngineProvider({ width, height, children }: EngineProviderProps)
 function Loading() {
   return (
     <div className="loading" role="status">
-      <img src="/icon-256.png" width={64} height={64} alt="" />
+      <img src={`${import.meta.env.BASE_URL}icon-256.png`} width={64} height={64} alt="" />
       <span className="spinner" aria-hidden="true" />
       <span>Loading Paint Forever…</span>
     </div>

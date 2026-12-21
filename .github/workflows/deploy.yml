@@ -1,8 +1,10 @@
 name: Deploy web
 
-# Publishes the web version to Cloudflare Pages (project `paint-forever`,
-# served at https://paint-forever.dc8.app) on pushes to `master` or by hand
-# from the Actions tab.
+# Publishes the web version to Cloudflare (served at
+# https://paint-forever.dc8.app) and, once the repository is public, a second
+# copy to GitHub Pages (https://densolo.github.io/paint-forever-v4/, for
+# networks that block the first), on pushes to `master` or by hand from the
+# Actions tab. The build uses relative paths, so the same files work at both.
 on:
   push:
     branches: [master]
@@ -51,6 +53,28 @@ jobs:
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+      # The same build for GitHub Pages (the `pages` job publishes it).
+      - uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5.0.1
+        if: ${{ !github.event.repository.private }}
+        with:
+          path: modules/paint-web/dist/
+
+  # The copy on GitHub Pages. Pages needs a public repository (on the free
+  # plan) and Settings > Pages > Source set to "GitHub Actions".
+  pages:
+    name: Deploy to GitHub Pages
+    needs: deploy
+    if: ${{ !github.event.repository.private }}
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1
 
   # The end-to-end tests against the live site, once it serves this commit.
   # A job of its own, without the Cloudflare secrets.
@@ -82,6 +106,41 @@ jobs:
         if: ${{ !cancelled() }}
         with:
           name: e2e-live
+          path: |
+            modules/paint-e2e/playwright-report/
+            modules/paint-e2e/test-results/
+          if-no-files-found: ignore
+          retention-days: 14
+
+  # The same tests against the GitHub Pages copy.
+  e2e-pages:
+    name: End-to-end tests on GitHub Pages
+    needs: pages
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+        with:
+          version: 11
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22
+          cache: pnpm
+          cache-dependency-path: modules/paint-e2e/pnpm-lock.yaml
+      - run: pnpm install --frozen-lockfile
+        working-directory: modules/paint-e2e
+      # global-setup.ts waits (up to 5 minutes) until /version.json reports
+      # this commit, then the tests run.
+      - run: E2E_EXPECT_BUILD="${GITHUB_SHA::7}" pnpm test
+        working-directory: modules/paint-e2e
+        env:
+          E2E_BASE_URL: https://densolo.github.io/paint-forever-v4/
+      # The HTML report and, for failed tests, screenshots and traces
+      # (open a trace with `npx playwright show-trace` or trace.playwright.dev).
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: ${{ !cancelled() }}
+        with:
+          name: e2e-pages
           path: |
             modules/paint-e2e/playwright-report/
             modules/paint-e2e/test-results/

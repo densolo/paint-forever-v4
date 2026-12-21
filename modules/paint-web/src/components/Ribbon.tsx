@@ -45,7 +45,7 @@ export function Ribbon(props: RibbonProps) {
   return (
     <header className="ribbon">
       <div className="quick-access">
-        <img className="app-icon" src="/favicon-32.png" srcSet="/favicon-32.png 1x, /icon-256.png 2x" width={18} height={18} alt="" />
+        <img className="app-icon" src={`${import.meta.env.BASE_URL}favicon-32.png`} srcSet={`${import.meta.env.BASE_URL}favicon-32.png 1x, ${import.meta.env.BASE_URL}icon-256.png 2x`} width={18} height={18} alt="" />
         <span className="quick-divider" aria-hidden="true" />
         <button type="button" className="icon-button" title={`Save (${shortcut('Ctrl+S')})`} onClick={() => void commands.saveFile(engine)}>
           <Icon name="save" />

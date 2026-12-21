@@ -83,6 +83,8 @@ Plan: [`_docs/plans/2026-12-21-mac-app-store.md`](_docs/plans/2026-12-21-mac-app
 | `just test-e2e` | `build-wasm`, then the Playwright tests on a Vite dev server of their own (port 5174) |
 | `just test-e2e-live` | the Playwright tests against https://paint-forever.dc8.app |
 
+**Hosting:** the same build is deployed to Cloudflare (https://paint-forever.dc8.app) and, while the repository is public, to GitHub Pages (https://densolo.github.io/paint-forever-v4/, for networks that block `.app`), both by `deploy.yml`. Vite's `base: './'` and relative links (`import.meta.env.BASE_URL` in components; no leading `/` in `index.html`, `public/*.html`, the manifest or the e2e tests) keep it working under a path: never add a root-relative URL. Cloudflare-only: `_headers`, the error endpoint (reporting is on for `paint-forever.dc8.app` only).
+
 `node scripts/readme-screenshots.mjs [--url …]` regenerates the README screenshots (`_docs/images/`) and the link-preview image (`public/og-image.png`): headless Chrome over the DevTools protocol, drawing with `window.paintForever` on the live site; rerun it after visible UI changes.
 
 `.claude/launch.json` defines a `dev` configuration (`just dev` on port 5173) for the app's browser preview.

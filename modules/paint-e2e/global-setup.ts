@@ -2,7 +2,7 @@ import type { FullConfig } from '@playwright/test'
 
 /**
  * With E2E_EXPECT_BUILD set (a short commit id), waits until the target's
- * /version.json reports that build, for up to E2E_WAIT_SECONDS (default 300).
+ * version.json (next to the app) reports that build, for up to E2E_WAIT_SECONDS (default 300).
  * CI sets it after a deploy, so the tests run against the new version and
  * not one a Cloudflare location still serves.
  */
@@ -15,7 +15,7 @@ export default async function globalSetup(config: FullConfig): Promise<void> {
   let seen = 'nothing yet'
   for (;;) {
     try {
-      const res = await fetch(new URL(`/version.json?t=${Date.now()}`, baseURL), { cache: 'no-store' })
+      const res = await fetch(new URL(`version.json?t=${Date.now()}`, baseURL), { cache: 'no-store' })
       if (res.ok) {
         const info = (await res.json()) as { build?: string }
         seen = info.build ?? 'no build field'

@@ -13,7 +13,8 @@ import { defineConfig } from '@playwright/test'
 //   the site's /version.json reports that build (a deploy takes a moment to
 //   reach every Cloudflare location).
 const PORT = 5174
-const remote = process.env.E2E_BASE_URL
+// The site to test; a trailing slash keeps relative paths under it (GitHub Pages).
+const remote = process.env.E2E_BASE_URL?.replace(/\/?$/, '/')
 
 export default defineConfig({
   testDir: './tests',

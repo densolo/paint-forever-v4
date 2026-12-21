@@ -47,8 +47,8 @@ export function textBoxFor(x0: number, y0: number, x1: number, y1: number, width
 /** The app's source code (File > About). */
 export const REPO_URL = 'https://github.com/densolo/paint-forever-v4'
 
-/** Static pages in public/. Cloudflare serves them at clean URLs (the .html address redirects); the Vite dev server only at .html. */
-const page = (name: string) => (import.meta.env.DEV ? `/${name}.html` : `/${name}`)
+/** Static pages in public/, next to the app (relative, so the copy under a path finds them too). Cloudflare and GitHub Pages serve clean URLs; the Vite dev server only .html. */
+const page = (name: string) => `${import.meta.env.BASE_URL}${import.meta.env.DEV ? `${name}.html` : name}`
 
 /** The help page. */
 export const HELP_URL = page('help')

@@ -5,7 +5,7 @@ export function AboutDialog({ onClose }: { onClose: () => void }) {
   return (
     <div className="dialog-backdrop" onPointerDown={(e) => e.target === e.currentTarget && onClose()}>
       <div className="dialog about-dialog" role="dialog" aria-labelledby="about-title" onKeyDown={(e) => e.key === 'Escape' && onClose()}>
-        <img className="about-icon" src="/icon-256.png" width={64} height={64} alt="" />
+        <img className="about-icon" src={`${import.meta.env.BASE_URL}icon-256.png`} width={64} height={64} alt="" />
         <h2 id="about-title">Paint Forever</h2>
         <p className="about-small about-version">
           Version {__APP_VERSION__} · build{' '}

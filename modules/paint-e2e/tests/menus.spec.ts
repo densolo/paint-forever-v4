@@ -5,7 +5,7 @@ import { expect, test } from '@playwright/test'
 // (modules/paint-mac-desktop: WebAppLoadTests, LaunchTests).
 
 test('the File menu has New, Open, Save, Help and About', async ({ page }) => {
-  await page.goto('/')
+  await page.goto('./')
   await page.waitForFunction(() => 'paintForever' in window)
   expect(await page.evaluate(() => 'paintDesktop' in window)).toBe(false)
 
@@ -18,7 +18,7 @@ test('the File menu has New, Open, Save, Help and About', async ({ page }) => {
 })
 
 test('the Help link opens the help page', async ({ page }) => {
-  await page.goto('/')
+  await page.goto('./')
   const help = page.getByRole('link', { name: 'Help' })
   await expect(help).toBeVisible()
   const [popup] = await Promise.all([page.waitForEvent('popup'), help.click()])
@@ -26,7 +26,7 @@ test('the Help link opens the help page', async ({ page }) => {
 })
 
 test('shortcut labels follow the keyboard: ⌘ on Apple, Ctrl elsewhere', async ({ page }) => {
-  await page.goto('/')
+  await page.goto('./')
   const apple = await page.evaluate(() => /Mac|iPhone|iPad|iPod/.test(navigator.platform || navigator.userAgent))
   await expect(page.locator('button[title^="Save"]').first()).toHaveAttribute('title', apple ? 'Save (⌘S)' : 'Save (Ctrl+S)')
   await expect(page.locator('button[title^="Redo"]').first()).toHaveAttribute('title', apple ? 'Redo (⇧⌘Z)' : 'Redo (Ctrl+Y)')

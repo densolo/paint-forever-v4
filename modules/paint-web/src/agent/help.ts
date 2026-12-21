@@ -33,7 +33,7 @@ Selection and image
   undo()   redo()
 
 Details: help('brush'), help('shape'), help('text'), help('pasteImage'),
-help('rotate'), help('getImage'), help('example'). Full docs: /api.md`
+help('rotate'), help('getImage'), help('example'). Full docs: api.md next to this page`
 
 const TOPICS: Record<string, string> = {
   brush: `brush(points, {style, color, size})
