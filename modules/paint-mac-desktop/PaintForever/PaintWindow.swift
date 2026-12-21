@@ -13,7 +13,8 @@ struct PaintWindow: View {
             } else {
                 // Opened without a picture (at launch): take the ones no
                 // window shows yet, one window each.
-                Color(nsColor: .windowBackgroundColor).onAppear {
+                // The loading screen already, so the first frame isn't blank.
+                LoadingView().onAppear {
                     let (picture, others) = WindowRegistry.shared.claim()
                     pictureId = picture
                     for other in others { openWindow(id: PaintForeverApp.windowId, value: other) }
@@ -21,6 +22,19 @@ struct PaintWindow: View {
             }
         }
         .frame(minWidth: 800, minHeight: 560)
+        .windowBackground()
+    }
+}
+
+private extension View {
+    /// The window's own background, shown before SwiftUI draws into it: the
+    /// loading screen's grey instead of the system window color.
+    @ViewBuilder func windowBackground() -> some View {
+        if #available(macOS 15.0, *) {
+            containerBackground(LoadingView.background, for: .window)
+        } else {
+            self
+        }
     }
 }
 
@@ -36,7 +50,10 @@ private struct PaintWindowContent: View {
 
     var body: some View {
         ZStack {
+            // Hidden until the editor is ready: the web view paints itself white
+            // until the page's first frame, over the loading screen.
             PaintWebView(bridge: bridge) { WindowRegistry.shared.closed(pictureId) }
+                .opacity(bridge.isReady ? 1 : 0)
             if !bridge.isReady {
                 LoadingView().transition(.opacity)
             }
@@ -51,12 +68,14 @@ private struct PaintWindowContent: View {
 /// and compiling the scripts takes a second or two on a cold launch, and the
 /// web view is blank white until then.
 struct LoadingView: View {
+    /// The page's own background (--panel in paint-web's index.css).
+    static let background = Color(red: 0xF5 / 255, green: 0xF6 / 255, blue: 0xF7 / 255)
+
     @State private var visible = false
 
     var body: some View {
         ZStack {
-            // The page's own background (--panel in paint-web's index.css).
-            Color(red: 0xF5 / 255, green: 0xF6 / 255, blue: 0xF7 / 255)
+            Self.background
             VStack(spacing: 14) {
                 Image(nsImage: NSApp.applicationIconImage)
                     .resizable()
