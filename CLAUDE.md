@@ -12,6 +12,7 @@ modules/
   paint-web/      Vite + React + TypeScript. UI chrome, input, and blitting pixels to a <canvas>.
   paint-desktop/  Tauri v2 shell. Loads paint-web (dev server URL or built dist/). No IPC yet.
   paint-e2e/      Playwright end-to-end tests of paint-web, locally or against the live site.
+  paint-mac-desktop/  Native macOS app for the Mac App Store: WKWebView around paint-web's dist/.
 justfile          Build orchestration (see below).
 Cargo.toml        Workspace: paint-wasm, paint-desktop.
 _docs/            Tasks and plans (see the last section).
@@ -49,6 +50,13 @@ Design: [`_docs/plans/2026-12-19-core-design.md`](_docs/plans/2026-12-19-core-de
 - `src/wasm/` is wasm-pack output: generated, gitignored, never edited by hand.
 - **Never cache the typed-array view on WASM memory.** `memory.grow()` detaches the `ArrayBuffer`, so the engine builds a fresh view for every read.
 
+### paint-mac-desktop (`modules/paint-mac-desktop`)
+Plan: [`_docs/plans/2026-12-21-mac-app-store.md`](_docs/plans/2026-12-21-mac-app-store.md). The Mac App Store app, bundle ID `app.dc8.paintforever` (taken over from the unreleased Swift app), team `JTK78BBZ2Y`, macOS 14+, sandboxed.
+- One `PaintForever.xcodeproj` (hand-written, synchronized folders: new files in the folders join their target automatically), three targets: `PaintForever/` (the app), `PaintForeverTests/` (Swift Testing, hosted in the app: `WebResourceTests` for the file server, `WebAppLoadTests` drives the bundled web app in a real WKWebView), `PaintForeverUITests/` (XCUITest).
+- `WebResource` maps `app://paint/<path>` to `Resources/web` (a copy of `paint-web/dist`, made by the "Copy web app" build phase; build the web app first), with MIME types (`application/wasm`) and clean-URL fallback; `AppSchemeHandler` serves it; `PaintWebView` / `WebViewFactory` / `WebViewCoordinator`: the web view, links to the site in the browser, save panels for downloads, open panels for file inputs.
+- Entitlements: sandbox, user-selected files, and outgoing network (WKWebView's networking process needs it).
+- The web app's error reporting is off there by itself (origin `app://paint`).
+
 ### paint-desktop (`modules/paint-desktop`)
 - `tauri.conf.json`: its `version` is the app version for every platform (Vite reads it into `__APP_VERSION__`, shown in File > About with the build commit and date; `package.json`'s version is unused). `devUrl` is `http://localhost:5173`, `frontendDist` is `../paint-web/dist`. macOS bundle targets only. The app identifier is `app.dc8.paintforever.v4` (the `dc8.app` domain reversed; the Swift app is `app.dc8.paintforever`, so both install side by side). Don't change it after a release: the webview keeps its data, reload recovery included, in a folder named after it.
 - `icons/icon.png` is the Swift app's icon (`AppIcon.appiconset/paint-forever-icon3.png`, 1024 px); paint-web's favicons (`public/favicon-16.png`, `favicon-32.png`, `icon-256.png`) are the same icon cropped to its rounded square (`sips -c 824 824 --cropOffset 100 101`, then `sips -z`), so they fill the tab icon like other sites' favicons. `public/favicon.ico` packs the 16 and 32 px files and a 48 px copy as PNG entries, for Safari and bookmarks, which ask for `/favicon.ico` directly. iOS and Android are not scaffolded yet (`cargo tauri ios init` / `android init` later).
@@ -63,6 +71,7 @@ Design: [`_docs/plans/2026-12-19-core-design.md`](_docs/plans/2026-12-19-core-de
 | `just dev-desktop` | Tauri dev window on the Vite dev server (start `just dev` first) |
 | `just build-desktop` | `build-web` + `cargo tauri build` (release `.app` and `.dmg`) |
 | `just test` | `build-wasm`, then `cargo test -p paint-wasm`, then `pnpm test` (Vitest) in paint-web |
+| `just build-mac` / `run-mac` / `test-mac` | `build-web`, then the macOS app (ad hoc signed) / open it / its unit, integration and UI tests |
 | `just test-e2e` | `build-wasm`, then the Playwright tests on a Vite dev server of their own (port 5174) |
 | `just test-e2e-live` | the Playwright tests against https://paint-forever.dc8.app |
 

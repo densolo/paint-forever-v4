@@ -1,0 +1,513 @@
+// !$*UTF8*$!
+{
+	archiveVersion = 1;
+	classes = {
+	};
+	objectVersion = 77;
+	objects = {
+
+/* Begin PBXContainerItemProxy section */
+		81F869110FC2A7E44E835DD3 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 5286E2765E6C299A602912A1 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = 75D6171C0BC46B4DBCE7F84D;
+			remoteInfo = PaintForever;
+		};
+		440F3BFFE137B3FACA7F446A /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 5286E2765E6C299A602912A1 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = 75D6171C0BC46B4DBCE7F84D;
+			remoteInfo = PaintForever;
+		};
+/* End PBXContainerItemProxy section */
+
+/* Begin PBXFileReference section */
+		3637C7F3E9EB03018775CBA9 /* PaintForever.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = PaintForever.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		75FFD54160D7B89A91AED93E /* PaintForeverTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = PaintForeverTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
+		23A49642FDE7A1C54726FFDB /* PaintForeverUITests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = PaintForeverUITests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
+/* End PBXFileReference section */
+
+/* Begin PBXFileSystemSynchronizedRootGroup section */
+		7AD18A368B6415B0A0029939 /* PaintForever */ = {isa = PBXFileSystemSynchronizedRootGroup; path = PaintForever; sourceTree = "<group>"; };
+		7259A0EA11A73CC06D7F80BA /* PaintForeverTests */ = {isa = PBXFileSystemSynchronizedRootGroup; path = PaintForeverTests; sourceTree = "<group>"; };
+		A3572329F145CFE0C1304779 /* PaintForeverUITests */ = {isa = PBXFileSystemSynchronizedRootGroup; path = PaintForeverUITests; sourceTree = "<group>"; };
+/* End PBXFileSystemSynchronizedRootGroup section */
+
+/* Begin PBXFrameworksBuildPhase section */
+		EDA3B10207873B45983081B0 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		3F75B2F2FE5E1670E4D4BF3E /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		FE9228BE407C40558EEB2770 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXFrameworksBuildPhase section */
+
+/* Begin PBXGroup section */
+		03483C596E1AC390892EA4F1 = {
+			isa = PBXGroup;
+			children = (
+				7AD18A368B6415B0A0029939 /* PaintForever */,
+				7259A0EA11A73CC06D7F80BA /* PaintForeverTests */,
+				A3572329F145CFE0C1304779 /* PaintForeverUITests */,
+				5170898500DDE7E5E33CBD15 /* Products */,
+			);
+			sourceTree = "<group>";
+		};
+		5170898500DDE7E5E33CBD15 /* Products */ = {
+			isa = PBXGroup;
+			children = (
+				3637C7F3E9EB03018775CBA9 /* PaintForever.app */,
+				75FFD54160D7B89A91AED93E /* PaintForeverTests.xctest */,
+				23A49642FDE7A1C54726FFDB /* PaintForeverUITests.xctest */,
+			);
+			name = Products;
+			sourceTree = "<group>";
+		};
+/* End PBXGroup section */
+
+/* Begin PBXNativeTarget section */
+		75D6171C0BC46B4DBCE7F84D /* PaintForever */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 685AC57625D931A0E6230338 /* Build configuration list for PBXNativeTarget "PaintForever" */;
+			buildPhases = (
+				C455083A7D22E916548254F1 /* Sources */,
+				EDA3B10207873B45983081B0 /* Frameworks */,
+				51CC2BC7F0BC5B5B28CE869D /* Resources */,
+				7ABFD65BFACDA8C2C8A57F08 /* Copy web app */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			fileSystemSynchronizedGroups = (
+				7AD18A368B6415B0A0029939 /* PaintForever */,
+			);
+			name = PaintForever;
+			productName = PaintForever;
+			productReference = 3637C7F3E9EB03018775CBA9 /* PaintForever.app */;
+			productType = "com.apple.product-type.application";
+		};
+		12B7C521781CB8578E4182F1 /* PaintForeverTests */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 7E8B6492F4D4487367D0281F /* Build configuration list for PBXNativeTarget "PaintForeverTests" */;
+			buildPhases = (
+				F8AF202B27E52C1BF42DCB35 /* Sources */,
+				3F75B2F2FE5E1670E4D4BF3E /* Frameworks */,
+				9EE0A64287A92936E87A4661 /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				65D94C12FB896C024ACACFE1 /* PBXTargetDependency */,
+			);
+			fileSystemSynchronizedGroups = (
+				7259A0EA11A73CC06D7F80BA /* PaintForeverTests */,
+			);
+			name = PaintForeverTests;
+			productName = PaintForeverTests;
+			productReference = 75FFD54160D7B89A91AED93E /* PaintForeverTests.xctest */;
+			productType = "com.apple.product-type.bundle.unit-test";
+		};
+		9932C55B71B4221211E3C2D3 /* PaintForeverUITests */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 78D596198E70ED476130EDD1 /* Build configuration list for PBXNativeTarget "PaintForeverUITests" */;
+			buildPhases = (
+				6D0B015E653EF4A1CB60A2F3 /* Sources */,
+				FE9228BE407C40558EEB2770 /* Frameworks */,
+				884F07536055E1413B1F4B33 /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				00DBC5DA054466D488C9D548 /* PBXTargetDependency */,
+			);
+			fileSystemSynchronizedGroups = (
+				A3572329F145CFE0C1304779 /* PaintForeverUITests */,
+			);
+			name = PaintForeverUITests;
+			productName = PaintForeverUITests;
+			productReference = 23A49642FDE7A1C54726FFDB /* PaintForeverUITests.xctest */;
+			productType = "com.apple.product-type.bundle.ui-testing";
+		};
+/* End PBXNativeTarget section */
+
+/* Begin PBXProject section */
+		5286E2765E6C299A602912A1 /* Project object */ = {
+			isa = PBXProject;
+			attributes = {
+				BuildIndependentTargetsInParallel = 1;
+				LastSwiftUpdateCheck = 2700;
+				LastUpgradeCheck = 2700;
+				TargetAttributes = {
+					75D6171C0BC46B4DBCE7F84D = {
+						CreatedOnToolsVersion = 27.0;
+					};
+					12B7C521781CB8578E4182F1 = {
+						CreatedOnToolsVersion = 27.0;
+						TestTargetID = 75D6171C0BC46B4DBCE7F84D;
+					};
+					9932C55B71B4221211E3C2D3 = {
+						CreatedOnToolsVersion = 27.0;
+						TestTargetID = 75D6171C0BC46B4DBCE7F84D;
+					};
+				};
+			};
+			buildConfigurationList = ECAC2A982431F079A7F746C7 /* Build configuration list for PBXProject "PaintForever" */;
+			developmentRegion = en;
+			hasScannedForEncodings = 0;
+			knownRegions = (
+				en,
+				Base,
+			);
+			mainGroup = 03483C596E1AC390892EA4F1;
+			minimizedProjectReferenceProxies = 1;
+			preferredProjectObjectVersion = 77;
+			productRefGroup = 5170898500DDE7E5E33CBD15 /* Products */;
+			projectDirPath = "";
+			projectRoot = "";
+			targets = (
+				75D6171C0BC46B4DBCE7F84D /* PaintForever */,
+				12B7C521781CB8578E4182F1 /* PaintForeverTests */,
+				9932C55B71B4221211E3C2D3 /* PaintForeverUITests */,
+			);
+		};
+/* End PBXProject section */
+
+/* Begin PBXResourcesBuildPhase section */
+		51CC2BC7F0BC5B5B28CE869D /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		9EE0A64287A92936E87A4661 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		884F07536055E1413B1F4B33 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXResourcesBuildPhase section */
+
+/* Begin PBXShellScriptBuildPhase section */
+		7ABFD65BFACDA8C2C8A57F08 /* Copy web app */ = {
+			isa = PBXShellScriptBuildPhase;
+			alwaysOutOfDate = 1;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			inputFileListPaths = (
+			);
+			inputPaths = (
+			);
+			name = "Copy web app";
+			outputFileListPaths = (
+			);
+			outputPaths = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+			shellPath = /bin/sh;
+			shellScript = "# Bundles the web app (modules/paint-web/dist) as Resources/web.
+# Build it first: `just build-web` (the mac recipes do).
+set -euo pipefail
+SRC=\"${PROJECT_DIR}/../paint-web/dist\"
+DEST=\"${TARGET_BUILD_DIR}/${UNLOCALIZED_RESOURCES_FOLDER_PATH}/web\"
+if [ ! -f \"${SRC}/index.html\" ]; then
+  echo \"error: ${SRC} is missing: run 'just build-web' first.\"
+  exit 1
+fi
+rm -rf \"${DEST}\"
+mkdir -p \"${DEST}\"
+cp -R \"${SRC}/\" \"${DEST}/\"
+";
+			showEnvVarsInLog = 0;
+		};
+/* End PBXShellScriptBuildPhase section */
+
+/* Begin PBXSourcesBuildPhase section */
+		C455083A7D22E916548254F1 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		F8AF202B27E52C1BF42DCB35 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		6D0B015E653EF4A1CB60A2F3 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXSourcesBuildPhase section */
+
+/* Begin PBXTargetDependency section */
+		65D94C12FB896C024ACACFE1 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = 75D6171C0BC46B4DBCE7F84D /* PaintForever */;
+			targetProxy = 81F869110FC2A7E44E835DD3 /* PBXContainerItemProxy */;
+		};
+		00DBC5DA054466D488C9D548 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = 75D6171C0BC46B4DBCE7F84D /* PaintForever */;
+			targetProxy = 440F3BFFE137B3FACA7F446A /* PBXContainerItemProxy */;
+		};
+/* End PBXTargetDependency section */
+
+/* Begin XCBuildConfiguration section */
+		CAF4FC8F28CF1634F4DD6A56 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				ASSETCATALOG_COMPILER_GENERATE_SWIFT_ASSET_SYMBOL_EXTENSIONS = YES;
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				COPY_PHASE_STRIP = NO;
+				DEAD_CODE_STRIPPING = YES;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				ENABLE_USER_SCRIPT_SANDBOXING = YES;
+				GCC_NO_COMMON_BLOCKS = YES;
+				MACOSX_DEPLOYMENT_TARGET = 14.0;
+				SDKROOT = macosx;
+				SWIFT_VERSION = 6.0;
+				LOCALIZATION_PREFERS_STRING_CATALOGS = YES;
+				DEBUG_INFORMATION_FORMAT = dwarf;
+				ENABLE_TESTABILITY = YES;
+				GCC_OPTIMIZATION_LEVEL = 0;
+				GCC_PREPROCESSOR_DEFINITIONS = (
+					"DEBUG=1",
+					"$(inherited)",
+				);
+				ONLY_ACTIVE_ARCH = YES;
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = "DEBUG $(inherited)";
+				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
+			};
+			name = Debug;
+		};
+		8F5296EDA56AE76B957DA437 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				ASSETCATALOG_COMPILER_GENERATE_SWIFT_ASSET_SYMBOL_EXTENSIONS = YES;
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				COPY_PHASE_STRIP = NO;
+				DEAD_CODE_STRIPPING = YES;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				ENABLE_USER_SCRIPT_SANDBOXING = YES;
+				GCC_NO_COMMON_BLOCKS = YES;
+				MACOSX_DEPLOYMENT_TARGET = 14.0;
+				SDKROOT = macosx;
+				SWIFT_VERSION = 6.0;
+				LOCALIZATION_PREFERS_STRING_CATALOGS = YES;
+				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
+				ENABLE_NS_ASSERTIONS = NO;
+				SWIFT_COMPILATION_MODE = wholemodule;
+			};
+			name = Release;
+		};
+		157C5C0750CCADDAAFC79FFD /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_STYLE = Automatic;
+				DEVELOPMENT_TEAM = JTK78BBZ2Y;
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
+				CODE_SIGN_ENTITLEMENTS = PaintForever/PaintForever.entitlements;
+				COMBINE_HIDPI_IMAGES = YES;
+				CURRENT_PROJECT_VERSION = 1;
+				ENABLE_APP_SANDBOX = YES;
+				ENABLE_HARDENED_RUNTIME = YES;
+				ENABLE_USER_SELECTED_FILES = readwrite;
+				ENABLE_OUTGOING_NETWORK_CONNECTIONS = YES;
+				ENABLE_USER_SCRIPT_SANDBOXING = NO;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_KEY_CFBundleDisplayName = "Paint Forever";
+				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.graphics-design";
+				INFOPLIST_KEY_NSHumanReadableCopyright = "MIT license";
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/../Frameworks",
+				);
+				MARKETING_VERSION = 0.1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = app.dc8.paintforever;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				SWIFT_DEFAULT_ACTOR_ISOLATION = MainActor;
+				SWIFT_APPROACHABLE_CONCURRENCY = YES;
+			};
+			name = Debug;
+		};
+		5B762DAEC863E0E8A2A66C4D /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_STYLE = Automatic;
+				DEVELOPMENT_TEAM = JTK78BBZ2Y;
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
+				CODE_SIGN_ENTITLEMENTS = PaintForever/PaintForever.entitlements;
+				COMBINE_HIDPI_IMAGES = YES;
+				CURRENT_PROJECT_VERSION = 1;
+				ENABLE_APP_SANDBOX = YES;
+				ENABLE_HARDENED_RUNTIME = YES;
+				ENABLE_USER_SELECTED_FILES = readwrite;
+				ENABLE_OUTGOING_NETWORK_CONNECTIONS = YES;
+				ENABLE_USER_SCRIPT_SANDBOXING = NO;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_KEY_CFBundleDisplayName = "Paint Forever";
+				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.graphics-design";
+				INFOPLIST_KEY_NSHumanReadableCopyright = "MIT license";
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/../Frameworks",
+				);
+				MARKETING_VERSION = 0.1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = app.dc8.paintforever;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				SWIFT_DEFAULT_ACTOR_ISOLATION = MainActor;
+				SWIFT_APPROACHABLE_CONCURRENCY = YES;
+			};
+			name = Release;
+		};
+		DFDE4C1F2EDDD8799C742F0F /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_STYLE = Automatic;
+				DEVELOPMENT_TEAM = JTK78BBZ2Y;
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				CURRENT_PROJECT_VERSION = 1;
+				GENERATE_INFOPLIST_FILE = YES;
+				MARKETING_VERSION = 0.1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = app.dc8.paintforever.tests;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SWIFT_EMIT_LOC_STRINGS = NO;
+				SWIFT_APPROACHABLE_CONCURRENCY = YES;
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/PaintForever.app/Contents/MacOS/PaintForever";
+			};
+			name = Debug;
+		};
+		51F29C87638F69E434B56682 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_STYLE = Automatic;
+				DEVELOPMENT_TEAM = JTK78BBZ2Y;
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				CURRENT_PROJECT_VERSION = 1;
+				GENERATE_INFOPLIST_FILE = YES;
+				MARKETING_VERSION = 0.1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = app.dc8.paintforever.tests;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SWIFT_EMIT_LOC_STRINGS = NO;
+				SWIFT_APPROACHABLE_CONCURRENCY = YES;
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/PaintForever.app/Contents/MacOS/PaintForever";
+			};
+			name = Release;
+		};
+		2B9BBC297EDED420C361FD2F /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_STYLE = Automatic;
+				DEVELOPMENT_TEAM = JTK78BBZ2Y;
+				CURRENT_PROJECT_VERSION = 1;
+				GENERATE_INFOPLIST_FILE = YES;
+				MARKETING_VERSION = 0.1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = app.dc8.paintforever.uitests;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SWIFT_EMIT_LOC_STRINGS = NO;
+				SWIFT_APPROACHABLE_CONCURRENCY = YES;
+				TEST_TARGET_NAME = PaintForever;
+			};
+			name = Debug;
+		};
+		F0C99F0796C324D5D5CC7FCB /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_STYLE = Automatic;
+				DEVELOPMENT_TEAM = JTK78BBZ2Y;
+				CURRENT_PROJECT_VERSION = 1;
+				GENERATE_INFOPLIST_FILE = YES;
+				MARKETING_VERSION = 0.1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = app.dc8.paintforever.uitests;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SWIFT_EMIT_LOC_STRINGS = NO;
+				SWIFT_APPROACHABLE_CONCURRENCY = YES;
+				TEST_TARGET_NAME = PaintForever;
+			};
+			name = Release;
+		};
+/* End XCBuildConfiguration section */
+
+/* Begin XCConfigurationList section */
+		ECAC2A982431F079A7F746C7 /* Build configuration list for PBXProject "PaintForever" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				CAF4FC8F28CF1634F4DD6A56 /* Debug */,
+				8F5296EDA56AE76B957DA437 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		685AC57625D931A0E6230338 /* Build configuration list for PBXNativeTarget "PaintForever" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				157C5C0750CCADDAAFC79FFD /* Debug */,
+				5B762DAEC863E0E8A2A66C4D /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		7E8B6492F4D4487367D0281F /* Build configuration list for PBXNativeTarget "PaintForeverTests" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				DFDE4C1F2EDDD8799C742F0F /* Debug */,
+				51F29C87638F69E434B56682 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		78D596198E70ED476130EDD1 /* Build configuration list for PBXNativeTarget "PaintForeverUITests" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				2B9BBC297EDED420C361FD2F /* Debug */,
+				F0C99F0796C324D5D5CC7FCB /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+/* End XCConfigurationList section */
+	};
+	rootObject = 5286E2765E6C299A602912A1 /* Project object */;
+}

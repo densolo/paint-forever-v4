@@ -37,6 +37,22 @@ test: build-wasm
 test-e2e: build-wasm
     cd modules/paint-e2e && pnpm test
 
+# The macOS app (modules/paint-mac-desktop): build the web app, then the app,
+# signed ad hoc for this Mac (no Apple account needed).
+MAC_XCODEBUILD := "xcodebuild -project modules/paint-mac-desktop/PaintForever.xcodeproj -scheme PaintForever -derivedDataPath modules/paint-mac-desktop/build/DerivedData CODE_SIGN_IDENTITY=- CODE_SIGN_STYLE=Manual DEVELOPMENT_TEAM="
+
+# Build the macOS app (Debug, ad hoc signed).
+build-mac: build-web
+    {{MAC_XCODEBUILD}} -configuration Debug build
+
+# Unit, web-view integration and UI tests of the macOS app.
+test-mac: build-web
+    {{MAC_XCODEBUILD}} test
+
+# Build and open the macOS app.
+run-mac: build-mac
+    open modules/paint-mac-desktop/build/DerivedData/Build/Products/Debug/PaintForever.app
+
 # The same tests against the live site.
 test-e2e-live:
     cd modules/paint-e2e && E2E_BASE_URL=https://paint-forever.dc8.app pnpm test

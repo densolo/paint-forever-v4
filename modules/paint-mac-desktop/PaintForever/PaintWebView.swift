@@ -1,0 +1,131 @@
+import AppKit
+import SwiftUI
+import UniformTypeIdentifiers
+import WebKit
+
+/// The window's content: the web app in a WKWebView.
+struct PaintWebView: NSViewRepresentable {
+    func makeCoordinator() -> WebViewCoordinator { WebViewCoordinator() }
+
+    func makeNSView(context: Context) -> WKWebView {
+        let webView = WebViewFactory.make(root: WebResource.bundledRoot)
+        webView.navigationDelegate = context.coordinator
+        webView.uiDelegate = context.coordinator
+        webView.load(URLRequest(url: WebResource.startURL))
+        return webView
+    }
+
+    func updateNSView(_ webView: WKWebView, context: Context) {}
+}
+
+/// Builds the web view the window and the tests use.
+enum WebViewFactory {
+    static func make(root: URL?) -> WKWebView {
+        let configuration = WKWebViewConfiguration()
+        if let root {
+            configuration.setURLSchemeHandler(AppSchemeHandler(root: root), forURLScheme: WebResource.scheme)
+        }
+        // The persistent store: IndexedDB (reload recovery) survives quitting.
+        configuration.websiteDataStore = .default()
+        let webView = WKWebView(frame: .zero, configuration: configuration)
+        #if DEBUG
+            // Safari > Develop > (this Mac) > Paint Forever.
+            webView.isInspectable = true
+        #endif
+        return webView
+    }
+}
+
+/// Keeps the web view on the bundled app: other links open in the browser,
+/// downloads (File > Save) go through a save panel, file inputs (File > Open)
+/// through an open panel.
+final class WebViewCoordinator: NSObject, WKNavigationDelegate, WKUIDelegate, WKDownloadDelegate {
+    /// The live site, for pages the app links to (help, privacy).
+    static let site = URL(string: "https://paint-forever.dc8.app")!
+
+    func webView(
+        _ webView: WKWebView,
+        decidePolicyFor action: WKNavigationAction,
+        preferences: WKWebpagePreferences
+    ) async -> (WKNavigationActionPolicy, WKWebpagePreferences) {
+        if action.shouldPerformDownload { return (.download, preferences) }
+        guard let url = action.request.url else { return (.cancel, preferences) }
+        if url.scheme == WebResource.scheme {
+            // Only the editor itself is shown in the window; its other pages
+            // (help, privacy) open on the site in the browser.
+            let path = url.path(percentEncoded: false)
+            if action.targetFrame?.isMainFrame == false || path == "/" || path == "/index.html" {
+                return (.allow, preferences)
+            }
+            NSWorkspace.shared.open(Self.siteURL(for: url))
+            return (.cancel, preferences)
+        }
+        if url.scheme == "blob" || url.scheme == "data" || url.scheme == "about" {
+            return (.allow, preferences)
+        }
+        NSWorkspace.shared.open(url)
+        return (.cancel, preferences)
+    }
+
+    func webView(
+        _ webView: WKWebView,
+        decidePolicyFor response: WKNavigationResponse
+    ) async -> WKNavigationResponsePolicy {
+        response.canShowMIMEType ? .allow : .download
+    }
+
+    func webView(_ webView: WKWebView, navigationAction: WKNavigationAction, didBecome download: WKDownload) {
+        download.delegate = self
+    }
+
+    func webView(_ webView: WKWebView, navigationResponse: WKNavigationResponse, didBecome download: WKDownload) {
+        download.delegate = self
+    }
+
+    /// `target=_blank` links: open in the browser, never a second web view.
+    func webView(
+        _ webView: WKWebView,
+        createWebViewWith configuration: WKWebViewConfiguration,
+        for action: WKNavigationAction,
+        windowFeatures: WKWindowFeatures
+    ) -> WKWebView? {
+        if let url = action.request.url {
+            NSWorkspace.shared.open(url.scheme == WebResource.scheme ? Self.siteURL(for: url) : url)
+        }
+        return nil
+    }
+
+    /// `<input type="file">` (File > Open, paste from file).
+    func webView(
+        _ webView: WKWebView,
+        runOpenPanelWith parameters: WKOpenPanelParameters,
+        initiatedByFrame frame: WKFrameInfo
+    ) async -> [URL]? {
+        let panel = NSOpenPanel()
+        panel.allowsMultipleSelection = parameters.allowsMultipleSelection
+        panel.canChooseDirectories = false
+        panel.allowedContentTypes = [.image]
+        return await panel.begin() == .OK ? panel.urls : nil
+    }
+
+    func download(
+        _ download: WKDownload,
+        decideDestinationUsing response: URLResponse,
+        suggestedFilename: String
+    ) async -> URL? {
+        let panel = NSSavePanel()
+        panel.nameFieldStringValue = suggestedFilename
+        panel.canCreateDirectories = true
+        guard await panel.begin() == .OK, let url = panel.url else { return nil }
+        // WebKit won't overwrite; the panel already asked the user.
+        try? FileManager.default.removeItem(at: url)
+        return url
+    }
+
+    static func siteURL(for url: URL) -> URL {
+        var components = URLComponents(url: url, resolvingAgainstBaseURL: false)
+        components?.scheme = site.scheme
+        components?.host = site.host
+        return components?.url ?? site
+    }
+}

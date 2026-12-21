@@ -21,6 +21,11 @@ Plans for larger tasks live in [plans/](plans/), named `YYYY-MM-DD-<slug>.md`. T
 - [x] Local or live target (`E2E_BASE_URL`); `/version.json` and a wait for the new build; tests on the live site after each deploy; failure screenshots, traces and HTML report as run artifacts.
 - [x] Reference pictures of every brush, shape and basic tool in each run (`tests/gallery.spec.ts`).
 
+### Mac App Store app ([plan](plans/2026-12-21-mac-app-store.md))
+- [x] Spike: `modules/paint-mac-desktop` (app, unit tests, UI tests), WKWebView + `app://` scheme handler serving `dist/`; WASM, IndexedDB, Web Locks, sessionStorage work (tests). Clipboard and speed still to try by hand.
+- [ ] Signing proof: archive, upload, TestFlight.
+- [ ] Bridge (open/save, clipboard, menus), launch restore, privacy manifest, icon, tests, CI, listing.
+
 ## Backlog
 
 - [ ] Search: verify dc8.app in Google Search Console and Bing Webmaster Tools (DNS record in Cloudflare), submit the sitemap; list on AlternativeTo, Show HN, r/mac, Product Hunt (user's accounts).
