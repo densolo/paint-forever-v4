@@ -10,7 +10,7 @@ Stack: a Rust core compiled to WebAssembly, a React + TypeScript front end (Vite
 modules/
   paint-wasm/     Rust crate (wasm-bindgen, cdylib + rlib). Owns the pixels and all drawing logic.
   paint-web/      Vite + React + TypeScript. UI chrome, input, and blitting pixels to a <canvas>.
-  paint-desktop/  Tauri v2 shell. Loads paint-web (dev server URL or built dist/). No IPC yet.
+  paint-desktop/  Tauri v2 shell, kept for Windows and Linux. Loads paint-web (dev server URL or built dist/). No IPC yet.
   paint-e2e/      Playwright end-to-end tests of paint-web, locally or against the live site.
   paint-mac-desktop/  Native macOS app for the Mac App Store: WKWebView around paint-web's dist/.
 justfile          Build orchestration (see below).
@@ -66,6 +66,7 @@ Plan: [`_docs/plans/2026-12-21-mac-app-store.md`](_docs/plans/2026-12-21-mac-app
 - The web app's error reporting is off there by itself (origin `app://paint`).
 
 ### paint-desktop (`modules/paint-desktop`)
+- Kept for **Windows and Linux** (not built or released yet). The Mac app is `paint-mac-desktop` (native, App Store); don't put Mac-only work here. Shipping it needs its own `Platform` implementation in paint-web (menus, clipboard, windows), Windows and Linux bundle targets, and CI builds.
 - `tauri.conf.json`: its `version` is the app version for every platform (Vite reads it into `__APP_VERSION__`, shown in File > About with the build commit and date; `package.json`'s version is unused). `devUrl` is `http://localhost:5173`, `frontendDist` is `../paint-web/dist`. macOS bundle targets only. The app identifier is `app.dc8.paintforever.v4` (the `dc8.app` domain reversed; the Swift app is `app.dc8.paintforever`, so both install side by side). Don't change it after a release: the webview keeps its data, reload recovery included, in a folder named after it.
 - `icons/icon.png` is the Swift app's icon (`AppIcon.appiconset/paint-forever-icon3.png`, 1024 px); paint-web's favicons (`public/favicon-16.png`, `favicon-32.png`, `icon-256.png`) are the same icon cropped to its rounded square (`sips -c 824 824 --cropOffset 100 101`, then `sips -z`), so they fill the tab icon like other sites' favicons. `public/favicon.ico` packs the 16 and 32 px files and a 48 px copy as PNG entries, for Safari and bookmarks, which ask for `/favicon.ico` directly. iOS and Android are not scaffolded yet (`cargo tauri ios init` / `android init` later).
 

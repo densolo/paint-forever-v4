@@ -31,6 +31,7 @@ Plans for larger tasks live in [plans/](plans/), named `YYYY-MM-DD-<slug>.md`. T
 - [ ] Release once approved (App Review, up to 48 h).
 
 ## Backlog
+- [ ] Windows and Linux app with the Tauri shell (`paint-desktop`): a `Platform` for it (menus, clipboard, windows, as `desktopPlatform.ts` does for the Mac), Windows/Linux bundle targets, CI builds.
 - GitHub Pages copy (2026-12-21): app path-independent, `pages` and `e2e-pages` jobs in `deploy.yml`; goes live when the repo is public and Settings > Pages > Source is "GitHub Actions".
 
 - [ ] Search: verify dc8.app in Google Search Console and Bing Webmaster Tools (DNS record in Cloudflare), submit the sitemap; list on AlternativeTo, Show HN, r/mac, Product Hunt (user's accounts).
