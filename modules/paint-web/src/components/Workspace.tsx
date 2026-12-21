@@ -111,11 +111,24 @@ export function Workspace(props: WorkspaceProps) {
   }
   useEffect(() => stopAirbrush, [])
 
+  // The last image point of the gesture, to end it when its pointer-up is lost.
+  const lastPoint = useRef<{ x: number; y: number } | null>(null)
+  /** Ends the stroke in progress, committing it as a pointer-up would. */
+  const finishGesture = (p = lastPoint.current) => {
+    stopAirbrush()
+    if (engine.inGesture() && p) engine.endStroke(p.x, p.y)
+    lastPoint.current = null
+  }
+
   const onPointerDown = (e: ReactPointerEvent<HTMLDivElement>) => {
     if (e.button !== 0 && e.button !== 2) return
     e.preventDefault()
     const decision = pointers.down(e)
     if (decision === 'ignore') return
+    // A stroke still running here lost its pointer-up (capture lost, button
+    // released outside the window): commit it rather than let the new
+    // stroke drop it.
+    if (decision === 'start' && engine.inGesture()) finishGesture()
     if (decision === 'replace') {
       // A finger (most likely the palm) was drawing when the Pencil landed.
       stopAirbrush()
@@ -142,6 +155,7 @@ export function Workspace(props: WorkspaceProps) {
     // events (the engine logs only changes).
     engine.setShift(e.shiftKey)
     engine.beginStroke(p.x, p.y, e.button)
+    lastPoint.current = p
     if (state.tool === Tool.Brush && state.brush === Brush.Airbrush) {
       stopAirbrush()
       airbrush.current = setInterval(() => engine.tick(), AIRBRUSH_TICK_MS)
@@ -160,12 +174,20 @@ export function Workspace(props: WorkspaceProps) {
       return
     }
     if (!engine.inGesture()) return
+    // The pointer-up never reached us: no pointer owns the gesture any more,
+    // or the mouse moves with no button held. End the stroke where it was.
+    if (!pointers.busy || (e.pointerType === 'mouse' && e.buttons === 0)) {
+      if (pointers.owns(e)) pointers.release(e)
+      finishGesture()
+      return
+    }
     engine.setShift(e.shiftKey)
     // Coalesced events keep fast strokes smooth.
     const events = e.nativeEvent.getCoalescedEvents?.() ?? []
     for (const ev of events.length > 0 ? events : [e.nativeEvent]) {
       const q = toImage(ev)
       engine.addPoint(q.x, q.y)
+      lastPoint.current = q
     }
   }
 
@@ -179,11 +201,18 @@ export function Workspace(props: WorkspaceProps) {
       onText({ ...box, text: '' })
       return
     }
-    stopAirbrush()
-    if (engine.inGesture()) {
-      engine.setShift(e.shiftKey)
-      engine.endStroke(p.x, p.y)
-    }
+    engine.setShift(e.shiftKey)
+    finishGesture(p)
+  }
+
+  // Normally after the pointer-up, which already released the pointer. When
+  // capture is lost first (window lost focus, button released elsewhere),
+  // the up would be ignored and the stroke would keep following the mouse.
+  const onLostPointerCapture = (e: ReactPointerEvent<HTMLDivElement>) => {
+    if (!pointers.owns(e)) return
+    pointers.release(e)
+    setTextDrag(null)
+    finishGesture()
   }
 
   const onPointerCancel = (e: ReactPointerEvent<HTMLDivElement>) => {
@@ -192,6 +221,7 @@ export function Workspace(props: WorkspaceProps) {
     stopAirbrush()
     setTextDrag(null)
     if (engine.inGesture()) engine.cancel()
+    lastPoint.current = null
   }
 
   // --- Canvas grips (resize the canvas) --------------------------------------
@@ -261,7 +291,7 @@ export function Workspace(props: WorkspaceProps) {
             onPointerMove={onPointerMove}
             onPointerUp={onPointerUp}
             onPointerCancel={onPointerCancel}
-            onLostPointerCapture={(e) => pointers.release(e)}
+            onLostPointerCapture={onLostPointerCapture}
             onPointerLeave={() => {
               setPointer(null)
               onPointer(null)
