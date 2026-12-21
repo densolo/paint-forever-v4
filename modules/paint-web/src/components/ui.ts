@@ -1,4 +1,4 @@
-import { DEFAULT_TEXT_STYLE, type TextStyle } from '../canvas/textRaster'
+import { DEFAULT_TEXT_STYLE, textHeight, type TextStyle } from '../canvas/textRaster'
 
 /** Tools that live in the web layer: the core has no tool for them. */
 export type UiTool = 'text' | 'magnifier' | null
@@ -42,6 +42,17 @@ export function textBoxFor(x0: number, y0: number, x1: number, y1: number, width
   w = Math.max(1, Math.min(w, width - x))
   h = Math.max(1, Math.min(h, height - y))
   return { x, y, w, h }
+}
+
+/**
+ * The box grown downward to fit its text, as in Paint: wrapped lines make it
+ * taller, never shorter than the box the user made, and never past the
+ * image's bottom edge.
+ */
+export function fitTextBox(box: TextBox, style: TextStyle, imageHeight: number, measure: (s: string) => number): TextBox {
+  const need = textHeight(box.text, box.w, style, measure)
+  const h = Math.max(box.h, Math.min(need, imageHeight - box.y))
+  return h === box.h ? box : { ...box, h }
 }
 
 /** The app's source code (File > About). */

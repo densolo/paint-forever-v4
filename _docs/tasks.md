@@ -38,6 +38,7 @@ Plans for larger tasks live in [plans/](plans/), named `YYYY-MM-DD-<slug>.md`. T
 
 - [ ] Playwright end-to-end tests, more: real reload, IndexedDB, Web Locks, two tabs (the pointer tests are in `modules/paint-e2e`).
 - [ ] Tauri: native open/save dialogs and multiple windows (needs the dialog and window plugins; ask before adding).
+- [ ] Line: endpoint grips (drag either end) and moving the whole line while it is still editable, as in MS Paint; `shapes/line.rs` has no frame or grips yet (nor had Swift's `LineInstrument`).
 - [ ] Shapes: Curve and Polygon (multi-click tools, `shapes/curve.rs`, `shapes/polygon.rs`); see the [shapes plan](plans/2026-12-20-shapes.md).
 - [ ] Shapes: textured Outline and Fill (crayon, marker, oil, natural pencil, watercolor), reusing the brush code.
 - [ ] Shapes: adjustment handles (Office's yellow diamonds: callout tail, corner radius, arrow head, star depth), beyond MS Paint ([plan](plans/2026-12-20-shape-handles.md), step 1).
@@ -45,6 +46,7 @@ Plans for larger tasks live in [plans/](plans/), named `YYYY-MM-DD-<slug>.md`. T
 
 ## Done
 
+- 2026-12-21: Text box grows downward as its text wraps (was clipped when stamped; found testing the TestFlight build): `fitTextBox` in `ui.ts`, e2e `text.spec.ts`.
 - 2026-12-20: README screenshots (`scripts/readme-screenshots.mjs`), app icon in the title bar, Help page (`public/help.html`, ? button, F1), File > About, and a privacy policy (`public/privacy.html`).
 - 2026-12-20: Anonymous error reports to our own Worker (`/api/errors`, Workers Logs), privacy policy updated; hidden `<h1>`, `<noscript>`, web app manifest; README notes the Swift original.
 - 2026-12-20: SEO: titles and descriptions for real searches, canonical URLs, Open Graph preview image, JSON-LD `WebApplication`, sitemap and robots.txt, crawlable Help link.

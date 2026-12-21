@@ -53,6 +53,19 @@ export function wrapLines(text: string, width: number, measure: (s: string) => n
   return lines
 }
 
+/** The height a box `width` wide needs for all of `text`'s lines. */
+export function textHeight(text: string, width: number, style: TextStyle, measure: (s: string) => number): number {
+  const lines = wrapLines(text, width - 4, measure)
+  return Math.ceil(4 + lines.length * style.size * LINE_HEIGHT)
+}
+
+/** Measures text in `style` with Canvas 2D, as `renderText` draws it. */
+export function canvasMeasure(style: TextStyle): (s: string) => number {
+  const ctx = document.createElement('canvas').getContext('2d')!
+  ctx.font = cssFont(style)
+  return (s) => ctx.measureText(s).width
+}
+
 /** The box's pixels (RGBA rows), `width` × `height`. */
 export function renderText(text: string, width: number, height: number, style: TextStyle): Uint8Array {
   const canvas = document.createElement('canvas')

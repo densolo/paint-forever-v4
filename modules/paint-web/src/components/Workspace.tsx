@@ -320,7 +320,17 @@ export function Workspace(props: WorkspaceProps) {
               {overlay.frame && <SelectionFrame frame={overlay.frame} grips={overlay.grips} scale={scale} />}
               {textPreview && <rect className="frame" x={textPreview.x * scale + 0.5} y={textPreview.y * scale + 0.5} width={textPreview.w * scale} height={textPreview.h * scale} />}
             </svg>
-            {text && <TextEditor box={text} scale={scale} style={textStyle} onChange={(value) => onText({ ...text, text: value })} />}
+            {text && (
+              <TextEditor
+                box={text}
+                scale={scale}
+                style={textStyle}
+                // Also as tall as the text area's own wrapping needs, so nothing scrolls out of view.
+                onChange={(value, scrollHeight) =>
+                  onText({ ...text, text: value, h: Math.max(text.h, Math.min(Math.ceil(scrollHeight / scale), state.height - text.y)) })
+                }
+              />
+            )}
           </div>
           {!text && !engine.inGesture() && (
             <>
@@ -361,14 +371,14 @@ function SelectionFrame({ frame, grips, scale }: { frame: { x: number; y: number
 }
 
 /** The text box: a borderless textarea styled like the text it will stamp. */
-function TextEditor({ box, scale, style, onChange }: { box: TextBox; scale: number; style: TextStyle; onChange: (text: string) => void }) {
+function TextEditor({ box, scale, style, onChange }: { box: TextBox; scale: number; style: TextStyle; onChange: (text: string, scrollHeight: number) => void }) {
   return (
     <textarea
       className="text-editor"
       autoFocus
       spellCheck={false}
       value={box.text}
-      onChange={(e) => onChange(e.target.value)}
+      onChange={(e) => onChange(e.target.value, e.target.scrollHeight)}
       onPointerDown={(e) => e.stopPropagation()}
       style={{
         left: box.x * scale,

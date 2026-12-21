@@ -1,14 +1,14 @@
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react'
 import { useEngine } from '../canvas/engineContext'
 import { Tool } from '../canvas/engine'
-import { renderText } from '../canvas/textRaster'
+import { canvasMeasure, renderText } from '../canvas/textRaster'
 import { DEFAULT_ZOOM, zoomIn, zoomOut } from '../canvas/zoom'
 import * as commands from './commands'
 import { AboutDialog } from './AboutDialog'
 import { ResizeDialog } from './ResizeDialog'
 import { Ribbon, type RibbonTab } from './Ribbon'
 import { StatusBar } from './StatusBar'
-import { DEFAULT_TEXT_STYLE, type TextBox, type TextStyle, type UiTool, type ViewOptions, openHelp } from './ui'
+import { DEFAULT_TEXT_STYLE, fitTextBox, type TextBox, type TextStyle, type UiTool, type ViewOptions, openHelp } from './ui'
 import { useOverlay } from './useOverlay'
 import { runMenuCommand } from './menuCommands'
 import { platform } from '../platform'
@@ -70,8 +70,15 @@ export function MainWindow() {
   const changeText = (box: TextBox | null) => {
     if (box && !text) setTab('text')
     if (!box && tab === 'text') setTab('home')
-    setText(box)
+    setText(box && fitTextBox(box, effectiveStyle, state.height, canvasMeasure(effectiveStyle)))
   }
+  // A bigger font or bolder style can need more lines too.
+  useEffect(() => {
+    const box = textRef.current
+    if (!box) return
+    const fitted = fitTextBox(box, effectiveStyle, state.height, canvasMeasure(effectiveStyle))
+    if (fitted !== box) setText(fitted)
+  }, [effectiveStyle, state.height])
   // Committing closes the box too.
   const shownTab: RibbonTab = !text && tab === 'text' ? 'home' : tab
 

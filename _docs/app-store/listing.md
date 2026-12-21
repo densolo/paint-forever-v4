@@ -7,7 +7,7 @@ Character limits are Apple's; the counts are this draft's.
 Paint Forever
 
 ## Subtitle (30)
-Simple, familiar paint program
+Classic Paint for Mac
 
 ## Promotional text (170)
 Paste a screenshot and mark it up, or drag the canvas corner to make room and put pictures side by side. The quick, familiar paint program, made for the Mac.
