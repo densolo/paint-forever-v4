@@ -99,7 +99,7 @@ modules/paint-mac-desktop/
   `xcodebuild -list`, build and test accept it.
 
 ## Bridge and menus (step 3, 2026-12-21)
-- Naming: the web side calls the native app "desktop" (`host/desktopHost.ts`,
+- Naming: the web side calls the native app "desktop" (`platform/desktopPlatform.ts`,
   `window.paintDesktop`, `DesktopBridge`), not "shell", which reads as a terminal.
 - Error monitoring: Apple's built-in crash reports only (decided); the page's
   JavaScript errors go to the system log through the bridge.
@@ -114,7 +114,7 @@ modules/paint-mac-desktop/
 - ⌘W closes the window in the app (the page's Ctrl/⌘W Resize shortcut is
   skipped there); shortcut labels in the page read ⌘ on Apple keyboards,
   in the browser too.
-- Tests: web `host/desktopHost.test.ts`, `shortcut.test.ts`; Mac `WebAppLoadTests` (desktop app detected, File
+- Tests: web `platform/desktopPlatform.test.ts`, `shortcut.test.ts`; Mac `WebAppLoadTests` (desktop app detected, File
   menu hidden, state reaches the menus, copy/paste through a private
   pasteboard, commands); `LaunchTests` (File/Help hidden in the page, present
   in the menu bar); Playwright `menus.spec.ts` (present in the web version).
@@ -135,7 +135,7 @@ every picture back after quitting and relaunching.
   each; only when there are none does it start a new picture. Closing a
   window by hand removes its picture from the list (quitting doesn't).
 - The page takes its id from `window.paintDesktop.windowId` instead of
-  `sessionStorage` (`DesktopHost.resolveIdentity`), and housekeeping keeps every listed
+  `sessionStorage` (`DesktopPlatform.resolveIdentity`), and housekeeping keeps every listed
   picture (`paintDesktop.keep`); pictures of closed windows go after 7 days,
   like closed browser tabs.
 - One `DesktopBridge` per window; the menu bar talks to the focused window's
@@ -154,9 +154,10 @@ every picture back after quitting and relaunching.
   `CFBundleDisplayName`, for an app that isn't localized.
 
 - Web structure (2026-12-21): everything that differs between a browser tab
-  and the app goes through a `Host` interface in `paint-web/src/host/`
-  (`host.ts`, `browserHost.ts`, `desktopHost.ts`, `index.ts` choosing one),
-  instead of `window.paintDesktop` checks in each component.
+  and the app goes through a `Platform` interface in `paint-web/src/platform/`
+  (`platform.ts`, `browserPlatform.ts`, `desktopPlatform.ts`, `index.ts` choosing one),
+  instead of `window.paintDesktop` checks in each component. (First named
+  `host`, renamed because "host" reads as a server.)
 
 ## Testing
 - Unit (Swift Testing, in-process): scheme handler resolves paths and MIME

@@ -1,7 +1,7 @@
 import type { Engine } from '../canvas/engine'
 import { fromBase64, toBase64 } from '../canvas/codec'
 import { blankImage, decodeImage, download, encodePng, pickImageFile, type Pixels } from '../canvas/files'
-import { host } from '../host'
+import { platform } from '../platform'
 
 /**
  * Ribbon and shortcut commands that need the browser (files, clipboard).
@@ -29,7 +29,7 @@ export async function copy(engine: Engine): Promise<boolean> {
   const selection = engine.copySelection()
   if (!selection) return false
   try {
-    await host.copyImage(selection)
+    await platform.copyImage(selection)
     return true
   } catch (error) {
     report('Copy', error)
@@ -44,7 +44,7 @@ export async function cut(engine: Engine): Promise<void> {
 /** Pastes the clipboard image at the top-left of the visible area. */
 export async function paste(engine: Engine, at = { x: 0, y: 0 }): Promise<void> {
   try {
-    const image = await host.readClipboardImage()
+    const image = await platform.readClipboardImage()
     if (image) pasteImage(engine, image, at)
   } catch (error) {
     report('Paste', error)
@@ -85,7 +85,7 @@ export async function saveFile(engine: Engine, name = 'Untitled.png'): Promise<v
   }
 }
 
-/** Pastes a base64 PNG the host read from the system clipboard (the `pasteImage` menu command). */
+/** Pastes a base64 PNG the platform read from the system clipboard (the `pasteImage` menu command). */
 export async function pastePng(engine: Engine, base64: string, at = { x: 0, y: 0 }): Promise<void> {
   try {
     pasteImage(engine, await decodeImage(new Blob([new Uint8Array(fromBase64(base64))], { type: 'image/png' })), at)
@@ -94,7 +94,7 @@ export async function pastePng(engine: Engine, base64: string, at = { x: 0, y: 0
   }
 }
 
-/** The selection as a base64 PNG, for the host's Copy and Cut menu commands. */
+/** The selection as a base64 PNG, for the platform's Copy and Cut menu commands. */
 export async function selectionPng(engine: Engine): Promise<string | null> {
   const selection = engine.copySelection()
   return selection ? toBase64(new Uint8Array(await (await encodePng(selection)).arrayBuffer())) : null

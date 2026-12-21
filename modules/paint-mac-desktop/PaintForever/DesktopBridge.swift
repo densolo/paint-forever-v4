@@ -21,7 +21,7 @@ enum DesktopResult: Sendable, Equatable {
     }
 }
 
-/// The link between one window's web app and the menu bar (`paint-web/src/host/desktopHost.ts`).
+/// The link between one window's web app and the menu bar (`paint-web/src/platform/desktopPlatform.ts`).
 ///
 /// - Before the page loads it injects `window.paintDesktop`, which makes the web
 ///   app hide its own File menu and Help link, and a script that sends
@@ -59,9 +59,8 @@ final class DesktopBridge: NSObject, WKScriptMessageHandler {
     private func observeTitle() {
         titleObservation = webView?.observe(\.title, options: [.new]) { [weak self] webView, _ in
             let pageTitle = webView.title ?? ""
-            MainActor.assumeIsolated {
-                self?.title = pageTitle.hasSuffix(" - Paint") ? pageTitle : "Paint Forever"
-            }
+            let title = pageTitle.hasSuffix(" - Paint") ? pageTitle : "Paint Forever"
+            Task { @MainActor in self?.title = title }
         }
     }
 
@@ -74,7 +73,7 @@ final class DesktopBridge: NSObject, WKScriptMessageHandler {
 
     /// `window.paintDesktop` for this window, and the error forwarder.
     var startScript: String {
-        let info: [String: Any] = ["platform": "mac", "windowId": windowId, "keep": keep]
+        let info: [String: Any] = ["os": "mac", "windowId": windowId, "keep": keep]
         let json = (try? JSONSerialization.data(withJSONObject: info)).flatMap { String(data: $0, encoding: .utf8) } ?? "{}"
         return """
         window.paintDesktop = Object.freeze(\(json));

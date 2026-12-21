@@ -1,9 +1,9 @@
 import { copyToClipboard, readClipboardImage, type Pixels } from '../canvas/files'
 import { sessionTabIdentity, type TabIdentity } from '../canvas/persistence/tabIdentity'
-import type { Host } from './host'
+import type { Platform } from './platform'
 
 /** A browser tab: the page has its own menus, the tab id lives in `sessionStorage`. */
-export class BrowserHost implements Host {
+export class BrowserPlatform implements Platform {
   readonly kind = 'browser'
   readonly hasMenuBar = false
   readonly keptPictures: readonly string[] = []

@@ -8,7 +8,7 @@
  * drawing can be copied.
  *
  * The desktop app names each window's picture itself instead
- * (`host/desktopHost.ts`).
+ * (`platform/desktopPlatform.ts`).
  */
 
 const ID_KEY = 'paint-forever:tab-id'
@@ -23,7 +23,7 @@ export interface TabIdentity {
 /**
  * Claims `stored` as this page's tab id if no other open page holds it;
  * otherwise (a duplicated tab, or no id yet) a new id, reporting the one it
- * copies from. Called once per page, through the host (`host/`).
+ * copies from. Called once per page, through the platform (`platform/`).
  */
 export async function claimTabId(stored: string | null): Promise<TabIdentity> {
   if (stored && (await holdLock(stored))) return { tabId: stored, duplicateOf: null }

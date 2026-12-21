@@ -11,7 +11,7 @@ import { StatusBar } from './StatusBar'
 import { DEFAULT_TEXT_STYLE, type TextBox, type TextStyle, type UiTool, type ViewOptions, openHelp } from './ui'
 import { useOverlay } from './useOverlay'
 import { runMenuCommand } from './menuCommands'
-import { host } from '../host'
+import { platform } from '../platform'
 import { Workspace } from './Workspace'
 
 /**
@@ -86,10 +86,10 @@ export function MainWindow() {
     }
   }
 
-  // A host with its own menu bar (the Mac app) runs its commands here and
+  // A platform with its own menu bar (the Mac app) runs its commands here and
   // enables Undo, Redo, Cut, Copy and Crop from this state; a browser ignores both.
   useEffect(() => {
-    return host.onMenuCommand((command, arg) =>
+    return platform.onMenuCommand((command, arg) =>
       runMenuCommand(
         {
           engine,
@@ -105,7 +105,7 @@ export function MainWindow() {
     )
   }, [engine])
   useEffect(() => {
-    host.reportState({ canUndo: state.canUndo, canRedo: state.canRedo, hasSelection: state.hasSelection })
+    platform.reportState({ canUndo: state.canUndo, canRedo: state.canRedo, hasSelection: state.hasSelection })
   }, [state.canUndo, state.canRedo, state.hasSelection])
 
   // Paste from the system clipboard (Ctrl+V and the browser's paste event).
@@ -136,7 +136,7 @@ export function MainWindow() {
         else engine.cancel()
         return
       }
-      if (inField || host.ownsShortcut(e)) return
+      if (inField || platform.ownsShortcut(e)) return
       if (e.key === 'F1') {
         e.preventDefault()
         openHelp()

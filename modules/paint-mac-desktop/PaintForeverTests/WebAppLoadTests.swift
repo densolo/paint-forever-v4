@@ -83,10 +83,10 @@ struct WebAppLoadTests {
         #expect(!build.isEmpty)
     }
 
-    // MARK: The desktop app bridge (DesktopBridge, paint-web src/host/desktopHost.ts)
+    // MARK: The desktop app bridge (DesktopBridge, paint-web src/platform/desktopPlatform.ts)
 
     @Test func pageKnowsItRunsInTheDesktopAppAndHidesItsFileMenu() async throws {
-        #expect(try await js("return window.paintDesktop?.platform", as: String.self) == "mac")
+        #expect(try await js("return window.paintDesktop?.os", as: String.self) == "mac")
         #expect(try await js("return document.querySelector('.file-menu') === null && document.querySelector('.help-button') === null", as: Bool.self))
         #expect(try await js("return document.querySelector('[title^=\"Save\"]').title", as: String.self) == "Save (⌘S)")
     }
@@ -124,7 +124,7 @@ struct WebAppLoadTests {
         for i in 0..<(image.bytesPerRow * 9 / 4) { (bytes[i * 4], bytes[i * 4 + 1], bytes[i * 4 + 2], bytes[i * 4 + 3]) = (0, 0, 255, 255) }
         // TIFF only, as screenshots and Preview put it: the bridge converts.
         bridge.pasteboard.clearContents()
-        bridge.pasteboard.setData(try #require(image.tiffRepresentation), forType: .tiff)
+        bridge.pasteboard.setData(image.tiffRepresentation, forType: .tiff)
         await bridge.paste()
         try await until { bridge.hasSelection }
         // The pasted image floats as the selection; copying it back gives the same pixels.

@@ -2,15 +2,15 @@ import type { Pixels } from '../canvas/files'
 import type { TabIdentity } from '../canvas/persistence/tabIdentity'
 
 /**
- * What the page runs in: a browser tab (`BrowserHost`) or the desktop app
- * (`DesktopHost`, the Mac app in `modules/paint-mac-desktop`). Everything that
- * differs between the two goes through this interface; `host/index.ts` picks
+ * What the page runs in: a browser tab (`BrowserPlatform`) or the desktop app
+ * (`DesktopPlatform`, the Mac app in `modules/paint-mac-desktop`). Everything that
+ * differs between the two goes through this interface; `platform/index.ts` picks
  * the implementation once per page.
  */
-export interface Host {
+export interface Platform {
   readonly kind: 'browser' | 'desktop'
 
-  /** The host has its own menu bar (File, Help), so the page hides its File menu and Help link. */
+  /** The platform has its own menu bar (File, Help), so the page hides its File menu and Help link. */
   readonly hasMenuBar: boolean
 
   /** Which saved picture this page shows (its tab id), resolved once per page by the persistence session. */
@@ -28,23 +28,23 @@ export interface Host {
    */
   readClipboardImage(): Promise<Pixels | null>
 
-  /** Tells the host the undo and selection state (its menu items enable from it). */
-  reportState(state: HostState): void
+  /** Tells the platform the undo and selection state (its menu items enable from it). */
+  reportState(state: PlatformState): void
 
-  /** Whether a key press belongs to the host's menu bar, so the page must leave it alone. */
+  /** Whether a key press belongs to the platform's menu bar, so the page must leave it alone. */
   ownsShortcut(event: KeyboardEvent): boolean
 
-  /** Lets the host's menu bar run commands in the page. Returns a function that stops it. */
+  /** Lets the platform's menu bar run commands in the page. Returns a function that stops it. */
   onMenuCommand(run: MenuCommandRunner): () => void
 }
 
-export interface HostState {
+export interface PlatformState {
   canUndo: boolean
   canRedo: boolean
   hasSelection: boolean
 }
 
-/** What a menu command returns: data for the host to put on the clipboard. */
+/** What a menu command returns: data for the platform to put on the clipboard. */
 export type MenuCommandResult = { kind: 'image'; png: string } | { kind: 'text'; text: string } | null
 
 export type MenuCommandRunner = (command: string, arg?: string) => Promise<MenuCommandResult>

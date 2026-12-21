@@ -1,7 +1,7 @@
 import { toBase64 } from '../canvas/codec'
 import { encodePng, type Pixels } from '../canvas/files'
 import { claimTabId, type TabIdentity } from '../canvas/persistence/tabIdentity'
-import type { Host, HostState, MenuCommandRunner } from './host'
+import type { Platform, PlatformState, MenuCommandRunner } from './platform'
 
 /**
  * The desktop app (`modules/paint-mac-desktop`). It injects
@@ -9,7 +9,7 @@ import type { Host, HostState, MenuCommandRunner } from './host'
  * `window.webkit.messageHandlers.paintDesktop`, and runs its menu bar's
  * commands through `window.paintDesktopRun`.
  */
-export class DesktopHost implements Host {
+export class DesktopPlatform implements Platform {
   readonly kind = 'desktop'
   readonly hasMenuBar = true
 
@@ -46,7 +46,7 @@ export class DesktopHost implements Host {
     return null
   }
 
-  reportState(state: HostState): void {
+  reportState(state: PlatformState): void {
     this.post({ type: 'state', ...state })
   }
 
@@ -65,7 +65,7 @@ export class DesktopHost implements Host {
 
 /** `window.paintDesktop`, injected by the app. */
 export interface DesktopInfo {
-  platform: 'mac'
+  os: 'mac'
   /** The picture this window shows: the page's tab id. */
   windowId?: string
   /** Pictures of the app's other windows, open or to be reopened. */

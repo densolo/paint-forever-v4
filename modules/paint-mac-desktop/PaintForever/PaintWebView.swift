@@ -120,6 +120,27 @@ final class WebViewCoordinator: NSObject, WKNavigationDelegate, WKUIDelegate, WK
     }
 
     /// `<input type="file">` (File > Open, paste from file).
+    // The page's alert() and confirm() (error messages; File > New Picture
+    // asks before discarding a drawing). Without these WebKit answers
+    // confirm() with false and drops alert().
+
+    func webView(_ webView: WKWebView, runJavaScriptAlertPanelWithMessage message: String, initiatedByFrame frame: WKFrameInfo) async {
+        _ = await Self.ask(message, buttons: ["OK"], in: webView.window)
+    }
+
+    func webView(_ webView: WKWebView, runJavaScriptConfirmPanelWithMessage message: String, initiatedByFrame frame: WKFrameInfo) async -> Bool {
+        await Self.ask(message, buttons: ["OK", "Cancel"], in: webView.window) == .alertFirstButtonReturn
+    }
+
+    /// Shows a message as a sheet on the window (or a dialog without one).
+    static func ask(_ message: String, buttons: [String], in window: NSWindow?) async -> NSApplication.ModalResponse {
+        let alert = NSAlert()
+        alert.messageText = message
+        for title in buttons { alert.addButton(withTitle: title) }
+        guard let window else { return alert.runModal() }
+        return await alert.beginSheetModal(for: window)
+    }
+
     func webView(
         _ webView: WKWebView,
         runOpenPanelWith parameters: WKOpenPanelParameters,

@@ -1,10 +1,10 @@
 import { Rotation, type Engine } from '../canvas/engine'
 import { zoomIn, zoomOut } from '../canvas/zoom'
-import type { MenuCommandResult } from '../host'
+import type { MenuCommandResult } from '../platform'
 import * as commands from './commands'
 import { openHelp, type UiTool, type ViewOptions } from './ui'
 
-/** What the host's menu bar commands need from the main window. */
+/** What the platform's menu bar commands need from the main window. */
 export interface MenuContext {
   engine: Engine
   commitText: () => void
@@ -35,10 +35,10 @@ function replaceSelection(field: HTMLTextAreaElement | HTMLInputElement, text: s
 }
 
 /**
- * Runs a command from the host's menu bar (`Host.onMenuCommand`; the Mac app). In a
+ * Runs a command from the platform's menu bar (`Platform.onMenuCommand`; the Mac app). In a
  * text field, the edit commands act on its text, as in any Mac app; elsewhere
- * on the picture. Copy and Cut return what the host puts on the clipboard;
- * the host answers Paste with `pasteImage` or `pasteText`.
+ * on the picture. Copy and Cut return what the platform puts on the clipboard;
+ * the platform answers Paste with `pasteImage` or `pasteText`.
  */
 export async function runMenuCommand(ctx: MenuContext, command: string, arg?: string): Promise<MenuCommandResult> {
   const { engine } = ctx

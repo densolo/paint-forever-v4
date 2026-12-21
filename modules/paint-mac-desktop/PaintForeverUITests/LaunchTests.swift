@@ -39,4 +39,35 @@ final class LaunchTests: XCTestCase {
         XCTAssertEqual(app.windows.count, 2)
         XCTAssertTrue(second.webViews.firstMatch.checkBoxes["Pencil"].waitForExistence(timeout: 30))
     }
+
+    /// File > New Picture asks before discarding a drawing (the page's
+    /// confirm(), shown as a sheet) and keeps it on Cancel.
+    @MainActor
+    func testNewPictureAsksBeforeDiscardingADrawing() throws {
+        let app = XCUIApplication()
+        app.launchArguments = ["-ApplePersistenceIgnoreState", "YES", "-openPictures", "()"]
+        app.launch()
+        let webView = app.webViews.firstMatch
+        XCTAssertTrue(webView.checkBoxes["Pencil"].waitForExistence(timeout: 30))
+        let undo = app.menuBars.menuBarItems["Edit"].menuItems["Undo"]
+
+        // Draw a stroke on the canvas with the Pencil.
+        let start = webView.coordinate(withNormalizedOffset: CGVector(dx: 0.2, dy: 0.45))
+        start.press(forDuration: 0.1, thenDragTo: webView.coordinate(withNormalizedOffset: CGVector(dx: 0.35, dy: 0.55)))
+        XCTAssertTrue(undo.isEnabled)
+
+        app.menuBars.menuBarItems["File"].menuItems["New Picture"].click()
+        let sheet = app.sheets.firstMatch
+        XCTAssertTrue(sheet.waitForExistence(timeout: 5))
+        XCTAssertTrue(sheet.staticTexts["Discard the current picture and start a new one?"].exists)
+        sheet.buttons["Cancel"].click()
+        XCTAssertTrue(undo.isEnabled, "Cancel keeps the drawing")
+
+        app.menuBars.menuBarItems["File"].menuItems["New Picture"].click()
+        XCTAssertTrue(sheet.waitForExistence(timeout: 5))
+        sheet.buttons["OK"].click()
+        let cleared = NSPredicate(format: "isEnabled == false")
+        expectation(for: cleared, evaluatedWith: undo)
+        waitForExpectations(timeout: 5)
+    }
 }
