@@ -59,6 +59,17 @@ export function EngineProvider({ width, height, children }: EngineProviderProps)
     }
   }, [width, height])
 
-  if (!engine) return null
+  if (!engine) return <Loading />
   return <EngineContext.Provider value={engine}>{children}</EngineContext.Provider>
+}
+
+/** The same placeholder index.html shows before the scripts run (styled there). */
+function Loading() {
+  return (
+    <div className="loading" role="status">
+      <img src="/icon-256.png" width={64} height={64} alt="" />
+      <span className="spinner" aria-hidden="true" />
+      <span>Loading Paint Forever…</span>
+    </div>
+  )
 }

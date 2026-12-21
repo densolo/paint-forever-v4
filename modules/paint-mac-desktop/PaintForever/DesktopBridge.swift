@@ -37,6 +37,8 @@ final class DesktopBridge: NSObject, WKScriptMessageHandler {
     private(set) var canUndo = false
     private(set) var canRedo = false
     private(set) var hasSelection = false
+    /// The editor is on screen: the page sends its first state once it renders.
+    private(set) var isReady = false
     /// The window title: the page's title when it names a file ("x.png - Paint").
     private(set) var title = "Paint Forever"
 
@@ -158,6 +160,7 @@ final class DesktopBridge: NSObject, WKScriptMessageHandler {
         guard let body = message.body as? [String: Any], let type = body["type"] as? String else { return }
         switch type {
         case "state":
+            isReady = true
             canUndo = body["canUndo"] as? Bool ?? false
             canRedo = body["canRedo"] as? Bool ?? false
             hasSelection = body["hasSelection"] as? Bool ?? false

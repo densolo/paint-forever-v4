@@ -91,6 +91,10 @@ struct WebAppLoadTests {
         #expect(try await js("return document.querySelector('[title^=\"Save\"]').title", as: String.self) == "Save (⌘S)")
     }
 
+    @Test func theBridgeIsReadyOnceTheEditorRenders() async throws {
+        try await until { bridge.isReady }
+    }
+
     @Test func undoStateReachesTheMenus() async throws {
         let _: Bool = try await js("window.paintForever.newImage(100, 80); return true")
         try await waitFor("true", timeout: 1)

@@ -35,9 +35,44 @@ private struct PaintWindowContent: View {
     }
 
     var body: some View {
-        PaintWebView(bridge: bridge) { WindowRegistry.shared.closed(pictureId) }
-            .focusedSceneValue(\.desktopBridge, bridge)
-            .navigationTitle(bridge.title)
+        ZStack {
+            PaintWebView(bridge: bridge) { WindowRegistry.shared.closed(pictureId) }
+            if !bridge.isReady {
+                LoadingView().transition(.opacity)
+            }
+        }
+        .animation(.easeOut(duration: 0.2), value: bridge.isReady)
+        .focusedSceneValue(\.desktopBridge, bridge)
+        .navigationTitle(bridge.title)
+    }
+}
+
+/// Covers the web view until the editor is ready: starting WebKit's processes
+/// and compiling the scripts takes a second or two on a cold launch, and the
+/// web view is blank white until then.
+struct LoadingView: View {
+    @State private var visible = false
+
+    var body: some View {
+        ZStack {
+            // The page's own background (--panel in paint-web's index.css).
+            Color(red: 0xF5 / 255, green: 0xF6 / 255, blue: 0xF7 / 255)
+            VStack(spacing: 14) {
+                Image(nsImage: NSApp.applicationIconImage)
+                    .resizable()
+                    .frame(width: 96, height: 96)
+                ProgressView()
+                    .controlSize(.small)
+                    .opacity(visible ? 1 : 0)
+            }
+        }
+        // The spinner waits a moment, so quick loads don't flash it.
+        .task {
+            try? await Task.sleep(for: .milliseconds(400))
+            withAnimation { visible = true }
+        }
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel("Loading Paint Forever")
     }
 }
 

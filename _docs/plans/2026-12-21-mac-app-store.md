@@ -159,6 +159,15 @@ every picture back after quitting and relaunching.
   instead of `window.paintDesktop` checks in each component. (First named
   `host`, renamed because "host" reads as a server.)
 
+## Loading screen (2026-12-21)
+- Measured in the app: a cold start takes ~2 s (WebKit's processes ~0.8 s,
+  first parse and compile of the scripts ~1 s, engine and picture ~0.2 s); a
+  warm one ~0.25 s. The window was white all along, and the page rendered
+  nothing until the engine existed.
+- The app covers the web view with the icon and a spinner (`LoadingView`)
+  until the page's first state message; the website shows the same kind of
+  placeholder from `index.html` until the editor renders.
+
 ## Testing
 - Unit (Swift Testing, in-process): scheme handler resolves paths and MIME
   types, rejects `..` and unknown files; bridge parses messages.
