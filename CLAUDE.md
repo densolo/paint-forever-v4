@@ -60,7 +60,8 @@ Plan: [`_docs/plans/2026-12-21-mac-app-store.md`](_docs/plans/2026-12-21-mac-app
 - Windows (`PaintForeverApp`, `PaintWindow`, `WindowRegistry`): a `WindowGroup` whose value is a picture id, one picture per window; the page uses that id as its tab id (`window.paintDesktop.windowId`, read by `platform/desktopPlatform.ts`), so each window's picture lives in IndexedDB and comes back after relaunch. macOS restores windows with their ids; `WindowRegistry` (`UserDefaults`) covers launches without restoration: a window opened without an id takes the pictures no window shows. Closing a window by hand drops its picture from the list; quitting keeps all. One `DesktopBridge` per window; the menu bar uses the focused window's (`focusedSceneValue`). ⌘N opens a window; File > New Picture clears the current one.
 - Loading: a cold launch takes 1-2 s (WebKit's processes start, the scripts compile), so `PaintWindow` covers the web view with `LoadingView` (icon, spinner after 400 ms) until the bridge's `isReady` (the page's first state message, sent once the editor renders).
 - Crash reports: Apple's own (Xcode Organizer, App Store Connect), no SDK.
-- Entitlements: sandbox, user-selected files, and outgoing network (WKWebView's networking process needs it).
+- Entitlements: sandbox, user-selected files, and outgoing network (WKWebView's networking process needs it). `PrivacyInfo.xcprivacy`: no tracking, no data collected, `UserDefaults` for the app's own state (`CA92.1`); keep it true when the app starts using other required-reason APIs. `ITSAppUsesNonExemptEncryption = NO`.
+- Version: the App Store record already had 1.5.4 (the Swift app), so the port starts at 4.0.0 (also "v4"); `MARKETING_VERSION` in the project matches `tauri.conf.json`, and `archive-mac` passes the latter.
 - The web app's error reporting is off there by itself (origin `app://paint`).
 
 ### paint-desktop (`modules/paint-desktop`)
@@ -78,6 +79,7 @@ Plan: [`_docs/plans/2026-12-21-mac-app-store.md`](_docs/plans/2026-12-21-mac-app
 | `just build-desktop` | `build-web` + `cargo tauri build` (release `.app` and `.dmg`) |
 | `just test` | `build-wasm`, then `cargo test -p paint-wasm`, then `pnpm test` (Vitest) in paint-web |
 | `just build-mac` / `run-mac` / `test-mac` | `build-web`, then the macOS app (ad hoc signed) / open it / its unit, integration and UI tests |
+| `just archive-mac` / `upload-mac` | Release archive signed for the App Store (Xcode's account, automatic signing; version from `tauri.conf.json`, build number from the UTC time) / that, then upload to App Store Connect for TestFlight (`ExportOptions.plist`) |
 | `just test-e2e` | `build-wasm`, then the Playwright tests on a Vite dev server of their own (port 5174) |
 | `just test-e2e-live` | the Playwright tests against https://paint-forever.dc8.app |
 

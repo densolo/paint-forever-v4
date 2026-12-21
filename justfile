@@ -53,6 +53,21 @@ test-mac: build-web
 run-mac: build-mac
     open "modules/paint-mac-desktop/build/DerivedData/Build/Products/Debug/Paint Forever.app"
 
+# Archive the Mac app in Release, signed for the App Store (Xcode's account,
+# automatic signing): the version from tauri.conf.json (as the web app's
+# About), a build number from the time.
+archive-mac: build-web
+    xcodebuild archive -project modules/paint-mac-desktop/PaintForever.xcodeproj -scheme PaintForever \
+        -configuration Release -archivePath modules/paint-mac-desktop/build/PaintForever.xcarchive \
+        -allowProvisioningUpdates CURRENT_PROJECT_VERSION=$(date -u +%Y%m%d%H%M) \
+        MARKETING_VERSION=$(node -p "require('./modules/paint-desktop/tauri.conf.json').version")
+
+# Upload the archive to App Store Connect (then TestFlight).
+upload-mac: archive-mac
+    xcodebuild -exportArchive -archivePath modules/paint-mac-desktop/build/PaintForever.xcarchive \
+        -exportOptionsPlist modules/paint-mac-desktop/ExportOptions.plist \
+        -exportPath modules/paint-mac-desktop/build/export -allowProvisioningUpdates
+
 # The same tests against the live site.
 test-e2e-live:
     cd modules/paint-e2e && E2E_BASE_URL=https://paint-forever.dc8.app pnpm test

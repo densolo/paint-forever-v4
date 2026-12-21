@@ -168,6 +168,15 @@ every picture back after quitting and relaunching.
   until the page's first state message; the website shows the same kind of
   placeholder from `index.html` until the editor renders.
 
+## Signing check and TestFlight (step 2, 2026-12-21)
+- Xcode's account signs automatically; the first archive created the Apple
+  Distribution certificate and the Mac App Store profile.
+- Added for the upload: `PrivacyInfo.xcprivacy` (UserDefaults, CA92.1),
+  `ITSAppUsesNonExemptEncryption = NO`, build numbers from the time,
+  `just archive-mac` / `upload-mac` with `ExportOptions.plist`.
+- Version 4.0.0: App Store Connect already had 1.5.4 from the Swift app, and
+  versions must go up; 4 also matches the project's "v4".
+
 ## Testing
 - Unit (Swift Testing, in-process): scheme handler resolves paths and MIME
   types, rejects `..` and unknown files; bridge parses messages.
