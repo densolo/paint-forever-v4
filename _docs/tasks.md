@@ -19,6 +19,7 @@ Plans for larger tasks live in [plans/](plans/), named `YYYY-MM-DD-<slug>.md`. T
 ### Playwright pointer tests ([plan](plans/2026-12-21-e2e-pointer.md))
 - [x] `modules/paint-e2e`: Playwright on installed Chrome, canvas pointer cases, `just test-e2e`, CI step.
 - [x] Local or live target (`E2E_BASE_URL`); `/version.json` and a wait for the new build; tests on the live site after each deploy; failure screenshots, traces and HTML report as run artifacts.
+- [x] Reference pictures of every brush, shape and basic tool in each run (`tests/gallery.spec.ts`).
 
 ## Backlog
 
