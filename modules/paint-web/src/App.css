@@ -541,7 +541,7 @@ select {
 /* --- Phones ----------------------------------------------------------------
    The same ribbon, folded further (PHONE_WIDTH in Ribbon.tsx) and a little
    taller, for fingers. */
-@media (max-width: 735px) {
+@media (max-width: 743px) {
   .panel {
     height: 112px;
   }
@@ -610,12 +610,36 @@ select {
     border-right: none;
   }
 
+  /* Color 1 in front of Color 2, as in the classic Paint. */
+  .phone-slots {
+    position: relative;
+    flex: none;
+    width: 38px;
+    height: 58px;
+  }
+
   .phone-slots .color-slot {
+    position: absolute;
+    right: 0;
+    bottom: 4px;
     min-width: 0;
-    width: 30px;
-    height: 44px;
+    width: 28px;
+    height: 28px;
     padding: 0;
-    justify-content: center;
+    border: none;
+    background: none;
+  }
+
+  .phone-slots .color-slot:first-child {
+    inset: 4px auto auto 0;
+    z-index: 1;
+  }
+
+  /* Color 2 is partly covered: fingers may also hit the space around it. */
+  .phone-slots .color-slot:last-child::after {
+    content: '';
+    position: absolute;
+    inset: 0 0 -10px -10px;
   }
 
   .phone-slots .color-slot span:last-child {
@@ -624,8 +648,14 @@ select {
 
   .phone-slots .swatch,
   .phone-slots .swatch.large {
-    width: 24px;
-    height: 24px;
+    box-sizing: border-box;
+    width: 28px;
+    height: 28px;
+  }
+
+  /* The one the palette changes. */
+  .phone-slots .active .swatch {
+    border: 2px solid var(--accent);
   }
 
   .phone-palette {
@@ -635,12 +665,12 @@ select {
 
   .quick-colors {
     display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(22px, 1fr));
+    grid-template-columns: repeat(auto-fill, minmax(20px, 1fr));
     grid-template-rows: 28px 28px;
     grid-auto-rows: 0;
-    gap: 2px;
+    gap: 2px 1px;
     height: 58px;
-    max-width: 260px; /* ten columns, both rows full */
+    max-width: 218px; /* ten columns, both rows full */
     overflow: hidden;
   }
 

@@ -2,7 +2,7 @@ import { expect, test } from '@playwright/test'
 import { openCanvas } from './canvas'
 
 // The ribbon folds groups in narrow windows, so nothing is cut off.
-for (const width of [736, 744, 768, 820, 834, 960, 961, 1024, 1140, 1141, 1280]) {
+for (const width of [744, 768, 820, 834, 960, 961, 1024, 1140, 1141, 1280]) {
   test(`the whole Home tab fits a window ${width} px wide`, async ({ page }) => {
     await page.setViewportSize({ width, height: 900 })
     await openCanvas(page)
@@ -16,7 +16,7 @@ for (const width of [736, 744, 768, 820, 834, 960, 961, 1024, 1140, 1141, 1280])
 }
 
 // Phones get the same ribbon, folded further.
-for (const width of [320, 360, 390, 430, 735]) {
+for (const width of [320, 360, 390, 430, 743]) {
   test(`the phone ribbon fits a window ${width} px wide`, async ({ page }) => {
     await page.setViewportSize({ width, height: 700 })
     await openCanvas(page)
@@ -50,6 +50,27 @@ test('on a phone, the short palette and More pick colors', async ({ page }) => {
   await canvas.drag(20, 80, 120, 80)
   await expect.poll(() => canvas.pixel(70, 40)).toEqual([255, 0, 0, 255])
   await expect.poll(() => canvas.pixel(70, 80)).toEqual([0, 0, 255, 255])
+})
+
+test('on a phone, Color 2 sits behind Color 1 and both can be picked', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 700 })
+  await openCanvas(page)
+  const front = page.getByTitle(/^Color 1/)
+  const back = page.getByTitle(/^Color 2/)
+  const f = (await front.boundingBox())!
+  const b = (await back.boundingBox())!
+  expect(b.x).toBeLessThan(f.x + f.width) // they overlap
+  expect(b.y).toBeLessThan(f.y + f.height)
+  await page.mouse.click(b.x + b.width - 5, b.y + b.height - 5)
+  await expect(back).toHaveClass(/active/)
+  await page.locator('.quick-colors').getByTitle('#ff0000').click()
+  await expect.poll(() => page.evaluate(() => window.paintForever.getState().color2)).toBe('#ff0000')
+  await page.mouse.click(f.x + f.width / 2, f.y + f.height / 2)
+  await expect(front).toHaveClass(/active/)
+  for (const [w, name] of [[390, 'p390'], [360, 'p360']] as const) {
+    await page.setViewportSize({ width: w, height: 300 })
+    await page.screenshot({ path: test.info().outputPath(`${name}.png`) })
+  }
 })
 
 test('folded groups keep their commands', async ({ page }) => {

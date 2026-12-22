@@ -114,9 +114,9 @@ function Group({ label, className, children }: { label: string; className?: stri
  * and Edit colors stay visible (an upright iPad). With room to spare: fonts
  * outside Apple's systems are wider. */
 const FOLD_WIDTH = 960
-/** Below this the ribbon folds once more, for phones: one Edit button, a
+/** Up to this width, just under an iPad mini, the ribbon folds once more, for phones: one Edit button, a
  * stack of small buttons, and a short palette. App.css has the same width. */
-const PHONE_WIDTH = 735
+const PHONE_WIDTH = 743
 
 /** A group that folds into one large button, with its content in the popup. */
 function FoldingGroup({ label, icon, active, folded, children }: { label: string; icon: React.ReactNode; active?: boolean; folded: boolean; children: React.ReactNode }) {
