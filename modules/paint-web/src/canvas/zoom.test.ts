@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { DEFAULT_ZOOM, fitZoom, scrollToKeep, ZOOM_LEVELS, zoomIn, zoomOut, zoomScale, WheelZoom, WHEEL_ZOOM_STEP, pinchZoom } from './zoom'
+import { DEFAULT_ZOOM, fitZoom, gridStep, scrollToKeep, ZOOM_LEVELS, zoomIn, zoomOut, zoomScale, WheelZoom, WHEEL_ZOOM_STEP, pinchZoom } from './zoom'
 
 // Ported from ZoomTests.swift.
 describe('zoom', () => {
@@ -69,4 +69,10 @@ describe('pinchZoom', () => {
     expect(pinchZoom(3, 3, Math.SQRT2)).toBe(3)
     expect(pinchZoom(3, 4, Math.SQRT2)).toBe(4)
   })
+})
+
+it('spaces gridlines by zoom, never closer than 4 points', () => {
+  const steps = ZOOM_LEVELS.map((level) => gridStep(level / 100))
+  expect(steps).toEqual([100, 50, 20, 10, 10, 10, 1, 1, 1, 1, 1])
+  ZOOM_LEVELS.forEach((level, i) => expect((steps[i] * level) / 100).toBeGreaterThanOrEqual(4))
 })

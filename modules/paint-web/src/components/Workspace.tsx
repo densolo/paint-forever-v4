@@ -4,7 +4,7 @@ import { PointerFilter } from '../canvas/pointerFilter'
 import { Renderer } from '../canvas/renderer'
 import { AREA_SHIFT } from '../canvas/rulers'
 import { LINE_HEIGHT, type TextStyle } from '../canvas/textRaster'
-import { pinchZoom, scrollToKeep, zoomIn, zoomOut, zoomScale, WheelZoom } from '../canvas/zoom'
+import { gridStep, pinchZoom, scrollToKeep, zoomIn, zoomOut, zoomScale, WheelZoom } from '../canvas/zoom'
 import { Ruler, RULER_SIZE } from './Ruler'
 import { textBoxFor, type TextBox, type UiTool, type ViewOptions } from './ui'
 import { useOverlay } from './useOverlay'
@@ -439,16 +439,7 @@ export function Workspace(props: WorkspaceProps) {
             <canvas ref={imageRef} className="layer" width={state.width} height={state.height} style={{ width: w, height: h }} />
             <canvas ref={previewRef} className="layer" width={state.width} height={state.height} style={{ width: w, height: h }} />
             <svg className="overlay" width={w} height={h}>
-              {view.gridlines && scale >= 2 && (
-                <>
-                  <defs>
-                    <pattern id="grid" width={scale} height={scale} patternUnits="userSpaceOnUse">
-                      <path d={`M ${scale} 0 V ${scale} H 0`} fill="none" stroke="rgba(0,0,0,0.25)" strokeWidth="1" />
-                    </pattern>
-                  </defs>
-                  <rect width={w} height={h} fill="url(#grid)" />
-                </>
-              )}
+              {view.gridlines && <Gridlines scale={scale} />}
               {overlay.outline.length > 1 && (
                 <polyline className="outline" points={overlay.outline.map((p) => `${p.x * scale},${p.y * scale}`).join(' ')} />
               )}
@@ -482,6 +473,22 @@ export function Workspace(props: WorkspaceProps) {
         </div>
       </div>
     </div>
+  )
+}
+
+/** Lines on pixel borders, gray so they show on light and dark; lighter around single pixels. */
+function Gridlines({ scale }: { scale: number }) {
+  const step = gridStep(scale)
+  const size = step * scale
+  return (
+    <>
+      <defs>
+        <pattern id="grid" width={size} height={size} patternUnits="userSpaceOnUse">
+          <path d={`M ${size - 0.5} 0 V ${size} M 0 ${size - 0.5} H ${size}`} fill="none" stroke={`rgba(128, 128, 128, ${step === 1 ? 0.22 : 0.45})`} strokeWidth="1" />
+        </pattern>
+      </defs>
+      <rect className="gridlines" width="100%" height="100%" fill="url(#grid)" />
+    </>
   )
 }
 

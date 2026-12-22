@@ -14,6 +14,17 @@ export function zoomScale(index: number): number {
   return ZOOM_LEVELS[clampZoom(index)] / 100
 }
 
+/**
+ * Image pixels between gridlines: every pixel from 400 %, else 10 pixels, and
+ * more when zoomed out, so the lines are never a haze.
+ */
+export function gridStep(scale: number): number {
+  if (scale >= 4) return 1
+  if (scale >= 1) return 10
+  if (scale >= 0.5) return 20
+  return scale >= 0.25 ? 50 : 100
+}
+
 export function clampZoom(index: number): number {
   return Math.min(ZOOM_LEVELS.length - 1, Math.max(0, Math.round(index)))
 }
