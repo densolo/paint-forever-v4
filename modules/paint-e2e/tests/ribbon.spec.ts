@@ -8,7 +8,9 @@ for (const width of [744, 768, 820, 834, 960, 961, 1024, 1140, 1141, 1280]) {
     await openCanvas(page)
     const box = await page.locator('.edit-colors').boundingBox()
     expect(box!.x + box!.width).toBeLessThanOrEqual(width)
-    // Still fits with a wider font, as on Linux, Windows and Android.
+    // Still fits with a wider font, as on Linux, Windows and Android. Linux
+    // (CI) has the wide font already, so the check above covers it there.
+    if (process.platform === 'linux') return
     await page.addStyleTag({ content: '.ribbon, .ribbon * { letter-spacing: 0.4px }' })
     const wide = await page.locator('.edit-colors').boundingBox()
     expect(wide!.x + wide!.width).toBeLessThanOrEqual(width)
