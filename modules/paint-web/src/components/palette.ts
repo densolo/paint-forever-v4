@@ -6,11 +6,15 @@ export const PALETTE: string[][] = [
   ['#ffffff', '#c3c3c3', '#b27c5c', '#f5b3c8', '#f9c93b', '#eee3b4', '#bfe242', '#a5d7e9', '#7692bc', '#c6c0e5'],
 ]
 
-/** The palette's colors for a phone's ribbon, the most used first: a 3 × 3 grid
- * with the color circle last, which opens Edit colors. */
+/** The palette's colors for a phone's ribbon, the most used first: two rows of
+ * a 3 × 3 grid. The last row has the newest custom colors and the color
+ * circle, which opens Edit colors. */
 export const QUICK_COLORS: string[] = [
-  '#000000', '#ffffff', '#ff0000', '#0000ff', '#00ff00', '#ffff00', '#ff8000', '#b27c5c',
+  '#000000', '#ffffff', '#ff0000', '#0000ff', '#00ff00', '#f9c93b',
 ]
+
+/** The custom colors next to the color circle there. */
+export const QUICK_CUSTOM_SLOTS = 2
 
 /** Custom colors (Edit colors) fill the third row, newest first. */
 export const CUSTOM_SLOTS = 10

@@ -5,7 +5,7 @@ import { BrushPicker } from './BrushPicker'
 import { ShapeGallery } from './ShapeGallery'
 import { Dropdown, MenuItem } from './Dropdown'
 import { Icon } from './icons'
-import { CUSTOM_SLOTS, PALETTE, QUICK_COLORS } from './palette'
+import { CUSTOM_SLOTS, PALETTE, QUICK_COLORS, QUICK_CUSTOM_SLOTS } from './palette'
 import { HELP_URL, openHelp, type TextStyle, type UiTool, type ViewOptions, swatchBackground } from './ui'
 import { platform } from '../platform'
 import { shortcut } from '../shortcut'
@@ -336,6 +336,9 @@ function HomeTab({ engine, state, uiTool, onTool, onResizeDialog, onEditColors, 
           <div className="quick-colors">
             {QUICK_COLORS.map((hex) => (
               <button key={hex} type="button" className="swatch" title={hex} style={{ background: hex }} onClick={() => engine.setActiveColor(hex)} />
+            ))}
+            {Array.from({ length: QUICK_CUSTOM_SLOTS }, (_, i) => customColors[i] ?? '').map((hex, i) => (
+              <button key={i} type="button" className="swatch custom" disabled={!hex} title={hex || 'Empty'} style={{ background: hex || undefined }} onClick={() => engine.setActiveColor(hex)} />
             ))}
             <button type="button" className="more-colors" title="More colors" onClick={onEditColors}>
               <span className="rainbow" />

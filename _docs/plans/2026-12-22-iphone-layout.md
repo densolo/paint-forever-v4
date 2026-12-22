@@ -15,7 +15,7 @@ Windows up to 743 px wide, on any device (`PHONE_WIDTH` in `Ribbon.tsx`, the sam
 - **Edit**: one large button with the Clipboard and Image groups in its popup.
 - **Tools**: the same six buttons, a little larger.
 - **Drawing**: Brushes, Shapes and Size as a stack of small menu buttons, like Cut / Copy in the full ribbon.
-- **Colors**: Color 1 in front of Color 2 as overlapping squares, as in the classic Paint (tap one to pick it; a blue border marks it), and a 3 × 3 grid: the eight most used colors (`QUICK_COLORS`; five at 320 px) and the color circle, which opens Edit colors.
+- **Colors**: Color 1 in front of Color 2 as overlapping squares, as in the classic Paint (tap one to pick it; a blue border marks it), and a 3 × 3 grid: the six most used colors (`QUICK_COLORS`), then a row with the two newest custom colors (at 320 px: four and one) and the color circle, which opens Edit colors.
 - Popups open below the ribbon from the left edge, so they never leave the window; menu rows, shapes and swatches are larger.
 - The status bar shows the tool's name and the zoom only.
 

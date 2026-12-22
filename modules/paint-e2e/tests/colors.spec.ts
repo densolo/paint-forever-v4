@@ -20,6 +20,12 @@ test('Edit colors: one click in the grid sets the color and keeps it as a custom
   expect(await color(page, 1)).toBe('rgb(255, 153, 153)')
   await expect(custom).toHaveCount(1)
 
+  // It survives a reload.
+  await page.reload()
+  await page.waitForFunction(() => 'paintForever' in window)
+  await expect(custom).toHaveCount(1)
+  await expect(custom).toHaveAttribute('title', '#ff9999')
+
   // A palette color doesn't fill a custom slot; Color 2 can be set too.
   await page.getByTitle(/^Color 2/).click()
   await open()

@@ -495,7 +495,8 @@ select {
   border-color: var(--accent);
 }
 
-.palette .swatch:disabled {
+.palette .swatch:disabled,
+.quick-colors .swatch:disabled {
   opacity: 1;
   background: #f6f6f6;
 }
@@ -698,7 +699,10 @@ select {
     width: 26px;
   }
 
-  .quick-colors > .swatch:nth-child(n + 6) {
+  /* Four colors, one custom color and the circle. */
+  .quick-colors > .swatch:nth-child(5),
+  .quick-colors > .swatch:nth-child(6),
+  .quick-colors > .swatch:nth-child(8) {
     display: none;
   }
 }

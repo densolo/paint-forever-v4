@@ -9,7 +9,7 @@ import { isPhone, startZoom } from '../canvas/pictureSize'
 import * as commands from './commands'
 import { AboutDialog } from './AboutDialog'
 import { EditColorsDialog, type ColorTab } from './EditColorsDialog'
-import { CUSTOM_SLOTS, PALETTE } from './palette'
+import { loadCustomColors, saveCustomColors, withCustomColor } from './customColors'
 import { ResizeDialog } from './ResizeDialog'
 import { Ribbon, type RibbonTab } from './Ribbon'
 import { StatusBar } from './StatusBar'
@@ -43,7 +43,7 @@ export function MainWindow() {
   const [editColorsOpen, setEditColorsOpen] = useState(false)
   const [colorTab, setColorTab] = useState<ColorTab>('grid')
   const [colorFormat, setColorFormat] = useState<ColorFormat>('HEX')
-  const [customColors, setCustomColors] = useState<string[]>([])
+  const [customColors, setCustomColors] = useState(loadCustomColors)
   const [pointer, setPointer] = useState<{ x: number; y: number } | null>(null)
   const [gripSize, setGripSize] = useState<{ w: number; h: number } | null>(null)
 
@@ -58,9 +58,7 @@ export function MainWindow() {
     [textStyle, state.primary, state.secondary],
   )
 
-  /** The newest custom color comes first; the palette's own colors and the ones already there stay put. */
-  const addCustomColor = (hex: string) =>
-    setCustomColors((list) => (hex === TRANSPARENT || PALETTE.flat().includes(hex) || list.includes(hex) ? list : [hex, ...list].slice(0, CUSTOM_SLOTS)))
+  useEffect(() => saveCustomColors(customColors), [customColors])
 
   /** File > New. On a phone the new picture fits the screen, zoom included. */
   const newPicture = useCallback(() => {
@@ -249,7 +247,7 @@ export function MainWindow() {
           onOk={(hex) => {
             setEditColorsOpen(false)
             engine.setActiveColor(hex)
-            addCustomColor(hex)
+            setCustomColors((list) => withCustomColor(list, hex))
           }}
         />
       )}

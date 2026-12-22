@@ -58,16 +58,16 @@ test('Edit colors starts at the current color and adds a custom color', async ({
   }
   const fresh = () => dialog.locator('.new').evaluate((el) => getComputedStyle(el).backgroundColor)
 
-  await page.locator('.quick-colors').getByTitle('#ff8000').click()
+  await page.locator('.quick-colors').getByTitle('#ff0000').click()
   await open()
-  expect(await fresh()).toBe('rgb(255, 128, 0)')
+  expect(await fresh()).toBe('rgb(255, 0, 0)')
 
   // Cancel keeps the color.
   const field = (await dialog.locator('.hue-field').boundingBox())!
   await page.touchscreen.tap(field.x + field.width * 0.66, field.y + 3)
-  expect(await fresh()).not.toBe('rgb(255, 128, 0)')
+  expect(await fresh()).not.toBe('rgb(255, 0, 0)')
   await dialog.getByRole('button', { name: 'Cancel' }).click()
-  expect(await color()).toBe('rgb(255, 128, 0)')
+  expect(await color()).toBe('rgb(255, 0, 0)')
 
   // From black, a tap in the field gives a color, not black; the bar darkens it.
   await page.locator('.quick-colors').getByTitle('#000000').click()
@@ -82,6 +82,17 @@ test('Edit colors starts at the current color and adds a custom color', async ({
   await dialog.getByRole('button', { name: 'OK' }).click()
   await expect(dialog).toHaveCount(0)
   expect(await color()).toBe(dark)
+
+  // The ribbon's last row has it too, also after a reload.
+  const custom = page.locator('.quick-colors .custom')
+  await page.reload()
+  await page.waitForFunction(() => 'paintForever' in window)
+  await expect(custom).toHaveCount(2)
+  await expect(custom.last()).toBeDisabled()
+  await page.locator('.quick-colors').getByTitle('#0000ff').click()
+  await custom.first().click()
+  expect(await color()).toBe(dark)
+  await page.screenshot({ path: test.info().outputPath('phone-custom.png') })
 
   // The new custom color, and any palette color, is one tap in the window.
   await page.locator('.quick-colors').getByTitle('#ff0000').click()
