@@ -2,7 +2,7 @@ import { expect, test } from '@playwright/test'
 import { openCanvas } from './canvas'
 
 // The ribbon folds groups in narrow windows, so nothing is cut off.
-for (const width of [744, 768, 820, 834, 960, 961, 1024, 1140, 1141, 1280]) {
+for (const width of [736, 744, 768, 820, 834, 960, 961, 1024, 1140, 1141, 1280]) {
   test(`the whole Home tab fits a window ${width} px wide`, async ({ page }) => {
     await page.setViewportSize({ width, height: 900 })
     await openCanvas(page)
@@ -14,6 +14,43 @@ for (const width of [744, 768, 820, 834, 960, 961, 1024, 1140, 1141, 1280]) {
     expect(wide!.x + wide!.width).toBeLessThanOrEqual(width)
   })
 }
+
+// Phones get the same ribbon, folded further.
+for (const width of [320, 360, 390, 430, 735]) {
+  test(`the phone ribbon fits a window ${width} px wide`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 700 })
+    await openCanvas(page)
+    await page.addStyleTag({ content: '.ribbon { letter-spacing: 0.15px }' })
+    const inside = async (selector: string) => {
+      for (const el of await page.locator(selector).all()) {
+        const box = (await el.boundingBox())!
+        expect(box.x).toBeGreaterThanOrEqual(0)
+        expect(box.x + box.width).toBeLessThanOrEqual(width)
+      }
+    }
+    await inside('.panel button')
+    await inside('.status-bar button')
+    await expect(page.locator('.status-tool')).toHaveText(/^Pencil/)
+    for (const name of ['Edit', 'Brushes', 'Shapes', 'Size', 'More']) {
+      await page.locator('.panel').getByRole('button', { name }).first().click()
+      await inside('.panel .menu, .panel .menu button')
+      await page.keyboard.press('Escape')
+    }
+  })
+}
+
+test('on a phone, the short palette and More pick colors', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 700 })
+  const canvas = await openCanvas(page)
+  await page.locator('.quick-colors').getByTitle('#ff0000').click()
+  await canvas.drag(20, 40, 120, 40)
+  await page.getByRole('button', { name: 'More' }).click()
+  await page.locator('.colors-popup').getByTitle('#0000ff').click()
+  await expect(page.locator('.colors-popup')).toHaveCount(0)
+  await canvas.drag(20, 80, 120, 80)
+  await expect.poll(() => canvas.pixel(70, 40)).toEqual([255, 0, 0, 255])
+  await expect.poll(() => canvas.pixel(70, 80)).toEqual([0, 0, 255, 255])
+})
 
 test('folded groups keep their commands', async ({ page }) => {
   await page.setViewportSize({ width: 820, height: 1100 })

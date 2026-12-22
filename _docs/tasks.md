@@ -32,7 +32,7 @@ Plans for larger tasks live in [plans/](plans/), named `YYYY-MM-DD-<slug>.md`. T
 - [ ] Release once approved (App Review, up to 48 h).
 
 ## Backlog
-- [ ] iPhone layout: a small tool bar at the bottom, with colors, brushes and size as panels; the ribbon is too wide to fold for it. Needs a plan.
+- [ ] Phones, next: new pictures that fit the screen, Share, the text box with the on-screen keyboard, a phone held sideways ([plan](plans/2026-12-22-iphone-layout.md)).
 - [ ] Windows and Linux app with the Tauri shell (`paint-desktop`): a `Platform` for it (menus, clipboard, windows, as `desktopPlatform.ts` does for the Mac), Windows/Linux bundle targets, CI builds.
 - GitHub Pages copy (2026-12-21): app path-independent, `pages` and `e2e-pages` jobs in `deploy.yml`; goes live when the repo is public and Settings > Pages > Source is "GitHub Actions".
 
@@ -49,6 +49,7 @@ Plans for larger tasks live in [plans/](plans/), named `YYYY-MM-DD-<slug>.md`. T
 
 ## Done
 
+- 2026-12-22: The ribbon fits phones: up to 735 px wide it folds once more (Edit button, small Brushes / Shapes / Size buttons, short palette with More), keeping the MS Paint look ([plan](plans/2026-12-22-iphone-layout.md)); e2e `ribbon.spec.ts`.
 - 2026-12-22: The iPad's home bar no longer covers the status bar (`viewport-fit=cover` and `safe-area-inset-bottom`).
 - 2026-12-22: The color picker's icon no longer looks like the pencil (eyedropper with a solid bulb and a drop), and the status bar names the active tool with a hint, since touch screens have no tooltips (`toolInfo.ts`).
 - 2026-12-22: iPad Safari no longer selects the page as text while drawing (long press, resting hand): `-webkit-user-select` in `App.css`, text fields stay selectable; checked in the iPad simulator.

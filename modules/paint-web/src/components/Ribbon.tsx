@@ -5,7 +5,7 @@ import { BrushPicker } from './BrushPicker'
 import { ShapeGallery } from './ShapeGallery'
 import { Dropdown, MenuItem } from './Dropdown'
 import { Icon } from './icons'
-import { CUSTOM_SLOTS, PALETTE } from './palette'
+import { CUSTOM_SLOTS, PALETTE, QUICK_COLORS } from './palette'
 import { HELP_URL, openHelp, type TextStyle, type UiTool, type ViewOptions } from './ui'
 import { platform } from '../platform'
 import { shortcut } from '../shortcut'
@@ -101,9 +101,9 @@ function TabButton({ id, tab, onTab, children, accent }: { id: RibbonTab; tab: R
   )
 }
 
-function Group({ label, children }: { label: string; children: React.ReactNode }) {
+function Group({ label, className, children }: { label: string; className?: string; children: React.ReactNode }) {
   return (
-    <section className="group">
+    <section className={`group${className ? ` ${className}` : ''}`}>
       <div className="group-body">{children}</div>
       <div className="group-label">{label}</div>
     </section>
@@ -114,6 +114,9 @@ function Group({ label, children }: { label: string; children: React.ReactNode }
  * and Edit colors stay visible (an upright iPad). With room to spare: fonts
  * outside Apple's systems are wider. */
 const FOLD_WIDTH = 960
+/** Below this the ribbon folds once more, for phones: one Edit button, a
+ * stack of small buttons, and a short palette. App.css has the same width. */
+const PHONE_WIDTH = 735
 
 /** A group that folds into one large button, with its content in the popup. */
 function FoldingGroup({ label, icon, active, folded, children }: { label: string; icon: React.ReactNode; active?: boolean; folded: boolean; children: React.ReactNode }) {
@@ -137,15 +140,15 @@ function ToolButton({ active, title, onClick, children, large }: { active?: bool
 
 function HomeTab({ engine, state, uiTool, onTool, onResizeDialog, customColors, onCustomColor }: RibbonProps) {
   const folded = useMaxWidth(FOLD_WIDTH)
+  const phone = useMaxWidth(PHONE_WIDTH)
   const coreTool = uiTool ? null : state.tool
   const isSelectTool = coreTool === Tool.RectSelect || coreTool === Tool.FreeSelect
   const sizes = state.tool === Tool.Brush ? Engine.brushSizes(state.brush) : state.tool === Tool.Eraser ? ERASER_SIZES : LINE_SIZES
   const currentSize = state.tool === Tool.Brush ? state.brushThickness : state.tool === Tool.Eraser ? state.eraserThickness : state.lineThickness
   const sizeEnabled = !uiTool && [Tool.Pencil, Tool.Eraser, Tool.Line, Tool.Shape, Tool.Brush].includes(state.tool)
 
-  return (
+  const clipboard = (
     <>
-      <FoldingGroup label="Clipboard" icon={<Icon name="paste" />} folded={folded}>
         <button type="button" className="ribbon-button large" title={`Paste (${shortcut('Ctrl+V')})`} onClick={() => void commands.paste(engine)}>
           <Icon name="paste" />
           <span>Paste</span>
@@ -158,9 +161,10 @@ function HomeTab({ engine, state, uiTool, onTool, onResizeDialog, customColors, 
             <Icon name="copy" /> Copy
           </button>
         </div>
-      </FoldingGroup>
-
-      <FoldingGroup label="Image" icon={<Icon name={coreTool === Tool.FreeSelect ? 'freeSelect' : 'rectSelect'} />} active={isSelectTool} folded={folded}>
+    </>
+  )
+  const image = (
+    <>
         {/* The whole button opens the menu, like the Brushes button. */}
         <Dropdown
           buttonClassName="large"
@@ -204,9 +208,10 @@ function HomeTab({ engine, state, uiTool, onTool, onResizeDialog, customColors, 
             )}
           </Dropdown>
         </div>
-      </FoldingGroup>
-
-      <Group label="Tools">
+    </>
+  )
+  const tools = (
+    <>
         <div className="tool-grid">
           <ToolButton active={coreTool === Tool.Pencil} title="Pencil" onClick={() => onTool(Tool.Pencil)}><Icon name="pencil" /></ToolButton>
           <ToolButton active={coreTool === Tool.Fill} title="Fill with color" onClick={() => onTool(Tool.Fill)}><Icon name="fill" /></ToolButton>
@@ -215,9 +220,10 @@ function HomeTab({ engine, state, uiTool, onTool, onResizeDialog, customColors, 
           <ToolButton active={coreTool === Tool.Picker} title="Color picker" onClick={() => onTool(Tool.Picker)}><Icon name="picker" /></ToolButton>
           <ToolButton active={uiTool === 'magnifier'} title="Magnifier" onClick={() => onTool('magnifier')}><Icon name="magnifier" /></ToolButton>
         </div>
-      </Group>
-
-      <Group label="Brushes">
+    </>
+  )
+  const brushes = (
+    <>
         <BrushPicker
           brush={state.brush}
           active={coreTool === Tool.Brush}
@@ -227,9 +233,10 @@ function HomeTab({ engine, state, uiTool, onTool, onResizeDialog, customColors, 
             engine.setBrush(brush)
           }}
         />
-      </Group>
-
-      <Group label="Shapes">
+    </>
+  )
+  const shapes = (
+    <>
         <ShapeGallery
           tool={coreTool}
           shape={state.shape}
@@ -243,9 +250,10 @@ function HomeTab({ engine, state, uiTool, onTool, onResizeDialog, customColors, 
           onOutline={(on) => engine.setOutline(on)}
           onFill={(on) => engine.setFill(on)}
         />
-      </Group>
-
-      <Group label="Size">
+    </>
+  )
+  const size = (
+    <>
         {/* A large button like Select and Brushes: lines of growing width, as in MS Paint. */}
         <Dropdown
           buttonClassName="large"
@@ -272,9 +280,10 @@ function HomeTab({ engine, state, uiTool, onTool, onResizeDialog, customColors, 
             </div>
           )}
         </Dropdown>
-      </Group>
-
-      <Group label="Colors">
+    </>
+  )
+  const slots = (
+    <>
         <button type="button" className={`color-slot${state.slot === 1 ? ' active' : ''}`} title="Color 1 (foreground): left click" onClick={() => engine.setColorSlot(1)}>
           <span className="swatch large" style={{ background: state.primary }} />
           <span>Color 1</span>
@@ -283,20 +292,77 @@ function HomeTab({ engine, state, uiTool, onTool, onResizeDialog, customColors, 
           <span className="swatch" style={{ background: state.secondary }} />
           <span>Color 2</span>
         </button>
+    </>
+  )
+  const palette = (close?: () => void) => (
         <div className="palette">
           {[...PALETTE, Array.from({ length: CUSTOM_SLOTS }, (_, i) => customColors[i] ?? '')].map((row, r) => (
             <div className="palette-row" key={r}>
               {row.map((hex, i) => (
-                <button key={i} type="button" className="swatch" disabled={!hex} title={hex || 'Empty'} style={{ background: hex || undefined }} onClick={() => engine.setActiveColor(hex)} />
+                <button key={i} type="button" className="swatch" disabled={!hex} title={hex || 'Empty'} style={{ background: hex || undefined }} onClick={() => (close?.(), engine.setActiveColor(hex))} />
               ))}
             </div>
           ))}
         </div>
+  )
+  const editColors = (
         <label className="ribbon-button large edit-colors" title="Edit colors">
           <span className="rainbow" />
           <span>Edit colors</span>
           <input type="color" value={state.slot === 2 ? state.secondary : state.primary} onChange={(e) => (engine.setActiveColor(e.target.value), onCustomColor(e.target.value))} />
         </label>
+  )
+  const imageIcon = <Icon name={coreTool === Tool.FreeSelect ? 'freeSelect' : 'rectSelect'} />
+
+  // A phone: the same ribbon, folded further.
+  if (phone)
+    return (
+      <>
+        <FoldingGroup label="Edit" icon={imageIcon} active={isSelectTool} folded>
+          {clipboard}
+          {image}
+        </FoldingGroup>
+        <Group label="Tools">{tools}</Group>
+        <Group label="Drawing">
+          <div className="phone-stack">
+            {brushes}
+            {shapes}
+            {size}
+          </div>
+        </Group>
+        <Group label="Colors" className="phone-colors">
+          <div className="phone-slots">{slots}</div>
+          <div className="phone-palette">
+            <div className="quick-colors">
+              {QUICK_COLORS.map((hex) => (
+                <button key={hex} type="button" className="swatch" title={hex} style={{ background: hex }} onClick={() => engine.setActiveColor(hex)} />
+              ))}
+            </div>
+            <Dropdown title="More colors" menuClassName="colors-popup" label={<><span className="rainbow" /> More</>}>
+              {(close) => (
+                <>
+                  {palette(close)}
+                  {editColors}
+                </>
+              )}
+            </Dropdown>
+          </div>
+        </Group>
+      </>
+    )
+
+  return (
+    <>
+      <FoldingGroup label="Clipboard" icon={<Icon name="paste" />} folded={folded}>{clipboard}</FoldingGroup>
+      <FoldingGroup label="Image" icon={imageIcon} active={isSelectTool} folded={folded}>{image}</FoldingGroup>
+      <Group label="Tools">{tools}</Group>
+      <Group label="Brushes">{brushes}</Group>
+      <Group label="Shapes">{shapes}</Group>
+      <Group label="Size">{size}</Group>
+      <Group label="Colors">
+        {slots}
+        {palette()}
+        {editColors}
       </Group>
     </>
   )

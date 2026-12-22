@@ -538,6 +538,164 @@ select {
   }
 }
 
+/* --- Phones ----------------------------------------------------------------
+   The same ribbon, folded further (PHONE_WIDTH in Ribbon.tsx) and a little
+   taller, for fingers. */
+@media (max-width: 735px) {
+  .panel {
+    height: 112px;
+  }
+
+  /* Popups use the full width below the ribbon, not their button's corner. */
+  .panel .dropdown {
+    position: static;
+  }
+
+  .panel .menu {
+    left: 4px;
+    box-sizing: border-box;
+    max-width: calc(100vw - 8px);
+  }
+
+  .menu-item {
+    height: 34px;
+  }
+
+  .menu.brush-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .brush-sample {
+    width: 100%;
+    height: auto;
+  }
+
+  .tool-grid {
+    grid-template-columns: repeat(3, 28px);
+  }
+
+  .tool-grid .icon-button {
+    width: 28px;
+    height: 44px;
+  }
+
+  .phone-stack .ribbon-button {
+    flex-direction: row;
+    justify-content: flex-start;
+    width: 100%;
+    height: 30px;
+    padding: 0 3px;
+  }
+
+  .shape-grid {
+    grid-template-columns: repeat(7, 30px);
+  }
+
+  .shape-item {
+    width: 30px;
+    height: 34px;
+  }
+
+  .shape-options .ribbon-button {
+    height: 34px;
+  }
+
+  .size-item {
+    height: 34px;
+  }
+
+  .phone-colors {
+    flex: 1;
+    min-width: 0;
+    border-right: none;
+  }
+
+  .phone-slots .color-slot {
+    min-width: 0;
+    width: 30px;
+    height: 44px;
+    padding: 0;
+    justify-content: center;
+  }
+
+  .phone-slots .color-slot span:last-child {
+    display: none;
+  }
+
+  .phone-slots .swatch,
+  .phone-slots .swatch.large {
+    width: 24px;
+    height: 24px;
+  }
+
+  .phone-palette {
+    flex: 1;
+    min-width: 0;
+  }
+
+  .quick-colors {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(22px, 1fr));
+    grid-template-rows: 28px 28px;
+    grid-auto-rows: 0;
+    gap: 2px;
+    height: 58px;
+    max-width: 260px; /* ten columns, both rows full */
+    overflow: hidden;
+  }
+
+  .quick-colors .swatch {
+    width: auto;
+    height: auto;
+  }
+
+  .phone-palette .dropdown > .ribbon-button {
+    height: 30px;
+  }
+
+  .phone-palette .dropdown > .ribbon-button .rainbow {
+    width: 18px;
+    height: 18px;
+  }
+
+  .panel .menu.colors-popup {
+    right: 4px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 6px;
+  }
+
+  .colors-popup .palette {
+    align-self: stretch;
+  }
+
+  .colors-popup .swatch {
+    flex: 1;
+    height: 34px;
+  }
+
+  /* The tool's name and the zoom; the numbers need a wider window. */
+  .status-bar .status-cell {
+    display: none;
+  }
+}
+
+/* The smallest phones (320 px). */
+@media (max-width: 350px) {
+  .shape-grid {
+    grid-template-columns: repeat(7, 26px);
+  }
+
+  .shape-item {
+    width: 26px;
+  }
+
+  .phone-palette .dropdown > .ribbon-button .rainbow {
+    display: none;
+  }
+}
+
 /* --- Workspace ------------------------------------------------------------- */
 
 .workspace {
