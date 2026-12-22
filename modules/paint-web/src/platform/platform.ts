@@ -19,6 +19,9 @@ export interface Platform {
   /** Pictures that housekeeping must keep even though no open page holds them. */
   readonly keptPictures: readonly string[]
 
+  /** Puts text on the system clipboard. */
+  copyText(text: string): Promise<void>
+
   /** Puts an image on the system clipboard. */
   copyImage(image: Pixels): Promise<void>
 

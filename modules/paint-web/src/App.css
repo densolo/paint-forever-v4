@@ -500,18 +500,6 @@ select {
   background: #f6f6f6;
 }
 
-.edit-colors {
-  position: relative;
-  overflow: hidden;
-}
-
-.edit-colors input {
-  position: absolute;
-  inset: 0;
-  opacity: 0;
-  cursor: pointer;
-}
-
 .rainbow {
   width: 26px;
   height: 26px;
@@ -674,39 +662,20 @@ select {
   }
 
   /* The color circle, a cell of the grid. */
-  .quick-colors > .dropdown > .ribbon-button {
+  .more-colors {
+    display: flex;
+    align-items: center;
     justify-content: center;
-    width: 100%;
-    height: 26px;
     padding: 0;
+    border: none;
+    background: none;
   }
 
-  .quick-colors > .dropdown > .ribbon-button .rainbow {
+  .more-colors .rainbow {
     flex: none;
     width: min(24px, 100%);
     height: auto;
     aspect-ratio: 1;
-  }
-
-  .quick-colors > .dropdown > .ribbon-button .caret {
-    display: none;
-  }
-
-  .panel .menu.colors-popup {
-    right: 4px;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    padding: 6px;
-  }
-
-  .colors-popup .palette {
-    align-self: stretch;
-  }
-
-  .colors-popup .swatch {
-    flex: 1;
-    height: 34px;
   }
 
   /* The tool's name and the zoom; the numbers need a wider window. */
@@ -976,11 +945,77 @@ select {
   width: 70px;
 }
 
-/* Edit colors: hue across, saturation up; the luminosity bar beside it. */
+/* Edit colors: the palette, then two tabs of the same height: the color grid,
+   or hue across and saturation up with the luminosity bar beside it. */
+.edit-colors-dialog {
+  box-sizing: border-box;
+  width: min(350px, 100vw - 12px);
+}
+
+.edit-colors-dialog .palette {
+  padding: 0;
+  margin-bottom: 14px;
+}
+
+.edit-colors-dialog .palette-row {
+  gap: 2px;
+}
+
+.edit-colors-dialog .palette .swatch {
+  flex: 1;
+  height: 32px;
+}
+
+.color-tabs {
+  display: flex;
+  border-bottom: 1px solid #999;
+}
+
+.color-tabs button {
+  height: 32px;
+  padding: 0 14px;
+  margin-bottom: -1px;
+  border: 1px solid transparent;
+  border-bottom-color: #999;
+  background: none;
+}
+
+.color-tabs button[aria-selected='true'] {
+  border-color: #999 #999 #fff;
+  background: #fff;
+}
+
+.color-tab {
+  box-sizing: border-box;
+  height: 276px;
+  padding-top: 12px;
+}
+
+.color-grid {
+  display: grid;
+  grid-template-columns: repeat(12, 1fr);
+  grid-template-rows: repeat(10, 1fr);
+  height: 252px;
+  border: 1px solid #999;
+}
+
+.color-grid button {
+  min-width: 0;
+  padding: 0;
+  border: none;
+}
+
+.color-grid button:hover,
+.color-grid button:focus-visible,
+.color-grid .current {
+  outline: none;
+  box-shadow: inset 0 0 0 2px #fff, inset 0 0 0 3px #000;
+}
+
 .color-pickers {
   display: flex;
   gap: 14px;
-  height: 200px;
+  height: 170px;
 }
 
 .hue-field,
@@ -1027,13 +1062,13 @@ select {
   display: flex;
   align-items: center;
   justify-content: center;
-  margin: 14px 0;
+  margin: 10px 0;
 }
 
 .color-compare .old,
 .color-compare .new {
   width: 60px;
-  height: 34px;
+  height: 28px;
   border: 1px solid #999;
 }
 
@@ -1044,6 +1079,61 @@ select {
 
 .color-compare .new {
   margin-right: 8px;
+}
+
+.color-code {
+  display: flex;
+  gap: 6px;
+}
+
+.color-code > * {
+  box-sizing: border-box;
+  height: 32px;
+}
+
+.color-code input {
+  flex: 1;
+  min-width: 0;
+  padding: 0 6px;
+  border: 1px solid #999;
+}
+
+.color-code input[aria-invalid='true'] {
+  border-color: #d00;
+  outline-color: #d00;
+}
+
+.color-code button {
+  width: 62px;
+}
+
+/* Safari on an iPhone or iPad zooms the page into a field with smaller text. */
+@media (pointer: coarse) {
+  .color-code input,
+  .color-code select {
+    font-size: 16px;
+  }
+}
+
+/* The smallest phones: room for the longest code. */
+@media (max-width: 350px) {
+  .edit-colors-dialog {
+    padding: 12px 8px;
+  }
+
+  .color-code {
+    gap: 4px;
+  }
+
+  .color-code input,
+  .color-code select {
+    font-size: 14px;
+  }
+
+  .color-code button {
+    width: 56px;
+    padding: 0;
+  }
 }
 
 .edit-colors-dialog .buttons button {

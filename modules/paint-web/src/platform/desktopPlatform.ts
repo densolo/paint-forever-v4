@@ -35,6 +35,10 @@ export class DesktopPlatform implements Platform {
   }
 
   /** The app writes the system pasteboard itself: no permission prompt. */
+  async copyText(text: string): Promise<void> {
+    this.post({ type: 'copyText', text })
+  }
+
   async copyImage(image: Pixels): Promise<void> {
     const png = new Uint8Array(await (await encodePng(image)).arrayBuffer())
     this.post({ type: 'copyImage', png: toBase64(png) })

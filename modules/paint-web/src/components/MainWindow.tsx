@@ -3,10 +3,12 @@ import { useEngine } from '../canvas/engineContext'
 import { Tool } from '../canvas/engine'
 import { canvasMeasure, renderText } from '../canvas/textRaster'
 import { zoomIn, zoomOut } from '../canvas/zoom'
+import type { ColorFormat } from '../canvas/colorCode'
 import { isPhone, startZoom } from '../canvas/pictureSize'
 import * as commands from './commands'
 import { AboutDialog } from './AboutDialog'
-import { EditColorsDialog } from './EditColorsDialog'
+import { EditColorsDialog, type ColorTab } from './EditColorsDialog'
+import { CUSTOM_SLOTS, PALETTE } from './palette'
 import { ResizeDialog } from './ResizeDialog'
 import { Ribbon, type RibbonTab } from './Ribbon'
 import { StatusBar } from './StatusBar'
@@ -38,6 +40,8 @@ export function MainWindow() {
   const [resizeOpen, setResizeOpen] = useState(false)
   const [aboutOpen, setAboutOpen] = useState(false)
   const [editColorsOpen, setEditColorsOpen] = useState(false)
+  const [colorTab, setColorTab] = useState<ColorTab>('grid')
+  const [colorFormat, setColorFormat] = useState<ColorFormat>('HEX')
   const [customColors, setCustomColors] = useState<string[]>([])
   const [pointer, setPointer] = useState<{ x: number; y: number } | null>(null)
   const [gripSize, setGripSize] = useState<{ w: number; h: number } | null>(null)
@@ -48,8 +52,9 @@ export function MainWindow() {
     [textStyle, state.primary, state.secondary],
   )
 
-  /** The newest custom color comes first. */
-  const addCustomColor = (hex: string) => setCustomColors((list) => [hex, ...list.filter((c) => c !== hex)].slice(0, 10))
+  /** The newest custom color comes first; the palette's own colors and the ones already there stay put. */
+  const addCustomColor = (hex: string) =>
+    setCustomColors((list) => (PALETTE.flat().includes(hex) || list.includes(hex) ? list : [hex, ...list].slice(0, CUSTOM_SLOTS)))
 
   /** File > New. On a phone the new picture fits the screen, zoom included. */
   const newPicture = useCallback(() => {
@@ -208,7 +213,6 @@ export function MainWindow() {
         onResizeDialog={() => (commitText(), setResizeOpen(true))}
         onAbout={() => setAboutOpen(true)}
         customColors={customColors}
-        onCustomColor={addCustomColor}
       />
       <Workspace
         engine={engine}
@@ -230,6 +234,11 @@ export function MainWindow() {
       {editColorsOpen && (
         <EditColorsDialog
           color={state.slot === 2 ? state.secondary : state.primary}
+          customColors={customColors}
+          tab={colorTab}
+          onTab={setColorTab}
+          format={colorFormat}
+          onFormat={setColorFormat}
           onCancel={() => setEditColorsOpen(false)}
           onOk={(hex) => {
             setEditColorsOpen(false)

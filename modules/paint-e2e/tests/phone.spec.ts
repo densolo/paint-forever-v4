@@ -51,17 +51,16 @@ test('Edit colors starts at the current color and adds a custom color', async ({
   await page.goto('./')
   await page.waitForFunction(() => 'paintForever' in window)
   const color = () => page.getByTitle(/^Color 1/).locator('.swatch').evaluate((el) => getComputedStyle(el).backgroundColor)
+  const dialog = page.getByRole('dialog', { name: 'Edit colors' })
   const open = async () => {
     await page.getByRole('button', { name: 'More colors' }).click()
-    await page.getByRole('button', { name: 'Edit colors' }).click()
+    await dialog.getByRole('tab', { name: 'Spectrum' }).click()
   }
-  const dialog = page.getByRole('dialog', { name: 'Edit colors' })
   const fresh = () => dialog.locator('.new').evaluate((el) => getComputedStyle(el).backgroundColor)
 
   await page.locator('.quick-colors').getByTitle('#ff8000').click()
   await open()
   expect(await fresh()).toBe('rgb(255, 128, 0)')
-  await page.screenshot({ path: test.info().outputPath('colors.png') })
 
   // Cancel keeps the color.
   const field = (await dialog.locator('.hue-field').boundingBox())!
@@ -83,6 +82,41 @@ test('Edit colors starts at the current color and adds a custom color', async ({
   await dialog.getByRole('button', { name: 'OK' }).click()
   await expect(dialog).toHaveCount(0)
   expect(await color()).toBe(dark)
+
+  // The new custom color, and any palette color, is one tap in the window.
+  await page.locator('.quick-colors').getByTitle('#ff0000').click()
+  await open()
+  await dialog.locator('.palette-row').last().locator('.swatch:enabled').click()
+  await expect(dialog).toHaveCount(0)
+  expect(await color()).toBe(dark)
+  await open()
+  await page.screenshot({ path: test.info().outputPath('colors.png') })
+  await dialog.getByTitle('#7692bc').click()
+  expect(await color()).toBe('rgb(118, 146, 188)')
+})
+
+test('the color grid fits a phone', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 520 })
+  await page.goto('./')
+  await page.waitForFunction(() => 'paintForever' in window)
   await page.getByRole('button', { name: 'More colors' }).click()
-  await expect(page.locator('.colors-popup .palette-row').last().locator('.swatch:enabled')).toHaveCount(1)
+  const box = (await page.getByRole('dialog', { name: 'Edit colors' }).boundingBox())!
+  expect(box.x).toBeGreaterThanOrEqual(0)
+  expect(box.x + box.width).toBeLessThanOrEqual(320)
+  expect(box.y).toBeGreaterThanOrEqual(0)
+  expect(box.y + box.height).toBeLessThanOrEqual(520)
+  await page.setViewportSize({ width: 360, height: 620 })
+  await page.screenshot({ path: test.info().outputPath('phone-grid.png') })
+
+  // The longest code is readable in the Spectrum tab, and nothing overlaps.
+  const dialog = page.getByRole('dialog', { name: 'Edit colors' })
+  await dialog.getByRole('tab', { name: 'Spectrum' }).click()
+  await dialog.getByRole('combobox').selectOption('HSL')
+  await page.setViewportSize({ width: 320, height: 520 })
+  await dialog.getByRole('textbox').fill('hsl(210, 100%, 100%)')
+  expect(await dialog.getByRole('textbox').evaluate((el) => el.scrollWidth - el.clientWidth)).toBeLessThanOrEqual(0)
+  const code = (await dialog.locator('.color-code').boundingBox())!
+  const ok = (await dialog.getByRole('button', { name: 'OK' }).boundingBox())!
+  expect(code.y + code.height).toBeLessThanOrEqual(ok.y)
+  await page.screenshot({ path: test.info().outputPath('phone-code.png') })
 })

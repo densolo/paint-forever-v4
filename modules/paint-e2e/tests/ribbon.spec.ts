@@ -34,22 +34,24 @@ for (const width of [320, 360, 390, 430, 743]) {
     await inside('.panel button')
     await inside('.status-bar button')
     await expect(page.locator('.status-tool')).toHaveText(/^Pencil/)
-    for (const name of ['Edit', 'Brushes', 'Shapes', 'Size', 'More colors']) {
+    for (const name of ['Edit', 'Brushes', 'Shapes', 'Size']) {
       await page.locator('.panel').getByRole('button', { name }).first().click()
       await inside('.panel .menu, .panel .menu button')
       await page.keyboard.press('Escape')
     }
+    await page.getByRole('button', { name: 'More colors' }).click()
+    await inside('.edit-colors-dialog, .edit-colors-dialog button')
   })
 }
 
-test('on a phone, the short palette and the color circle pick colors', async ({ page }) => {
+test('on a phone, the short palette and the color circle window pick colors', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 700 })
   const canvas = await openCanvas(page)
   await page.locator('.quick-colors').getByTitle('#ff0000').click()
   await canvas.drag(20, 40, 120, 40)
   await page.getByRole('button', { name: 'More colors' }).click()
-  await page.locator('.colors-popup').getByTitle('#0000ff').click()
-  await expect(page.locator('.colors-popup')).toHaveCount(0)
+  await page.locator('.edit-colors-dialog .palette').getByTitle('#0000ff').click()
+  await expect(page.locator('.edit-colors-dialog')).toHaveCount(0)
   await canvas.drag(20, 80, 120, 80)
   await expect.poll(() => canvas.pixel(70, 40)).toEqual([255, 0, 0, 255])
   await expect.poll(() => canvas.pixel(70, 80)).toEqual([0, 0, 255, 255])

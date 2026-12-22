@@ -12,6 +12,10 @@ export class BrowserPlatform implements Platform {
     return sessionTabIdentity()
   }
 
+  copyText(text: string): Promise<void> {
+    return navigator.clipboard.writeText(text)
+  }
+
   copyImage(image: Pixels): Promise<void> {
     return copyToClipboard(image)
   }

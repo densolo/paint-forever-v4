@@ -1,6 +1,5 @@
 import { Engine, Rotation, Tool, type EngineState } from '../canvas/engine'
 import { ZOOM_LEVELS, zoomIn, zoomOut, DEFAULT_ZOOM } from '../canvas/zoom'
-import { isPhone } from '../canvas/pictureSize'
 import * as commands from './commands'
 import { BrushPicker } from './BrushPicker'
 import { ShapeGallery } from './ShapeGallery'
@@ -30,12 +29,11 @@ interface RibbonProps {
   zoom: number
   onZoom: (zoom: number) => void
   onNew: () => void
-  /** Opens the app's own Edit colors window (phones). */
+  /** Opens the Edit colors window. */
   onEditColors: () => void
   onResizeDialog: () => void
   onAbout: () => void
   customColors: string[]
-  onCustomColor: (hex: string) => void
 }
 
 
@@ -142,7 +140,7 @@ function ToolButton({ active, title, onClick, children, large }: { active?: bool
   )
 }
 
-function HomeTab({ engine, state, uiTool, onTool, onResizeDialog, onEditColors, customColors, onCustomColor }: RibbonProps) {
+function HomeTab({ engine, state, uiTool, onTool, onResizeDialog, onEditColors, customColors }: RibbonProps) {
   const folded = useMaxWidth(FOLD_WIDTH)
   const phone = useMaxWidth(PHONE_WIDTH)
   const coreTool = uiTool ? null : state.tool
@@ -298,23 +296,22 @@ function HomeTab({ engine, state, uiTool, onTool, onResizeDialog, onEditColors, 
         </button>
     </>
   )
-  const palette = (close?: () => void) => (
+  const palette = (
         <div className="palette">
           {[...PALETTE, Array.from({ length: CUSTOM_SLOTS }, (_, i) => customColors[i] ?? '')].map((row, r) => (
             <div className="palette-row" key={r}>
               {row.map((hex, i) => (
-                <button key={i} type="button" className="swatch" disabled={!hex} title={hex || 'Empty'} style={{ background: hex || undefined }} onClick={() => (close?.(), engine.setActiveColor(hex))} />
+                <button key={i} type="button" className="swatch" disabled={!hex} title={hex || 'Empty'} style={{ background: hex || undefined }} onClick={() => engine.setActiveColor(hex)} />
               ))}
             </div>
           ))}
         </div>
   )
   const editColors = (
-        <label className="ribbon-button large edit-colors" title="Edit colors">
-          <span className="rainbow" />
-          <span>Edit colors</span>
-          <input type="color" value={state.slot === 2 ? state.secondary : state.primary} onChange={(e) => (engine.setActiveColor(e.target.value), onCustomColor(e.target.value))} />
-        </label>
+    <button type="button" className="ribbon-button large edit-colors" title="Edit colors" onClick={onEditColors}>
+      <span className="rainbow" />
+      <span>Edit colors</span>
+    </button>
   )
   const imageIcon = <Icon name={coreTool === Tool.FreeSelect ? 'freeSelect' : 'rectSelect'} />
 
@@ -340,21 +337,9 @@ function HomeTab({ engine, state, uiTool, onTool, onResizeDialog, onEditColors, 
             {QUICK_COLORS.map((hex) => (
               <button key={hex} type="button" className="swatch" title={hex} style={{ background: hex }} onClick={() => engine.setActiveColor(hex)} />
             ))}
-            <Dropdown title="More colors" menuClassName="colors-popup" label={<span className="rainbow" />}>
-              {(close) => (
-                <>
-                  {palette(close)}
-                  {isPhone() ? (
-                    <button type="button" className="ribbon-button large" onClick={() => (close(), onEditColors())}>
-                      <span className="rainbow" />
-                      <span>Edit colors</span>
-                    </button>
-                  ) : (
-                    editColors
-                  )}
-                </>
-              )}
-            </Dropdown>
+            <button type="button" className="more-colors" title="More colors" onClick={onEditColors}>
+              <span className="rainbow" />
+            </button>
           </div>
         </Group>
       </>
@@ -370,7 +355,7 @@ function HomeTab({ engine, state, uiTool, onTool, onResizeDialog, onEditColors, 
       <Group label="Size">{size}</Group>
       <Group label="Colors">
         {slots}
-        {palette()}
+        {palette}
         {editColors}
       </Group>
     </>
