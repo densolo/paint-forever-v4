@@ -792,6 +792,14 @@ select {
   image-rendering: pixelated;
 }
 
+/* A phone shows new pictures at 50 %: whole pixels would make thin lines
+   uneven there. */
+@media (max-width: 743px) and (pointer: coarse) {
+  .page.reduced .layer {
+    image-rendering: auto;
+  }
+}
+
 .overlay {
   position: absolute;
   inset: 0;

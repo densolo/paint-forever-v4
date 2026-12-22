@@ -1,13 +1,13 @@
+import { useState } from 'react'
 import { EngineProvider } from './canvas/EngineProvider'
+import { startSize } from './canvas/pictureSize'
 import { MainWindow } from './components/MainWindow'
 import './App.css'
 
-const CANVAS_WIDTH = 800
-const CANVAS_HEIGHT = 600
-
 function App() {
+  const [size] = useState(startSize)
   return (
-    <EngineProvider width={CANVAS_WIDTH} height={CANVAS_HEIGHT}>
+    <EngineProvider width={size.width} height={size.height}>
       <MainWindow />
     </EngineProvider>
   )

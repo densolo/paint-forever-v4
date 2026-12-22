@@ -2,7 +2,8 @@ import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore
 import { useEngine } from '../canvas/engineContext'
 import { Tool } from '../canvas/engine'
 import { canvasMeasure, renderText } from '../canvas/textRaster'
-import { DEFAULT_ZOOM, zoomIn, zoomOut } from '../canvas/zoom'
+import { zoomIn, zoomOut } from '../canvas/zoom'
+import { isPhone, startZoom } from '../canvas/pictureSize'
 import * as commands from './commands'
 import { AboutDialog } from './AboutDialog'
 import { ResizeDialog } from './ResizeDialog'
@@ -27,7 +28,7 @@ export function MainWindow() {
   const engine = useEngine()
   const state = useSyncExternalStore(engine.subscribe, engine.getState)
   const overlay = useOverlay(engine)
-  const [zoom, setZoom] = useState(DEFAULT_ZOOM)
+  const [zoom, setZoom] = useState(() => startZoom(engine.width))
   const [view, setView] = useState<ViewOptions>({ rulers: false, gridlines: false, statusBar: true })
   const [tab, setTab] = useState<RibbonTab>('home')
   const [uiTool, setUiTool] = useState<UiTool>(null)
@@ -44,6 +45,11 @@ export function MainWindow() {
     () => ({ ...textStyle, color: state.primary, background: textStyle.background === null ? null : state.secondary }),
     [textStyle, state.primary, state.secondary],
   )
+
+  /** File > New. On a phone the new picture fits the screen, zoom included. */
+  const newPicture = useCallback(() => {
+    if (commands.newFile(engine) && isPhone()) setZoom(startZoom(engine.width))
+  }, [engine])
 
   // The open text box, readable from callbacks without re-creating them.
   const textRef = useRef<TextBox | null>(null)
@@ -162,7 +168,7 @@ export function MainWindow() {
       else if (mod && key === 'x') run(() => void commands.cut(engine))
       else if (mod && key === 's') run(() => void commands.saveFile(engine))
       else if (mod && key === 'o') run(() => void commands.openFile(engine))
-      else if (mod && key === 'n') run(() => commands.newFile(engine))
+      else if (mod && key === 'n') run(newPicture)
       else if (mod && key === 'w') run(() => setResizeOpen(true))
       else if (mod && key === 'r') run(() => setView((v) => ({ ...v, rulers: !v.rulers })))
       else if (mod && key === 'g') run(() => setView((v) => ({ ...v, gridlines: !v.gridlines })))
@@ -172,7 +178,7 @@ export function MainWindow() {
     }
     window.addEventListener('keydown', onKeyDown)
     return () => window.removeEventListener('keydown', onKeyDown)
-  }, [engine, state.hasSelection])
+  }, [engine, state.hasSelection, newPicture])
 
   const resizeBase = resizeOpen ? engine.selectionOrImageSize() : null
 
@@ -192,6 +198,7 @@ export function MainWindow() {
         onView={setView}
         zoom={zoom}
         onZoom={setZoom}
+        onNew={newPicture}
         onResizeDialog={() => (commitText(), setResizeOpen(true))}
         onAbout={() => setAboutOpen(true)}
         customColors={customColors}

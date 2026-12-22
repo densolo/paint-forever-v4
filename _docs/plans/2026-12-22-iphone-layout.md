@@ -21,11 +21,14 @@ Windows up to 743 px wide, on any device (`PHONE_WIDTH` in `Ribbon.tsx`, the sam
 
 `HomeTab` builds each group's content once and arranges it for the phone or for wider windows.
 
+**New pictures** (`canvas/pictureSize.ts`): on a phone (the phone ribbon's width and touch, so not a narrow desktop window) a new picture fills the space under the ribbon at 50 % zoom, twice as many pixels as the screen has points. The first picture's size is kept in `sessionStorage`: a reload before the first save replays the call log on it. Below 100 % a phone scales the canvas smoothly (whole pixels make thin lines uneven). Existing pictures keep their size.
+
 ## Testing
+`phone.spec.ts`: a new picture fits the screen, survives a reload in another window size, and File > New fits again.
+
 `ribbon.spec.ts`: at 320, 360, 390, 430 and 743 px every button and every popup is inside the window, with wider text too; the short palette and the circle's popup pick colors.
 
 ## Later
-1. New pictures: 800 × 600 at 100 % is wider than a phone. Fill the screen instead? Open question.
-2. Share (`navigator.share`), which can save to Photos on an iPhone.
-3. The text box with the on-screen keyboard; bigger grips (step 3 of the [touch plan](2026-12-20-touch.md)).
-4. A phone held sideways: the ribbon takes a third of the height.
+1. Share (`navigator.share`), which can save to Photos on an iPhone.
+2. The text box with the on-screen keyboard; bigger grips (step 3 of the [touch plan](2026-12-20-touch.md)).
+3. A phone held sideways: the ribbon takes a third of the height.

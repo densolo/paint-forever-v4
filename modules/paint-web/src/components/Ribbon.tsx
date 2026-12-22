@@ -28,6 +28,7 @@ interface RibbonProps {
   onView: (view: ViewOptions) => void
   zoom: number
   onZoom: (zoom: number) => void
+  onNew: () => void
   onResizeDialog: () => void
   onAbout: () => void
   customColors: string[]
@@ -65,7 +66,7 @@ export function Ribbon(props: RibbonProps) {
         <Dropdown label="File" title="File" className="file-menu">
           {(close) => (
             <>
-              <MenuItem shortcut="Ctrl+N" onClick={() => (close(), commands.newFile(engine))}>New</MenuItem>
+              <MenuItem shortcut="Ctrl+N" onClick={() => (close(), props.onNew())}>New</MenuItem>
               <MenuItem shortcut="Ctrl+O" onClick={() => (close(), void commands.openFile(engine))}>Open…</MenuItem>
               <MenuItem shortcut="Ctrl+S" onClick={() => (close(), void commands.saveFile(engine))}>Save as PNG</MenuItem>
               <div className="menu-separator" role="separator" />

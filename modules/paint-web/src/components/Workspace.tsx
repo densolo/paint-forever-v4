@@ -422,7 +422,7 @@ export function Workspace(props: WorkspaceProps) {
       >
         <div className="page-area" style={{ width: w + AREA_SHIFT * 2 + 40, height: h + AREA_SHIFT * 2 + 40 }}>
           <div
-            className="page"
+            className={scale < 1 ? 'page reduced' : 'page'}
             ref={pageRef}
             style={{ left: AREA_SHIFT, top: AREA_SHIFT, width: w, height: h, cursor }}
             onPointerDown={onPointerDown}

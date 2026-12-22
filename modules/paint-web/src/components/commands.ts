@@ -1,3 +1,4 @@
+import { newPictureSize } from '../canvas/pictureSize'
 import type { Engine } from '../canvas/engine'
 import { fromBase64, toBase64 } from '../canvas/codec'
 import { blankImage, decodeImage, download, encodePng, pickImageFile, type Pixels } from '../canvas/files'
@@ -100,9 +101,12 @@ export async function selectionPng(engine: Engine): Promise<string | null> {
   return selection ? toBase64(new Uint8Array(await (await encodePng(selection)).arrayBuffer())) : null
 }
 
-export function newFile(engine: Engine, width = 800, height = 600): void {
-  if (engine.getState().canUndo && !confirm('Discard the current picture and start a new one?')) return
+/** Starts a new picture; false if the user kept the current one. */
+export function newFile(engine: Engine): boolean {
+  if (engine.getState().canUndo && !confirm('Discard the current picture and start a new one?')) return false
+  const { width, height } = newPictureSize()
   const image = blankImage(width, height)
   engine.loadImage(image.width, image.height, image.pixels)
   document.title = 'Untitled - Paint'
+  return true
 }
