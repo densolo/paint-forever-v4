@@ -976,6 +976,81 @@ select {
   width: 70px;
 }
 
+/* Edit colors: hue across, saturation up; the luminosity bar beside it. */
+.color-pickers {
+  display: flex;
+  gap: 14px;
+  height: 200px;
+}
+
+.hue-field,
+.lum-bar {
+  position: relative;
+  border: 1px solid #999;
+  touch-action: none;
+}
+
+.hue-field {
+  flex: 1;
+  background:
+    linear-gradient(transparent, #808080),
+    linear-gradient(to right, red, yellow, lime, cyan, blue, magenta, red);
+}
+
+.lum-bar {
+  width: 32px;
+}
+
+.hue-mark {
+  position: absolute;
+  width: 16px;
+  height: 16px;
+  margin: -10px;
+  border: 2px solid #fff;
+  border-radius: 50%;
+  box-shadow: 0 0 0 1px #000, inset 0 0 0 1px #000;
+  pointer-events: none;
+}
+
+.lum-mark {
+  position: absolute;
+  left: -5px;
+  right: -5px;
+  height: 4px;
+  margin-top: -4px;
+  border: 2px solid #fff;
+  box-shadow: 0 0 0 1px #000;
+  pointer-events: none;
+}
+
+.color-compare {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin: 14px 0;
+}
+
+.color-compare .old,
+.color-compare .new {
+  width: 60px;
+  height: 34px;
+  border: 1px solid #999;
+}
+
+.color-compare .old {
+  margin-left: 8px;
+  border-right: none;
+}
+
+.color-compare .new {
+  margin-right: 8px;
+}
+
+.edit-colors-dialog .buttons button {
+  height: 36px;
+  min-width: 84px;
+}
+
 .dialog .buttons {
   display: flex;
   justify-content: flex-end;

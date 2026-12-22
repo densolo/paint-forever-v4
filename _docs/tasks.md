@@ -49,6 +49,7 @@ Plans for larger tasks live in [plans/](plans/), named `YYYY-MM-DD-<slug>.md`. T
 
 ## Done
 
+- 2026-12-22: Phones have their own Paint-style Edit colors window (`EditColorsDialog.tsx`, `canvas/hsl.ts`): the picker of Samsung's browser starts at black whatever the color is.
 - 2026-12-22: New pictures on a phone fill the screen at 50 % zoom instead of 800 × 600 (`canvas/pictureSize.ts`, e2e `phone.spec.ts`).
 - 2026-12-22: The ribbon fits phones: up to 743 px wide it folds once more (Edit button, small Brushes / Shapes / Size buttons, 3 × 3 color grid with the color circle), keeping the MS Paint look ([plan](plans/2026-12-22-iphone-layout.md)); e2e `ribbon.spec.ts`.
 - 2026-12-22: The iPad's home bar no longer covers the status bar (`viewport-fit=cover` and `safe-area-inset-bottom`).

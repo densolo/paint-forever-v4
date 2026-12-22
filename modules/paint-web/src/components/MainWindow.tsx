@@ -6,6 +6,7 @@ import { zoomIn, zoomOut } from '../canvas/zoom'
 import { isPhone, startZoom } from '../canvas/pictureSize'
 import * as commands from './commands'
 import { AboutDialog } from './AboutDialog'
+import { EditColorsDialog } from './EditColorsDialog'
 import { ResizeDialog } from './ResizeDialog'
 import { Ribbon, type RibbonTab } from './Ribbon'
 import { StatusBar } from './StatusBar'
@@ -36,6 +37,7 @@ export function MainWindow() {
   const [textStyle, setTextStyle] = useState<TextStyle>(DEFAULT_TEXT_STYLE)
   const [resizeOpen, setResizeOpen] = useState(false)
   const [aboutOpen, setAboutOpen] = useState(false)
+  const [editColorsOpen, setEditColorsOpen] = useState(false)
   const [customColors, setCustomColors] = useState<string[]>([])
   const [pointer, setPointer] = useState<{ x: number; y: number } | null>(null)
   const [gripSize, setGripSize] = useState<{ w: number; h: number } | null>(null)
@@ -45,6 +47,9 @@ export function MainWindow() {
     () => ({ ...textStyle, color: state.primary, background: textStyle.background === null ? null : state.secondary }),
     [textStyle, state.primary, state.secondary],
   )
+
+  /** The newest custom color comes first. */
+  const addCustomColor = (hex: string) => setCustomColors((list) => [hex, ...list.filter((c) => c !== hex)].slice(0, 10))
 
   /** File > New. On a phone the new picture fits the screen, zoom included. */
   const newPicture = useCallback(() => {
@@ -199,10 +204,11 @@ export function MainWindow() {
         zoom={zoom}
         onZoom={setZoom}
         onNew={newPicture}
+        onEditColors={() => setEditColorsOpen(true)}
         onResizeDialog={() => (commitText(), setResizeOpen(true))}
         onAbout={() => setAboutOpen(true)}
         customColors={customColors}
-        onCustomColor={(hex) => setCustomColors((list) => [hex, ...list.filter((c) => c !== hex)].slice(0, 10))}
+        onCustomColor={addCustomColor}
       />
       <Workspace
         engine={engine}
@@ -220,6 +226,17 @@ export function MainWindow() {
       />
       {view.statusBar && (
         <StatusBar pointer={pointer} size={gripSize ?? overlay.size} width={state.width} height={state.height} tool={toolInfo(state.tool, uiTool)} zoom={zoom} onZoom={setZoom} />
+      )}
+      {editColorsOpen && (
+        <EditColorsDialog
+          color={state.slot === 2 ? state.secondary : state.primary}
+          onCancel={() => setEditColorsOpen(false)}
+          onOk={(hex) => {
+            setEditColorsOpen(false)
+            engine.setActiveColor(hex)
+            addCustomColor(hex)
+          }}
+        />
       )}
       {resizeBase && (
         <ResizeDialog

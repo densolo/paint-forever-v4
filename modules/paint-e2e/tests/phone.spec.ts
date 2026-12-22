@@ -46,3 +46,43 @@ test('a new picture fills a phone and survives a reload in another window size',
   await expect.poll(async () => (await size(page)).height).toBeLessThan(before.height)
   await expectFits(page)
 })
+
+test('Edit colors starts at the current color and adds a custom color', async ({ page }) => {
+  await page.goto('./')
+  await page.waitForFunction(() => 'paintForever' in window)
+  const color = () => page.getByTitle(/^Color 1/).locator('.swatch').evaluate((el) => getComputedStyle(el).backgroundColor)
+  const open = async () => {
+    await page.getByRole('button', { name: 'More colors' }).click()
+    await page.getByRole('button', { name: 'Edit colors' }).click()
+  }
+  const dialog = page.getByRole('dialog', { name: 'Edit colors' })
+  const fresh = () => dialog.locator('.new').evaluate((el) => getComputedStyle(el).backgroundColor)
+
+  await page.locator('.quick-colors').getByTitle('#ff8000').click()
+  await open()
+  expect(await fresh()).toBe('rgb(255, 128, 0)')
+  await page.screenshot({ path: test.info().outputPath('colors.png') })
+
+  // Cancel keeps the color.
+  const field = (await dialog.locator('.hue-field').boundingBox())!
+  await page.touchscreen.tap(field.x + field.width * 0.66, field.y + 3)
+  expect(await fresh()).not.toBe('rgb(255, 128, 0)')
+  await dialog.getByRole('button', { name: 'Cancel' }).click()
+  expect(await color()).toBe('rgb(255, 128, 0)')
+
+  // From black, a tap in the field gives a color, not black; the bar darkens it.
+  await page.locator('.quick-colors').getByTitle('#000000').click()
+  await open()
+  await page.touchscreen.tap(field.x + field.width * 0.66, field.y + 3)
+  const bright = await fresh()
+  expect(bright).not.toBe('rgb(0, 0, 0)')
+  const bar = (await dialog.locator('.lum-bar').boundingBox())!
+  await page.touchscreen.tap(bar.x + bar.width / 2, bar.y + bar.height * 0.75)
+  const dark = await fresh()
+  expect(dark).not.toBe(bright)
+  await dialog.getByRole('button', { name: 'OK' }).click()
+  await expect(dialog).toHaveCount(0)
+  expect(await color()).toBe(dark)
+  await page.getByRole('button', { name: 'More colors' }).click()
+  await expect(page.locator('.colors-popup .palette-row').last().locator('.swatch:enabled')).toHaveCount(1)
+})

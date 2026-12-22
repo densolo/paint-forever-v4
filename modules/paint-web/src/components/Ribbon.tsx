@@ -1,5 +1,6 @@
 import { Engine, Rotation, Tool, type EngineState } from '../canvas/engine'
 import { ZOOM_LEVELS, zoomIn, zoomOut, DEFAULT_ZOOM } from '../canvas/zoom'
+import { isPhone } from '../canvas/pictureSize'
 import * as commands from './commands'
 import { BrushPicker } from './BrushPicker'
 import { ShapeGallery } from './ShapeGallery'
@@ -29,6 +30,8 @@ interface RibbonProps {
   zoom: number
   onZoom: (zoom: number) => void
   onNew: () => void
+  /** Opens the app's own Edit colors window (phones). */
+  onEditColors: () => void
   onResizeDialog: () => void
   onAbout: () => void
   customColors: string[]
@@ -139,7 +142,7 @@ function ToolButton({ active, title, onClick, children, large }: { active?: bool
   )
 }
 
-function HomeTab({ engine, state, uiTool, onTool, onResizeDialog, customColors, onCustomColor }: RibbonProps) {
+function HomeTab({ engine, state, uiTool, onTool, onResizeDialog, onEditColors, customColors, onCustomColor }: RibbonProps) {
   const folded = useMaxWidth(FOLD_WIDTH)
   const phone = useMaxWidth(PHONE_WIDTH)
   const coreTool = uiTool ? null : state.tool
@@ -341,7 +344,14 @@ function HomeTab({ engine, state, uiTool, onTool, onResizeDialog, customColors, 
               {(close) => (
                 <>
                   {palette(close)}
-                  {editColors}
+                  {isPhone() ? (
+                    <button type="button" className="ribbon-button large" onClick={() => (close(), onEditColors())}>
+                      <span className="rainbow" />
+                      <span>Edit colors</span>
+                    </button>
+                  ) : (
+                    editColors
+                  )}
                 </>
               )}
             </Dropdown>
