@@ -11,8 +11,10 @@
  * (`platform/desktopPlatform.ts`).
  */
 
-const ID_KEY = 'paint-forever:tab-id'
-const LOCK_PREFIX = 'paint-forever:tab:'
+import { STORAGE_NAME } from './storageName'
+
+const ID_KEY = `${STORAGE_NAME}:tab-id`
+const LOCK_PREFIX = `${STORAGE_NAME}:tab:`
 
 export interface TabIdentity {
   tabId: string

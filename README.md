@@ -19,6 +19,7 @@ Open the app in your browser:
 
 - **https://paint-forever.dc8.app**
 - **https://densolo.github.io/paint-forever-v4/** (the same app on GitHub Pages)
+- https://densolo.github.io/paint-forever-v4/staging/ (staging: the newest build from `master`, before it is released to the two above)
 
 On the Mac: Paint Forever 4.0 is in review for the Mac App Store.
 

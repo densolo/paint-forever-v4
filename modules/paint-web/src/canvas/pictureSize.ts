@@ -1,3 +1,4 @@
+import { STORAGE_NAME } from './persistence/storageName'
 import { DEFAULT_ZOOM } from './zoom'
 
 /**
@@ -40,7 +41,7 @@ export function startZoom(width: number, phone = isPhone(), windowWidth = window
   return phone && width > windowWidth && width / 2 <= windowWidth ? PHONE_ZOOM : DEFAULT_ZOOM
 }
 
-const START_KEY = 'paint-forever.start-size'
+const START_KEY = `${STORAGE_NAME}.start-size`
 
 /**
  * The size this tab's first picture started at. A reload before the first

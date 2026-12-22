@@ -1,3 +1,4 @@
+import { STORAGE_NAME } from './storageName'
 import type { Settings } from '../engine'
 import type { HistoryLayout, Step } from '../history'
 
@@ -39,7 +40,7 @@ export interface SnapshotDelta {
   replaceTiles?: boolean
 }
 
-const DB_NAME = 'paint-forever'
+const DB_NAME = STORAGE_NAME
 const DB_VERSION = 1
 const STORES = ['manifests', 'tiles', 'steps'] as const
 

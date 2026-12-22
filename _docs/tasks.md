@@ -4,12 +4,6 @@ Plans for larger tasks live in [plans/](plans/), named `YYYY-MM-DD-<slug>.md`. T
 
 ## Active
 
-### Transparency, step 1 ([plan](plans/2026-12-22-transparency.md))
-- [ ] Checkered background; the color picker reads transparent pixels.
-- [ ] Core: a transparent color clears pixels (`cutout` layer), for every tool, the selection and image operations.
-- [ ] Web: transparent Color 1 and 2, File > New transparent picture.
-- [ ] Agent API, Mac menu, help page.
-
 ### Web hosting on Cloudflare Pages ([plan](plans/2026-12-20-web-hosting.md))
 - [x] Landing page repo `~/dc8/dc8-site` (GitHub `densolo/dc8-site`); deploy workflows; `_headers`.
 - [x] User: Cloudflare zone, nameservers, Worker/Pages setup, secrets, custom domains; both sites live.
@@ -56,6 +50,8 @@ Plans for larger tasks live in [plans/](plans/), named `YYYY-MM-DD-<slug>.md`. T
 
 ## Done
 
+- 2026-12-22: Staging ([plan](plans/2026-12-22-staging.md)): pushes update `/staging/` on GitHub Pages; production needs the `production` input of the deploy workflow.
+- 2026-12-22: Transparent pictures ([plan](plans/2026-12-22-transparency.md)): Color 1 or 2 can be transparent (Edit colors), every tool then clears; checkers show through.
 - 2026-12-22: A Paint-style Edit colors window on every platform instead of the system picker (`EditColorsDialog.tsx`, `canvas/hsl.ts`): the palette, custom colors, and two tabs, a grid of 120 colors and a spectrum with color codes (HEX, RGB, HSL, HSV) to copy and paste. The picker of Samsung's browser starts at black whatever the color is.
 - 2026-12-22: New pictures on a phone fill the screen at 50 % zoom instead of 800 × 600 (`canvas/pictureSize.ts`, e2e `phone.spec.ts`).
 - 2026-12-22: The ribbon fits phones: up to 743 px wide it folds once more (Edit button, small Brushes / Shapes / Size buttons, 3 × 3 color grid with the color circle), keeping the MS Paint look ([plan](plans/2026-12-22-iphone-layout.md)); e2e `ribbon.spec.ts`.

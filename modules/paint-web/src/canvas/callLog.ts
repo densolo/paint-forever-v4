@@ -1,3 +1,4 @@
+import { STORAGE_NAME } from './persistence/storageName'
 import type { Brush, Rotation, Shape, Tool } from '../wasm/paint_wasm.js'
 
 /**
@@ -6,8 +7,8 @@ import type { Brush, Rotation, Shape, Tool } from '../wasm/paint_wasm.js'
  */
 export type Call =
   | ['tool', Tool]
-  | ['primary', number, number, number]
-  | ['secondary', number, number, number]
+  | ['primary', number, number, number, number?]
+  | ['secondary', number, number, number, number?]
   | ['slot', 1 | 2]
   | ['lineThickness', number]
   | ['eraserThickness', number]
@@ -41,8 +42,8 @@ export type Call =
 /** An action with its sequence number (the engine numbers every action). */
 export type Entry = [seq: number, call: Call]
 
-const DEFAULT_KEY = 'paint-forever:log-tail'
-const LEGACY_KEY = 'paint-forever:call-log'
+const DEFAULT_KEY = `${STORAGE_NAME}:log-tail`
+const LEGACY_KEY = `${STORAGE_NAME}:call-log`
 const PERSIST_DEBOUNCE_MS = 300
 
 /**
