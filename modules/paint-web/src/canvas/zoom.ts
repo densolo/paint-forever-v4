@@ -45,6 +45,22 @@ export function scrollToKeep(x: number, y: number, vx: number, vy: number, scale
   return { left: Math.max(0, margin + x * scale - vx), top: Math.max(0, margin + y * scale - vy) }
 }
 
+/**
+ * The zoom index for a pinch that started at index `start` and has spread the
+ * fingers by `ratio` since; `current` is the index now. It steps halfway to
+ * the next level, plus a little, so fingers resting there don't flicker
+ * between two levels.
+ */
+export function pinchZoom(start: number, current: number, ratio: number): number {
+  const target = zoomScale(start) * ratio
+  const halfway = (a: number, b: number) => Math.sqrt(zoomScale(a) * zoomScale(b))
+  const slack = 1.03
+  let index = clampZoom(current)
+  while (index < ZOOM_LEVELS.length - 1 && target > halfway(index, index + 1) * slack) index++
+  while (index > 0 && target < halfway(index, index - 1) / slack) index--
+  return index
+}
+
 /** Wheel distance (CSS pixels) per zoom step: about one mouse-wheel click, or a short pinch. */
 export const WHEEL_ZOOM_STEP = 50
 

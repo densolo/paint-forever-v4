@@ -9,6 +9,7 @@ import { CUSTOM_SLOTS, PALETTE } from './palette'
 import { HELP_URL, openHelp, type TextStyle, type UiTool, type ViewOptions } from './ui'
 import { platform } from '../platform'
 import { shortcut } from '../shortcut'
+import { useMaxWidth } from './useMaxWidth'
 
 export type RibbonTab = 'home' | 'view' | 'text'
 
@@ -109,6 +110,22 @@ function Group({ label, children }: { label: string; children: React.ReactNode }
   )
 }
 
+/** Below this window width the Clipboard and Image groups fold, so the colors
+ * and Edit colors stay visible (an upright iPad). */
+const FOLD_WIDTH = 920
+
+/** A group that folds into one large button, with its content in the popup. */
+function FoldingGroup({ label, icon, active, folded, children }: { label: string; icon: React.ReactNode; active?: boolean; folded: boolean; children: React.ReactNode }) {
+  if (!folded) return <Group label={label}>{children}</Group>
+  return (
+    <Group label={label}>
+      <Dropdown buttonClassName="large" active={active} title={label} menuClassName="group-popup" label={<>{icon}<span>{label}</span></>}>
+        {() => children}
+      </Dropdown>
+    </Group>
+  )
+}
+
 function ToolButton({ active, title, onClick, children, large }: { active?: boolean; title: string; onClick: () => void; children: React.ReactNode; large?: boolean }) {
   return (
     <button type="button" className={`${large ? 'ribbon-button large' : 'icon-button'}${active ? ' active' : ''}`} title={title} aria-pressed={active} onClick={onClick}>
@@ -118,6 +135,7 @@ function ToolButton({ active, title, onClick, children, large }: { active?: bool
 }
 
 function HomeTab({ engine, state, uiTool, onTool, onResizeDialog, customColors, onCustomColor }: RibbonProps) {
+  const folded = useMaxWidth(FOLD_WIDTH)
   const coreTool = uiTool ? null : state.tool
   const isSelectTool = coreTool === Tool.RectSelect || coreTool === Tool.FreeSelect
   const sizes = state.tool === Tool.Brush ? Engine.brushSizes(state.brush) : state.tool === Tool.Eraser ? ERASER_SIZES : LINE_SIZES
@@ -126,7 +144,7 @@ function HomeTab({ engine, state, uiTool, onTool, onResizeDialog, customColors, 
 
   return (
     <>
-      <Group label="Clipboard">
+      <FoldingGroup label="Clipboard" icon={<Icon name="paste" />} folded={folded}>
         <button type="button" className="ribbon-button large" title={`Paste (${shortcut('Ctrl+V')})`} onClick={() => void commands.paste(engine)}>
           <Icon name="paste" />
           <span>Paste</span>
@@ -139,9 +157,9 @@ function HomeTab({ engine, state, uiTool, onTool, onResizeDialog, customColors, 
             <Icon name="copy" /> Copy
           </button>
         </div>
-      </Group>
+      </FoldingGroup>
 
-      <Group label="Image">
+      <FoldingGroup label="Image" icon={<Icon name={coreTool === Tool.FreeSelect ? 'freeSelect' : 'rectSelect'} />} active={isSelectTool} folded={folded}>
         {/* The whole button opens the menu, like the Brushes button. */}
         <Dropdown
           buttonClassName="large"
@@ -185,7 +203,7 @@ function HomeTab({ engine, state, uiTool, onTool, onResizeDialog, customColors, 
             )}
           </Dropdown>
         </div>
-      </Group>
+      </FoldingGroup>
 
       <Group label="Tools">
         <div className="tool-grid">

@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test'
+import { expect, test, type Page } from '@playwright/test'
 import { openCanvas } from './canvas'
 
 // Canvas pointer handling in paint-web's Workspace.tsx (onPointerDown/Move/Up/
@@ -113,5 +113,82 @@ test.describe('touch', () => {
     expect(await canvas.darkNear(200, 60)).toBe(true)
     expect(await canvas.darkNear(100, 200)).toBe(false)
     expect(await canvas.canUndo()).toBe(true)
+  })
+
+  /** Fingers at client positions, through real touch input. */
+  async function fingers(page: Page) {
+    const cdp = await page.context().newCDPSession(page)
+    return (type: 'touchStart' | 'touchMove' | 'touchEnd', points: [number, number][]) =>
+      cdp.send('Input.dispatchTouchEvent', { type, touchPoints: points.map(([x, y], id) => ({ id, x, y })) })
+  }
+  const zoom = (page: Page) => page.getByRole('slider', { name: 'Zoom' }).inputValue()
+
+  test('two fingers zoom and draw nothing', async ({ page }) => {
+    const canvas = await openCanvas(page, 1200, 900)
+    const undoBefore = await canvas.canUndo()
+    const touch = await fingers(page)
+    const before = await zoom(page)
+    const [x, y] = canvas.at(150, 120)
+    // The second finger lands a moment after the first, as on a real screen.
+    await touch('touchStart', [[x - 30, y]])
+    await touch('touchStart', [[x - 30, y], [x + 30, y]])
+    for (let d = 35; d <= 70; d += 5) await touch('touchMove', [[x - d, y], [x + d, y]])
+    await expect.poll(() => zoom(page)).toBe(String(Number(before) + 1))
+    // The image point between the fingers stays between them.
+    const box = (await page.locator('.page').boundingBox())!
+    expect(Math.abs(box.x + 150.5 * 2 - x)).toBeLessThanOrEqual(2)
+    expect(Math.abs(box.y + 120.5 * 2 - y)).toBeLessThanOrEqual(2)
+    // The finger left over doesn't draw either.
+    await touch('touchEnd', [[x + 70, y]])
+    await touch('touchMove', [[x + 20, y + 40]])
+    await touch('touchEnd', [])
+    expect(await canvas.canUndo()).toBe(undoBefore)
+    expect(await canvas.darkNear(120, 120)).toBe(false)
+    expect(await canvas.darkNear(180, 120)).toBe(false)
+  })
+
+  test('two fingers beside the canvas zoom out', async ({ page }) => {
+    const canvas = await openCanvas(page)
+    const touch = await fingers(page)
+    const before = await zoom(page)
+    const [x, y] = canvas.at(500, 350)
+    await touch('touchStart', [[x - 80, y], [x + 80, y]])
+    for (let d = 75; d >= 35; d -= 5) await touch('touchMove', [[x - d, y], [x + d, y]])
+    await touch('touchEnd', [])
+    await expect.poll(() => zoom(page)).toBe(String(Number(before) - 1))
+  })
+
+  test('a tap draws a dot and one finger draws a stroke', async ({ page }) => {
+    const canvas = await openCanvas(page)
+    const touch = await fingers(page)
+    await touch('touchStart', [canvas.at(50, 50)])
+    await touch('touchEnd', [])
+    await expect.poll(() => canvas.darkNear(50, 50)).toBe(true)
+    await touch('touchStart', [canvas.at(100, 100)])
+    for (let x = 110; x <= 200; x += 10) await touch('touchMove', [canvas.at(x, 100)])
+    await touch('touchEnd', [])
+    await expect.poll(() => canvas.darkNear(150, 100)).toBe(true)
+    expect(await canvas.darkNear(100, 100)).toBe(true) // from where the finger landed
+  })
+
+  test('a pinch over a dragged selection keeps its pixels', async ({ page }) => {
+    const canvas = await openCanvas(page)
+    await page.evaluate(() => window.paintForever.shape('rectangle', 60, 60, 60, 60, { fill: '#000000' }))
+    await page.keyboard.press('ControlOrMeta+a')
+    await expect(page.locator('.overlay .frame')).toHaveCount(1)
+    const touch = await fingers(page)
+    const a = canvas.at(90, 90)
+    const b = canvas.at(200, 90)
+    await touch('touchStart', [a])
+    await page.waitForTimeout(120) // long enough for the drag to begin
+    await touch('touchMove', [[a[0] + 8, a[1]]])
+    await touch('touchStart', [[a[0] + 8, a[1]], b])
+    await touch('touchMove', [[a[0] + 12, a[1]], [b[0] + 4, b[1]]])
+    await touch('touchEnd', [])
+    await page.getByRole('button', { name: 'Pencil', exact: true }).click() // commits the selection
+    await expect.poll(() => canvas.darkNear(90, 90)).toBe(true)
+    expect(await canvas.darkNear(56, 90)).toBe(false)
+    expect(await canvas.darkNear(64, 90)).toBe(true) // back where it was
+    expect(await canvas.darkNear(126, 90)).toBe(false)
   })
 })

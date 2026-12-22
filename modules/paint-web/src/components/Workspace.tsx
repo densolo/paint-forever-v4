@@ -4,7 +4,7 @@ import { PointerFilter } from '../canvas/pointerFilter'
 import { Renderer } from '../canvas/renderer'
 import { AREA_SHIFT } from '../canvas/rulers'
 import { LINE_HEIGHT, type TextStyle } from '../canvas/textRaster'
-import { scrollToKeep, zoomIn, zoomOut, zoomScale, WheelZoom } from '../canvas/zoom'
+import { pinchZoom, scrollToKeep, zoomIn, zoomOut, zoomScale, WheelZoom } from '../canvas/zoom'
 import { Ruler, RULER_SIZE } from './Ruler'
 import { textBoxFor, type TextBox, type UiTool, type ViewOptions } from './ui'
 import { useOverlay } from './useOverlay'
@@ -30,6 +30,13 @@ type Grip = 'right' | 'bottom' | 'corner'
 
 const AIRBRUSH_TICK_MS = 30
 const GRIP_SIZE = 5
+/** A finger draws only after this long or this far (screen pixels): a second
+ * finger landing before that zooms, and nothing was drawn. */
+const TOUCH_WAIT_MS = 80
+const TOUCH_WAIT_PX = 4
+/** A second finger still turns a stroke this young and this short into a pinch. */
+const PINCH_MS = 1000
+const PINCH_PX = 24
 
 /**
  * The scrollable work area: the two stacked canvases at the zoom scale, the
@@ -122,24 +129,141 @@ export function Workspace(props: WorkspaceProps) {
     lastPoint.current = null
   }
 
+  // Where and when the current gesture went down; `adjusting` when it grabbed
+  // something editable (a selection, a shape, a line).
+  const press = useRef<{ clientX: number; clientY: number; time: number; x: number; y: number; adjusting: boolean } | null>(null)
+  // A finger's stroke that waits for a possible second finger.
+  const waiting = useRef<{ start: () => void; timer: ReturnType<typeof setTimeout> } | null>(null)
+  const dropWaiting = () => {
+    if (waiting.current) clearTimeout(waiting.current.timer)
+    waiting.current = null
+  }
+  const startWaiting = () => {
+    const start = waiting.current?.start
+    dropWaiting()
+    start?.()
+  }
+  useEffect(() => dropWaiting, [])
+
+  /** Undoes the gesture in progress: it was a pinch or a palm, not a stroke. */
+  const abandonGesture = () => {
+    dropWaiting()
+    stopAirbrush()
+    setTextDrag(null)
+    lastPoint.current = null
+    if (!engine.inGesture()) return
+    // Cancelling would drop the pixels of a selection being dragged; ending
+    // where the drag began puts it back.
+    if (press.current?.adjusting) engine.endStroke(press.current.x, press.current.y)
+    else engine.cancel()
+  }
+
+  // --- Two fingers: move and zoom the view -------------------------------------
+
+  /** Every finger down on the work area, in client coordinates. */
+  const touches = useRef(new Map<number, { x: number; y: number }>())
+  const viewStart = useRef<{ zoom: number; spread: number; x: number; y: number } | null>(null)
+
+  /** The middle of the fingers moving the view, and the distance between them. */
+  const viewFingers = () => {
+    const points = pointers.viewing.map((id) => touches.current.get(id)).filter((p) => p !== undefined)
+    if (points.length === 0) return null
+    const [a, b = a] = points
+    return { clientX: (a.x + b.x) / 2, clientY: (a.y + b.y) / 2, spread: Math.hypot(a.x - b.x, a.y - b.y) }
+  }
+
+  /** Starts over from where the fingers are now (one landed or lifted). */
+  const beginView = () => {
+    const f = viewFingers()
+    viewStart.current = f && { zoom, spread: f.spread, ...toImage(f) }
+  }
+
+  const moveView = () => {
+    const f = viewFingers()
+    const start = viewStart.current
+    const scroller = scrollerRef.current
+    if (!f || !start || !scroller) return
+    const rect = scroller.getBoundingClientRect()
+    const anchor = { x: start.x, y: start.y, vx: f.clientX - rect.left, vy: f.clientY - rect.top }
+    const next = start.spread > 0 ? pinchZoom(start.zoom, zoom, f.spread / start.spread) : zoom
+    if (next !== zoom) {
+      anchorRef.current = anchor
+      onZoom(next, anchor)
+      return
+    }
+    const { left, top } = scrollToKeep(anchor.x, anchor.y, anchor.vx, anchor.vy, scale, AREA_SHIFT)
+    scroller.scrollLeft = left
+    scroller.scrollTop = top
+  }
+
+  const trackTouch = (e: ReactPointerEvent<HTMLDivElement>) => {
+    if (e.pointerType === 'touch') touches.current.set(e.pointerId, { x: e.clientX, y: e.clientY })
+  }
+
+  // Fingers beside the canvas; those on it arrive through `onPointerDown`.
+  const onAreaPointerDown = (e: ReactPointerEvent<HTMLDivElement>) => {
+    if (e.pointerType !== 'touch' || pageRef.current?.contains(e.target as Node)) return
+    if (pointers.down(e, { outside: true, canPinch: canPinch(e) }) !== 'view') return
+    e.currentTarget.setPointerCapture(e.pointerId)
+    abandonGesture()
+    beginView()
+  }
+
+  const onAreaPointerMove = (e: ReactPointerEvent<HTMLDivElement>) => {
+    if (pointers.viewing.includes(e.pointerId)) moveView()
+  }
+
+  const onAreaPointerEnd = (e: ReactPointerEvent<HTMLDivElement>) => {
+    touches.current.delete(e.pointerId)
+    if (!pointers.viewing.includes(e.pointerId)) return
+    pointers.release(e)
+    beginView()
+  }
+
+  /** Whether the finger that went down first has barely begun its stroke. */
+  const canPinch = (e: { timeStamp: number }) => {
+    const p = press.current
+    if (!p || e.timeStamp - p.time > PINCH_MS) return false
+    const id = [...touches.current.keys()].find((k) => pointers.owns({ pointerId: k, pointerType: 'touch' }))
+    const now = id === undefined ? undefined : touches.current.get(id)
+    return now !== undefined && Math.hypot(now.x - p.clientX, now.y - p.clientY) < PINCH_PX
+  }
+
+  // --- The canvas ----------------------------------------------------------------
+
   const onPointerDown = (e: ReactPointerEvent<HTMLDivElement>) => {
     if (e.button !== 0 && e.button !== 2) return
     e.preventDefault()
-    const decision = pointers.down(e)
+    const decision = pointers.down(e, { canPinch: canPinch(e) })
     if (decision === 'ignore') return
+    if (decision === 'view') {
+      e.currentTarget.setPointerCapture(e.pointerId)
+      abandonGesture()
+      beginView()
+      return
+    }
     // A stroke still running here lost its pointer-up (capture lost, button
     // released outside the window): commit it rather than let the new
     // stroke drop it.
     if (decision === 'start' && engine.inGesture()) finishGesture()
     if (decision === 'replace') {
       // A finger (most likely the palm) was drawing when the Pencil landed.
-      stopAirbrush()
-      setTextDrag(null)
-      if (engine.inGesture()) engine.cancel()
+      abandonGesture()
     }
     // Captured from the start, so the owning pointer's up always arrives here.
     e.currentTarget.setPointerCapture(e.pointerId)
     const p = toImage(e)
+    press.current = { clientX: e.clientX, clientY: e.clientY, time: e.timeStamp, ...p, adjusting: false }
+    // The text tool acts on release, so it needs no wait.
+    if (e.pointerType === 'touch' && uiTool !== 'text') {
+      dropWaiting()
+      waiting.current = { start: () => startStroke(e, p), timer: setTimeout(startWaiting, TOUCH_WAIT_MS) }
+      return
+    }
+    startStroke(e, p)
+  }
+
+  const startStroke = (e: ReactPointerEvent<HTMLDivElement>, p: { x: number; y: number }) => {
     if (uiTool === 'magnifier') {
       zoomAt(e.button === 2 ? zoomOut(zoom) : zoomIn(zoom), e)
       return
@@ -158,6 +282,8 @@ export function Workspace(props: WorkspaceProps) {
     engine.setShift(e.shiftKey)
     engine.beginStroke(p.x, p.y, e.button)
     lastPoint.current = p
+    const grabbed = engine.overlay()
+    if (press.current) press.current.adjusting = grabbed.grips || grabbed.handles.length > 0
     if (state.tool === Tool.Brush && state.brush === Brush.Airbrush) {
       stopAirbrush()
       airbrush.current = setInterval(() => engine.tick(), AIRBRUSH_TICK_MS)
@@ -174,6 +300,10 @@ export function Workspace(props: WorkspaceProps) {
     if (textDrag) {
       setTextDrag({ ...textDrag, x1: p.x, y1: p.y })
       return
+    }
+    if (waiting.current && press.current) {
+      if (Math.hypot(e.clientX - press.current.clientX, e.clientY - press.current.clientY) < TOUCH_WAIT_PX) return
+      startWaiting()
     }
     if (!engine.inGesture()) return
     // The pointer-up never reached us: no pointer owns the gesture any more,
@@ -196,6 +326,7 @@ export function Workspace(props: WorkspaceProps) {
   const onPointerUp = (e: ReactPointerEvent<HTMLDivElement>) => {
     if (!pointers.owns(e)) return
     pointers.release(e)
+    startWaiting() // a quick tap
     const p = toImage(e)
     if (textDrag) {
       const box = textBoxFor(textDrag.x0, textDrag.y0, p.x, p.y, state.width, state.height)
@@ -213,6 +344,7 @@ export function Workspace(props: WorkspaceProps) {
   const onLostPointerCapture = (e: ReactPointerEvent<HTMLDivElement>) => {
     if (!pointers.owns(e)) return
     pointers.release(e)
+    dropWaiting()
     setTextDrag(null)
     finishGesture()
   }
@@ -220,10 +352,7 @@ export function Workspace(props: WorkspaceProps) {
   const onPointerCancel = (e: ReactPointerEvent<HTMLDivElement>) => {
     if (!pointers.owns(e)) return
     pointers.release(e)
-    stopAirbrush()
-    setTextDrag(null)
-    if (engine.inGesture()) engine.cancel()
-    lastPoint.current = null
+    abandonGesture()
   }
 
   // --- Canvas grips (resize the canvas) --------------------------------------
@@ -277,6 +406,12 @@ export function Workspace(props: WorkspaceProps) {
       <div
         className="scroller"
         ref={scrollerRef}
+        onPointerDownCapture={trackTouch}
+        onPointerMoveCapture={trackTouch}
+        onPointerDown={onAreaPointerDown}
+        onPointerMove={onAreaPointerMove}
+        onPointerUp={onAreaPointerEnd}
+        onPointerCancel={onAreaPointerEnd}
         onScroll={(e) => setScroll({ left: e.currentTarget.scrollLeft, top: e.currentTarget.scrollTop })}
         onWheel={(e) => {
           if (!(e.ctrlKey || e.metaKey)) return

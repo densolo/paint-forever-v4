@@ -36,6 +36,41 @@ describe('PointerFilter', () => {
     expect(f.down(finger(2))).toBe('start')
   })
 
+  it('turns two fingers into a view gesture while the stroke is young', () => {
+    const f = new PointerFilter()
+    f.down(finger(1))
+    expect(f.down(finger(2), { canPinch: true })).toBe('view')
+    expect(f.viewing).toEqual([1, 2])
+    expect(f.owns(finger(1))).toBe(false)
+    expect(f.down(finger(3), { canPinch: true })).toBe('ignore')
+    f.release(finger(1))
+    expect(f.viewing).toEqual([2]) // the finger left over doesn't draw
+    expect(f.owns(finger(2))).toBe(false)
+    expect(f.down(finger(4))).toBe('view') // and can pinch again
+    f.release(finger(2))
+    f.release(finger(4))
+    expect(f.busy).toBe(false)
+    expect(f.down(finger(5))).toBe('start')
+  })
+
+  it('moves the view with a finger beside the canvas', () => {
+    const f = new PointerFilter()
+    expect(f.down(mouse, { outside: true })).toBe('ignore')
+    expect(f.busy).toBe(false)
+    expect(f.down(finger(1), { outside: true })).toBe('view')
+    expect(f.down(finger(2))).toBe('view') // the second one on the canvas
+    expect(f.viewing).toEqual([1, 2])
+  })
+
+  it('lets a pen take over from two palm contacts', () => {
+    const f = new PointerFilter()
+    f.down(finger(1))
+    f.down(finger(2), { canPinch: true })
+    expect(f.down(pen(3))).toBe('replace')
+    expect(f.viewing).toEqual([])
+    expect(f.owns(pen(3))).toBe(true)
+  })
+
   it('treats the mouse as a single pointer', () => {
     const f = new PointerFilter()
     expect(f.down(mouse)).toBe('start')

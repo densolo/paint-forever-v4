@@ -1,6 +1,7 @@
-import { useMemo, useSyncExternalStore } from 'react'
+import { useMemo } from 'react'
 import { Engine, Shape, Tool } from '../canvas/engine'
 import { Dropdown, MenuItem } from './Dropdown'
+import { useMaxWidth } from './useMaxWidth'
 
 /** The gallery's shapes, in MS Paint's order, with their tooltips. */
 const SHAPES: [Shape, string][] = [
@@ -28,17 +29,7 @@ const ICON = 16
 
 /** Below this window width the gallery folds into one Shapes button, as MS
  * Paint's ribbon does when the window is narrow. */
-const NARROW = '(max-width: 1140px)'
-
-function subscribeNarrow(onChange: () => void): () => void {
-  const query = window.matchMedia(NARROW)
-  query.addEventListener('change', onChange)
-  return () => query.removeEventListener('change', onChange)
-}
-
-function useNarrow(): boolean {
-  return useSyncExternalStore(subscribeNarrow, () => window.matchMedia(NARROW).matches, () => false)
-}
+const NARROW = 1140
 
 /** SVG path data for a shape icon, drawn by the core's own geometry. */
 function iconPath(shape: Shape): string {
@@ -65,7 +56,7 @@ interface ShapeGalleryProps {
  * Outline and Fill menus next to it, as in MS Paint.
  */
 export function ShapeGallery(props: ShapeGalleryProps) {
-  const narrow = useNarrow()
+  const narrow = useMaxWidth(NARROW)
   if (!narrow) return <ShapePanel {...props} />
   const active = props.tool === Tool.Shape || props.tool === Tool.Line
   return (

@@ -251,6 +251,15 @@ button:disabled {
   padding: 4px;
 }
 
+/* A folded ribbon group: its usual buttons side by side in the popup. */
+.group-popup {
+  display: flex;
+  align-items: flex-start;
+  gap: 2px;
+  min-width: 0;
+  padding: 4px;
+}
+
 .shapes-icon {
   fill: none;
   stroke: #333;
@@ -507,6 +516,17 @@ select {
   background: conic-gradient(red, yellow, lime, cyan, blue, magenta, red);
 }
 
+/* An iPad mini held upright: a little tighter, so Edit colors still fits. */
+@media (max-width: 800px) {
+  .group {
+    padding: 0 2px;
+  }
+
+  .palette .swatch {
+    width: 16px;
+  }
+}
+
 /* --- Workspace ------------------------------------------------------------- */
 
 .workspace {
@@ -542,6 +562,8 @@ select {
   overflow: auto;
   min-width: 0;
   min-height: 0;
+  /* Fingers move and pinch the view in Workspace.tsx. */
+  touch-action: none;
 }
 
 .page-area {

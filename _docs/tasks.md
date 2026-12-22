@@ -11,7 +11,8 @@ Plans for larger tasks live in [plans/](plans/), named `YYYY-MM-DD-<slug>.md`. T
 
 ### Touch screens ([plan](plans/2026-12-20-touch.md))
 - [x] Touch basics: no page zoom or long-press callout, one drawing pointer (`canvas/pointerFilter.ts`), Pencil palm rejection.
-- [ ] Two-finger pan and pinch zoom.
+- [x] Two-finger pan and pinch zoom (2026-12-22).
+- [x] Clipboard and Image fold in windows up to 920 px wide, so Edit colors fits an upright iPad (2026-12-22).
 - [ ] Bigger grips for touch.
 - [ ] Touch versions of right-click and Shift.
 - [ ] Playwright touch tests; manual iPad pass.
@@ -31,6 +32,7 @@ Plans for larger tasks live in [plans/](plans/), named `YYYY-MM-DD-<slug>.md`. T
 - [ ] Release once approved (App Review, up to 48 h).
 
 ## Backlog
+- [ ] iPhone layout: a small tool bar at the bottom, with colors, brushes and size as panels; the ribbon is too wide to fold for it. Needs a plan.
 - [ ] Windows and Linux app with the Tauri shell (`paint-desktop`): a `Platform` for it (menus, clipboard, windows, as `desktopPlatform.ts` does for the Mac), Windows/Linux bundle targets, CI builds.
 - GitHub Pages copy (2026-12-21): app path-independent, `pages` and `e2e-pages` jobs in `deploy.yml`; goes live when the repo is public and Settings > Pages > Source is "GitHub Actions".
 

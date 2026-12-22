@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { DEFAULT_ZOOM, fitZoom, scrollToKeep, ZOOM_LEVELS, zoomIn, zoomOut, zoomScale, WheelZoom, WHEEL_ZOOM_STEP } from './zoom'
+import { DEFAULT_ZOOM, fitZoom, scrollToKeep, ZOOM_LEVELS, zoomIn, zoomOut, zoomScale, WheelZoom, WHEEL_ZOOM_STEP, pinchZoom } from './zoom'
 
 // Ported from ZoomTests.swift.
 describe('zoom', () => {
@@ -51,5 +51,22 @@ describe('WheelZoom', () => {
     expect(z.step(-30, 0, 0)).toBe(0)
     expect(z.step(-30, 0, 1000)).toBe(0)
     expect(z.step(-30, 0, 1010)).toBe(1)
+  })
+})
+
+describe('pinchZoom', () => {
+  it('follows the spread of the fingers through the levels', () => {
+    expect(pinchZoom(3, 3, 1)).toBe(3)
+    expect(pinchZoom(3, 3, 1.3)).toBe(3)
+    expect(pinchZoom(3, 3, 1.6)).toBe(4) // 200 %
+    expect(pinchZoom(3, 4, 3)).toBe(5) // 300 %
+    expect(pinchZoom(3, 3, 0.5)).toBe(2) // 50 %
+    expect(pinchZoom(3, 3, 100)).toBe(10)
+    expect(pinchZoom(3, 3, 0.001)).toBe(0)
+  })
+
+  it('does not flicker between two levels at the halfway point', () => {
+    expect(pinchZoom(3, 3, Math.SQRT2)).toBe(3)
+    expect(pinchZoom(3, 4, Math.SQRT2)).toBe(4)
   })
 })
