@@ -1,8 +1,10 @@
 import { useState, type PointerEvent as ReactPointerEvent } from 'react'
 import { COLOR_FORMATS, formatColor, parseColor, type ColorFormat } from '../canvas/colorCode'
+import { TRANSPARENT } from '../canvas/codec'
 import { hexToHsl, hslToHex, pickHue, type Hsl } from '../canvas/hsl'
 import { platform } from '../platform'
 import { COLOR_GRID, CUSTOM_SLOTS, PALETTE } from './palette'
+import { swatchBackground } from './ui'
 
 interface EditColorsDialogProps {
   color: string
@@ -28,7 +30,7 @@ export type ColorTab = 'grid' | 'spectrum'
  * browser starts its sliders at black whatever the color is.
  */
 export function EditColorsDialog({ color, customColors, tab, onTab, format, onFormat, onOk, onCancel }: EditColorsDialogProps) {
-  const [hsl, showHsl] = useState(() => hexToHsl(color))
+  const [hsl, showHsl] = useState(() => hexToHsl(color === TRANSPARENT ? '#000000' : color))
   /** The code being typed; null while the field shows the color's own code. */
   const [typed, setTyped] = useState<string | null>(null)
   const [copied, setCopied] = useState<'Copied' | 'Failed' | null>(null)
@@ -97,7 +99,13 @@ export function EditColorsDialog({ color, customColors, tab, onTab, format, onFo
           if (e.key === 'Escape') onCancel()
         }}
       >
-        <h2>Edit colors</h2>
+        <header>
+          <h2>Edit colors</h2>
+          <button type="button" className="transparent-color" title="Drawing with the transparent color clears the picture" aria-pressed={color === TRANSPARENT} onClick={() => onOk(TRANSPARENT)}>
+            <span className="swatch" style={{ background: swatchBackground(TRANSPARENT) }} />
+            Transparent
+          </button>
+        </header>
         <div className="palette">
           {[...PALETTE, Array.from({ length: CUSTOM_SLOTS }, (_, i) => customColors[i] ?? '')].map((row, r) => (
             <div className="palette-row" key={r}>
@@ -133,7 +141,7 @@ export function EditColorsDialog({ color, customColors, tab, onTab, format, onFo
               </div>
               <div className="color-compare">
                 <span>Old</span>
-                <span className="old" style={{ background: color }} />
+                <span className="old" style={{ background: swatchBackground(color) }} />
                 <span className="new" style={{ background: hex }} />
                 <span>New</span>
               </div>

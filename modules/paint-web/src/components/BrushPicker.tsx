@@ -1,6 +1,6 @@
 import { useEffect, useRef } from 'react'
 import { Brush, Engine } from '../canvas/engine'
-import { hexToRgb } from '../canvas/codec'
+import { hexToRgb, TRANSPARENT } from '../canvas/codec'
 import { Dropdown } from './Dropdown'
 import { Icon } from './icons'
 
@@ -20,8 +20,9 @@ const BRUSHES: [Brush, string][] = [
 const SAMPLE_W = 120
 const SAMPLE_H = 56
 
-/** Color 1, or black when Color 1 is too light to see on the white tile. */
+/** Color 1, or black when Color 1 can't be seen on the white tile. */
 function sampleColor(primary: string): string {
+  if (primary === TRANSPARENT) return '#000000'
   const [r, g, b] = hexToRgb(primary)
   const luminance = (0.2126 * r + 0.7152 * g + 0.0722 * b) / 255
   return luminance > 0.85 ? '#000000' : primary

@@ -100,10 +100,10 @@ fn average(src: &Bitmap, x0: f64, y0: f64, x1: f64, y1: f64) -> Rgba {
 }
 
 /// Skews the image by angles in degrees; the canvas grows to fit and the
-/// exposed corners are white (Swift's `ImageSkewUtils.skewImage`). A
+/// exposed corners are `background`, white in Swift (Swift's `ImageSkewUtils.skewImage`). A
 /// positive horizontal angle moves the top to the right, a positive
 /// vertical angle moves the right side up, as in MS Paint.
-pub fn skew(src: &Bitmap, horizontal: f64, vertical: f64) -> Bitmap {
+pub fn skew(src: &Bitmap, horizontal: f64, vertical: f64, background: Rgba) -> Bitmap {
     let kx = horizontal.to_radians().tan();
     let ky = vertical.to_radians().tan();
     let (w, h) = (src.width() as f64, src.height() as f64);
@@ -114,7 +114,7 @@ pub fn skew(src: &Bitmap, horizontal: f64, vertical: f64) -> Bitmap {
     let off_x = if kx < 0.0 { (h * kx).abs() } else { 0.0 };
     let off_y = if ky < 0.0 { (w * ky).abs() } else { 0.0 };
     let det = 1.0 - kx * ky;
-    let mut out = Bitmap::new(nw as u32, nh as u32, Rgba::WHITE);
+    let mut out = Bitmap::new(nw as u32, nh as u32, background);
     for ty in 0..nh as i32 {
         // Center of the destination pixel, bottom-left origin.
         let by = nh - ty as f64 - 0.5 - off_y;
@@ -136,9 +136,9 @@ pub fn skew(src: &Bitmap, horizontal: f64, vertical: f64) -> Bitmap {
 }
 
 /// Changes the canvas size, keeping the picture at the top-left corner:
-/// new areas are white, areas past the new edges are cut off.
-pub fn canvas_size(src: &Bitmap, w: u32, h: u32) -> Bitmap {
-    let mut out = Bitmap::new(w.max(1), h.max(1), Rgba::WHITE);
+/// new areas are `background`, areas past the new edges are cut off.
+pub fn canvas_size(src: &Bitmap, w: u32, h: u32, background: Rgba) -> Bitmap {
+    let mut out = Bitmap::new(w.max(1), h.max(1), background);
     if let Some(keep) = out.clip(src.bounds()) {
         out.write_rect(keep, &src.copy_rect(keep));
     }

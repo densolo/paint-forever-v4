@@ -115,6 +115,7 @@ describe('window.paintForever', () => {
     expect(parseColor('ff8800', 't')).toBe('#ff8800')
     expect(parseColor('#f80', 't')).toBe('#ff8800')
     expect(parseColor('Red', 't')).toBe('#ff0000')
+    expect(parseColor('Transparent', 't')).toBe('transparent')
   })
 
   it('is installed on window and removed again', async () => {

@@ -16,6 +16,22 @@ impl Rgba {
         self.0[3]
     }
 
+    /// A color that clears the picture where it is drawn (Color 1 or Color 2
+    /// set to transparent).
+    pub fn is_transparent(&self) -> bool {
+        self.alpha() == 0
+    }
+
+    /// This pixel with `amount` (0–255) of it removed. Pixels with nothing
+    /// left all become `TRANSPARENT`, so they count as one color.
+    pub fn cut(self, amount: u8) -> Rgba {
+        let left = (self.alpha() as u32 * (255 - amount as u32) + 127) / 255;
+        if left == 0 {
+            return Rgba::TRANSPARENT;
+        }
+        Rgba([self.0[0], self.0[1], self.0[2], left as u8])
+    }
+
     /// Composites `self` (source) over `dst` with the unpremultiplied
     /// "source over" operator.
     pub fn over(self, dst: Rgba) -> Rgba {

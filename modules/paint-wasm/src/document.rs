@@ -19,7 +19,7 @@ use crate::tools::{
 };
 
 pub struct Document {
-    /// The committed picture, opaque.
+    /// The committed picture; opaque unless parts were cleared or opened so.
     image: Layer,
     /// The active tool's work in progress, transparent where untouched.
     preview: Layer,
@@ -80,6 +80,22 @@ impl Document {
 
     pub fn preview(&self) -> &Bitmap {
         self.preview.bitmap()
+    }
+
+    /// The committed pixels of `rect` without what the preview cuts, for the
+    /// display to show under the preview; `None` while nothing is cut.
+    pub fn cut_image(&self, rect: Rect) -> Option<Bitmap> {
+        let rect = self.image.bitmap().clip(rect)?;
+        if !self.preview.is_cutting() {
+            return None;
+        }
+        let mut out = self.image.bitmap().crop(rect, Rgba::TRANSPARENT);
+        for y in 0..rect.h {
+            if let Some(amounts) = self.preview.cut_row(rect.y + y, rect.x, rect.right()) {
+                out.cut_row(0, y, amounts);
+            }
+        }
+        Some(out)
     }
 
     pub fn settings(&self) -> &Settings {
@@ -423,7 +439,7 @@ impl Document {
             return;
         }
         self.settle();
-        let skewed = ops::skew(self.image.bitmap(), horizontal, vertical);
+        let skewed = ops::skew(self.image.bitmap(), horizontal, vertical, self.background());
         self.replace_image(skewed, true);
     }
 
@@ -434,8 +450,18 @@ impl Document {
             return;
         }
         self.settle();
-        let resized = ops::canvas_size(self.image.bitmap(), width, height);
+        let resized = ops::canvas_size(self.image.bitmap(), width, height, self.background());
         self.replace_image(resized, true);
+    }
+
+    /// What new area of a growing picture gets: white, or nothing when Color 2
+    /// is transparent.
+    fn background(&self) -> Rgba {
+        if self.settings.secondary.is_transparent() {
+            Rgba::TRANSPARENT
+        } else {
+            Rgba::WHITE
+        }
     }
 
     /// Replaces the document with an opened image or a new blank one. No
@@ -556,12 +582,18 @@ impl Document {
         }
     }
 
-    /// Bakes the preview into the image and records a patch
+    /// Bakes the preview into the image (removes what it cuts, then blends it
+    /// over) and records a patch
     /// (Swift's `InstrumentUtils.persistInstrument`).
     fn commit(&mut self) {
         self.with_tool(|tool, ctx| tool.finish(ctx));
         if let Some(rect) = self.preview.content() {
             let before = self.image.bitmap().copy_rect(rect);
+            for y in rect.y..rect.bottom() {
+                if let Some(amounts) = self.preview.cut_row(y, rect.x, rect.right()) {
+                    self.image.bitmap_mut().cut_row(rect.x, y, amounts);
+                }
+            }
             self.image
                 .bitmap_mut()
                 .blend_from(self.preview.bitmap(), rect);

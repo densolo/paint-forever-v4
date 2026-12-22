@@ -48,15 +48,15 @@ fn scale_up_is_nearest_neighbor() {
 
 #[test]
 fn canvas_size_keeps_the_top_left() {
-    let c = canvas_size(&marked(), 6, 3);
+    let c = canvas_size(&marked(), 6, 3, Rgba::WHITE);
     assert_eq!(c.get(0, 0), Some(Rgba::rgb(255, 0, 0)));
     assert_eq!(c.get(5, 2), Some(Rgba::WHITE));
-    let small = canvas_size(&marked(), 2, 1);
+    let small = canvas_size(&marked(), 2, 1, Rgba::WHITE);
     assert_eq!((small.width(), small.height()), (2, 1));
 }
 
 #[test]
 fn zero_skew_is_identity() {
-    let s = skew(&marked(), 0.0, 0.0);
+    let s = skew(&marked(), 0.0, 0.0, Rgba::WHITE);
     assert_eq!(s, marked());
 }

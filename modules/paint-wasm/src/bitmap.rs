@@ -156,6 +156,18 @@ impl Bitmap {
         }
     }
 
+    /// Removes `amounts` (one byte per pixel) from the pixels of row `y`
+    /// starting at `x`; the range must be inside the bitmap.
+    pub fn cut_row(&mut self, x: i32, y: i32, amounts: &[u8]) {
+        let start = (y as usize * self.width as usize + x as usize) * 4;
+        let row = &mut self.data[start..start + amounts.len() * 4];
+        for (px, &amount) in row.as_chunks_mut::<4>().0.iter_mut().zip(amounts) {
+            if amount > 0 {
+                *px = Rgba(*px).cut(amount).0;
+            }
+        }
+    }
+
     /// Composites `src` over `self` inside `rect`. Both bitmaps must have the
     /// same size.
     pub fn blend_from(&mut self, src: &Bitmap, rect: Rect) {

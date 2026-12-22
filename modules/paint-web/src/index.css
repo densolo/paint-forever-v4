@@ -10,6 +10,8 @@
   --accent: #1979ca;
   --workspace: #c8d1e0;
   --text: #222;
+  /* What shows through a transparent picture or color: 8 px squares. */
+  --checkers: repeating-conic-gradient(#d4d4d4 0 25%, #fff 0 50%) 0 0 / 16px 16px;
 }
 
 html,

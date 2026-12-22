@@ -5,7 +5,7 @@
 //! The region is computed on the committed image and painted into the
 //! preview, so the fill is committed (and undone) like any stroke.
 
-use super::{Button, Outcome, Tool, ToolContext};
+use super::{plot_pixel, Button, Outcome, Tool, ToolContext};
 use crate::bitmap::Bitmap;
 use crate::color::Rgba;
 use crate::geom::{Point, Rect};
@@ -20,10 +20,9 @@ impl Tool for FillTool {
         let (x, y) = p.pixel();
         let color = ctx.settings.color(button);
         if let Some((spans, bounds)) = flood_region(ctx.image, x, y, color) {
-            let bitmap = ctx.preview.bitmap_mut();
             for (y, x0, x1) in spans {
                 for x in x0..x1 {
-                    bitmap.set(x, y, color);
+                    plot_pixel(ctx.preview, x, y, color);
                 }
             }
             ctx.preview.mark(Some(bounds));
@@ -49,19 +48,25 @@ impl Tool for FillTool {
 /// A horizontal run of pixels: `(y, x_start, x_end)`, ends inclusive.
 type Span = (i32, i32, i32);
 
+/// Whether two pixels are one color to Fill. A fully transparent pixel of an
+/// opened file can carry any color underneath; nobody can see it.
+fn same(a: Rgba, b: Rgba) -> bool {
+    a == b || (a.is_transparent() && b.is_transparent())
+}
+
 /// The horizontal spans of the region 4-connected to
 /// (x, y) that shares its color, with their bounds. `None` if (x, y) is
 /// outside the image or already has `replacement`.
 fn flood_region(image: &Bitmap, x: i32, y: i32, replacement: Rgba) -> Option<(Vec<Span>, Rect)> {
     let target = image.get(x, y)?;
-    if target == replacement {
+    if same(target, replacement) {
         return None;
     }
     let width = image.width() as i32;
     let height = image.height() as i32;
     let mut visited = vec![false; (width * height) as usize];
     let matches = |visited: &[bool], x: i32, y: i32| {
-        !visited[(y * width + x) as usize] && image.get(x, y) == Some(target)
+        !visited[(y * width + x) as usize] && image.get(x, y).is_some_and(|c| same(c, target))
     };
     let mut spans = Vec::new();
     let (mut x0b, mut y0b, mut x1b, mut y1b) = (x, y, x, y);

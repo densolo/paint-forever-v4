@@ -396,6 +396,16 @@ impl Stroke {
             return;
         };
         let [r, g, b, a] = self.color.0;
+        if self.color.is_transparent() {
+            for y in area.y..area.bottom() {
+                for x in area.x..area.right() {
+                    let alpha = self.alpha((y * self.width + x) as usize);
+                    ctx.preview.cut(x, y, (alpha * 255.0).round() as u8);
+                }
+            }
+            ctx.preview.mark(Some(area));
+            return;
+        }
         let bitmap = ctx.preview.bitmap_mut();
         for y in area.y..area.bottom() {
             for x in area.x..area.right() {

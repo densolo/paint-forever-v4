@@ -1,6 +1,6 @@
 import init, { Brush, brush_sample, brush_thicknesses, Editor, Rotation, Shape, shape_outline, Tool } from '../wasm/paint_wasm.js'
 import type { Call, CallLog, Entry } from './callLog'
-import { fromBase64, hexToRgb, rgbToHex, toBase64 } from './codec'
+import { colorToRgba, fromBase64, hexToRgb, rgbaToColor, toBase64 } from './codec'
 import { History, type Step, type Swapped } from './history'
 import type { Snapshot } from './persistence/snapshotStore'
 
@@ -21,6 +21,7 @@ export interface DirtyRect {
 export interface Settings {
   tool: Tool
   brush: Brush
+  /** Color 1 and Color 2: `#rrggbb`, or `transparent`, which clears. */
   primary: string
   secondary: string
   /** Which color a palette click or a picker left-click sets: Color 1 or 2. */
@@ -179,11 +180,11 @@ export class Engine {
   }
 
   setPrimaryColor(hex: string): void {
-    this.run(['primary', ...hexToRgb(hex)])
+    this.run(['primary', ...colorToRgba(hex)])
   }
 
   setSecondaryColor(hex: string): void {
-    this.run(['secondary', ...hexToRgb(hex)])
+    this.run(['secondary', ...colorToRgba(hex)])
   }
 
   /** Sets the active color slot's color (a palette click). */
@@ -316,7 +317,7 @@ export class Engine {
     }
   }
 
-  /** The canvas grips: keeps the top-left, fills new area with white. */
+  /** The canvas grips: keeps the top-left, fills new area with white, or leaves it transparent if Color 2 is. */
   setCanvasSize(width: number, height: number): void {
     this.run(['canvasSize', Math.max(1, Math.round(width)), Math.max(1, Math.round(height))])
   }
@@ -447,6 +448,16 @@ export class Engine {
     return new ImageData(view, this.width, this.height)
   }
 
+  /**
+   * The image's pixels in `rect` (inside the image) without what the work in
+   * progress clears, or null while it clears nothing. The canvas shows these
+   * instead of the image layer: a layer on top can't make a hole in it.
+   */
+  cutPixels({ x, y, w, h }: DirtyRect): Uint8Array | null {
+    const pixels = this.editor.cut_image(x, y, w, h)
+    return pixels.length > 0 ? pixels : null
+  }
+
   // --- Lifetime --------------------------------------------------------------
 
   /** Stops accepting actions, flushes the log and frees the WASM editor. */
@@ -507,8 +518,8 @@ export class Engine {
     const e = this.editor
     e.set_tool(s.tool)
     e.set_brush(s.brush)
-    e.set_primary_color(...hexToRgb(s.primary))
-    e.set_secondary_color(...hexToRgb(s.secondary))
+    e.set_primary_color(...colorToRgba(s.primary))
+    e.set_secondary_color(...colorToRgba(s.secondary))
     e.set_line_thickness(s.lineThickness)
     e.set_eraser_thickness(s.eraserThickness)
     e.set_brush_thickness(s.brushThickness)
@@ -527,12 +538,12 @@ export class Engine {
         set({ tool: call[1] })
         break
       case 'primary':
-        e.set_primary_color(call[1], call[2], call[3])
-        set({ primary: rgbToHex(call[1], call[2], call[3]) })
+        e.set_primary_color(call[1], call[2], call[3], call[4] ?? 255)
+        set({ primary: rgbaToColor(call[1], call[2], call[3], call[4]) })
         break
       case 'secondary':
-        e.set_secondary_color(call[1], call[2], call[3])
-        set({ secondary: rgbToHex(call[1], call[2], call[3]) })
+        e.set_secondary_color(call[1], call[2], call[3], call[4] ?? 255)
+        set({ secondary: rgbaToColor(call[1], call[2], call[3], call[4]) })
         break
       case 'slot':
         set({ slot: call[1] })
@@ -669,15 +680,15 @@ export class Engine {
    */
   private applyPickedColors(): void {
     const picked = this.editor.take_picked_colors()
-    for (let i = 0; i + 3 < picked.length; i += 4) {
-      const [r, g, b, button] = [picked[i], picked[i + 1], picked[i + 2], picked[i + 3]]
-      const hex = rgbToHex(r, g, b)
+    for (let i = 0; i + 4 < picked.length; i += 5) {
+      const [r, g, b, a, button] = picked.subarray(i, i + 5)
+      const color = rgbaToColor(r, g, b, a)
       if (button === 2 || this.settings.slot === 2) {
-        this.editor.set_secondary_color(r, g, b)
-        this.settings = { ...this.settings, secondary: hex }
+        this.editor.set_secondary_color(r, g, b, a)
+        this.settings = { ...this.settings, secondary: color }
       } else {
-        this.editor.set_primary_color(r, g, b)
-        this.settings = { ...this.settings, primary: hex }
+        this.editor.set_primary_color(r, g, b, a)
+        this.settings = { ...this.settings, primary: color }
       }
     }
   }

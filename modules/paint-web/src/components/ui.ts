@@ -1,3 +1,4 @@
+import { TRANSPARENT } from '../canvas/codec'
 import { DEFAULT_TEXT_STYLE, textHeight, type TextStyle } from '../canvas/textRaster'
 
 /** Tools that live in the web layer: the core has no tool for them. */
@@ -70,4 +71,9 @@ export const PRIVACY_URL = page('privacy')
 /** Opens the help page in a new tab (the ? button, File > Help, F1). */
 export function openHelp(): void {
   window.open(HELP_URL, '_blank', 'noopener')
+}
+
+/** A color's CSS background: checkers for the transparent one. */
+export function swatchBackground(color: string): string {
+  return color === TRANSPARENT ? 'var(--checkers)' : color
 }

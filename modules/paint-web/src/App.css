@@ -748,7 +748,8 @@ select {
 
 .page {
   position: absolute;
-  background: #fff;
+  /* Seen only where the picture is transparent; never saved with it. */
+  background: var(--checkers);
   box-shadow: 0 0 4px rgba(0, 0, 0, 0.25);
   /* Touches draw: no scrolling, zooming or long-press callout here. */
   touch-action: none;
@@ -964,6 +965,29 @@ select {
 .edit-colors-dialog .palette .swatch {
   flex: 1;
   height: 32px;
+}
+
+.edit-colors-dialog header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 8px;
+}
+
+.edit-colors-dialog header h2 {
+  margin: 0;
+}
+
+.transparent-color {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  height: 28px;
+}
+
+.transparent-color .swatch {
+  width: 18px;
+  height: 18px;
 }
 
 .color-tabs {

@@ -4,7 +4,7 @@ Paint Forever (https://paint-forever.dc8.app) is a simple paint program in the b
 
 - Every call acts like the UI: the result appears on screen, each drawing call is **one undo step**, and the drawing is saved for the tab (it survives a reload).
 - Coordinates are **image pixels**, origin at the **top-left**. Points are `[x, y]` or `{x, y}`.
-- Colors are `#rrggbb`, `#rgb` or an opaque CSS color name (`red`).
+- Colors are `#rrggbb`, `#rgb`, an opaque CSS color name (`red`), or `transparent`: drawing with it clears the picture (`fill(0, 0, { color: 'transparent' })` on a new image gives a transparent one). Text can't be transparent.
 - A drawing call selects the tool it needs and puts the previous tool back afterwards. `color`, `size`, `outline` and `fill` options change those settings, as picking them in the ribbon would.
 - Bad arguments throw an `Error` saying what was expected.
 - API version: `paintForever.version` (currently 1).
@@ -40,7 +40,7 @@ Paint Forever (https://paint-forever.dc8.app) is a simple paint program in the b
 | `deleteSelection()` | Clears the selection to Color 2. |
 | `crop()` | Crops the image to the selection. |
 | `rotate(kind)` | `right`, `left`, `180`, `flip-vertical`, `flip-horizontal`: the selection if there is one, else the image. |
-| `resizeCanvas(width, height)` | New canvas size; content stays at the top-left, new area is Color 2. |
+| `resizeCanvas(width, height)` | New canvas size; content stays at the top-left, new area is white, or transparent if Color 2 is. |
 | `newImage(width?, height?)` | A new white image. **Clears the undo history.** |
 | `undo()`, `redo()` | One step back or forward. |
 

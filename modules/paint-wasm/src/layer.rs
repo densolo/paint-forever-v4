@@ -8,11 +8,19 @@ use crate::geom::{union_into, Rect};
 /// - `content`: everything painted since the last `clear`, which is what a
 ///   commit blends and what an undo step stores;
 /// - `damage`: everything changed since the display last took it.
+///
+/// The preview also has a cut mask: how much of the image below a commit
+/// removes from each pixel before it blends the bitmap (drawing with the
+/// transparent color, the hole a moved selection leaves).
 #[derive(Clone, Debug)]
 pub struct Layer {
     bitmap: Bitmap,
     content: Option<Rect>,
     damage: Option<Rect>,
+    /// One byte per pixel, empty until the first cut.
+    cut: Vec<u8>,
+    /// Whether `cut` holds anything since the last `clear`.
+    cutting: bool,
 }
 
 impl Layer {
@@ -21,6 +29,8 @@ impl Layer {
             bitmap: Bitmap::new(width, height, fill),
             content: None,
             damage: None,
+            cut: Vec::new(),
+            cutting: false,
         }
     }
 
@@ -30,6 +40,8 @@ impl Layer {
             bitmap,
             content: None,
             damage: None,
+            cut: Vec::new(),
+            cutting: false,
         }
     }
 
@@ -71,11 +83,47 @@ impl Layer {
         }
     }
 
+    /// Sets how much of the image below is removed at a pixel, and drops what
+    /// the layer had there. The caller reports the changed area with `mark`.
+    /// Returns false outside the layer.
+    pub fn cut(&mut self, x: i32, y: i32, amount: u8) -> bool {
+        if !self.bitmap.set(x, y, Rgba::TRANSPARENT) {
+            return false;
+        }
+        let width = self.bitmap.width() as usize;
+        if self.cut.is_empty() {
+            self.cut = vec![0; width * self.bitmap.height() as usize];
+        }
+        self.cut[y as usize * width + x as usize] = amount;
+        self.cutting = true;
+        true
+    }
+
+    /// The cut amounts of row `y` from `x0` to `x1`, or `None` if nothing is
+    /// cut. The range must be inside the layer.
+    pub fn cut_row(&self, y: i32, x0: i32, x1: i32) -> Option<&[u8]> {
+        let start = y as usize * self.bitmap.width() as usize;
+        self.cutting
+            .then(|| &self.cut[start + x0 as usize..start + x1 as usize])
+    }
+
+    pub fn is_cutting(&self) -> bool {
+        self.cutting
+    }
+
     /// Erases the content to transparent and forgets it. The erased area
     /// counts as damage.
     pub fn clear(&mut self) {
         if let Some(rect) = self.content.take() {
             self.bitmap.fill_rect(rect, Rgba::TRANSPARENT);
+            if self.cutting {
+                let width = self.bitmap.width() as usize;
+                for y in rect.y..rect.bottom() {
+                    let start = y as usize * width;
+                    self.cut[start + rect.x as usize..start + rect.right() as usize].fill(0);
+                }
+                self.cutting = false;
+            }
             union_into(&mut self.damage, Some(rect));
         }
     }

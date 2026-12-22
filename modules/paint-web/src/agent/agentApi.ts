@@ -11,6 +11,7 @@
  * puts the previously selected tool back. `color`, `size`, `outline` and
  * `fill` options change those settings the way the ribbon does.
  */
+import { TRANSPARENT } from '../canvas/codec'
 import { Brush, Engine, Rotation, Shape, Tool } from '../canvas/engine'
 import { encodePng } from '../canvas/files'
 import { cssFont, DEFAULT_TEXT_STYLE, LINE_HEIGHT, renderText, wrapLines, type TextStyle } from '../canvas/textRaster'
@@ -127,6 +128,14 @@ export function createAgentApi(engine: Engine) {
   function applyStroke(options: StrokeOptions | undefined, method: string): void {
     if (options?.color !== undefined) engine.setPrimaryColor(parseColor(options.color, method))
     if (options?.size !== undefined) engine.setSize(size(options.size, method))
+  }
+
+  /** Letters can't be transparent: a transparent Color 1 writes black. */
+  function textColor(option: string | undefined): string {
+    if (option === undefined) return engine.getState().primary === TRANSPARENT ? '#000000' : engine.getState().primary
+    const color = parseColor(option, 'text')
+    if (color === TRANSPARENT) throw new Error('paintForever.text: the text color can\'t be transparent')
+    return color
   }
 
   function stroke(points: PointInput[], method: string, ticks = 0): void {
@@ -274,6 +283,7 @@ export function createAgentApi(engine: Engine) {
     /** Text with its box's top-left at (x, y), as one undo step. Returns the box it used. */
     text(x: number, y: number, text: string, options?: TextOptions): Box {
       if (typeof text !== 'string' || text.length === 0) throw new Error('paintForever.text: text must be a non-empty string')
+      const background = options?.background === undefined ? null : parseColor(options.background, 'text')
       const style: TextStyle = {
         ...DEFAULT_TEXT_STYLE,
         family: options?.family ?? DEFAULT_TEXT_STYLE.family,
@@ -281,8 +291,8 @@ export function createAgentApi(engine: Engine) {
         bold: options?.bold ?? false,
         italic: options?.italic ?? false,
         underline: options?.underline ?? false,
-        color: options?.color === undefined ? engine.getState().primary : parseColor(options.color, 'text'),
-        background: options?.background === undefined ? null : parseColor(options.background, 'text'),
+        color: textColor(options?.color),
+        background: background === TRANSPARENT ? null : background,
       }
       const ctx = document.createElement('canvas').getContext('2d')!
       ctx.font = cssFont(style)
@@ -442,10 +452,11 @@ const COLOR_NAMES: Record<string, string> = {
   magenta: '#ff00ff', fuchsia: '#ff00ff', navy: '#000080', teal: '#008080', maroon: '#800000', olive: '#808000',
 }
 
-/** `#rrggbb` from `#rrggbb`, `rrggbb`, `#rgb` or a CSS color name. */
+/** `#rrggbb` from `#rrggbb`, `rrggbb`, `#rgb` or a CSS color name; `transparent` stays. */
 export function parseColor(value: unknown, method: string): string {
   if (typeof value === 'string') {
     const v = value.trim()
+    if (v.toLowerCase() === TRANSPARENT) return TRANSPARENT
     const named = COLOR_NAMES[v.toLowerCase()]
     if (named) return named
     const long = /^#?([0-9a-f]{6})$/i.exec(v)
@@ -461,5 +472,5 @@ export function parseColor(value: unknown, method: string): string {
       }
     }
   }
-  throw new Error(`paintForever.${method}: color ${JSON.stringify(value)} isn't understood; use #rrggbb, #rgb or an opaque CSS color name`)
+  throw new Error(`paintForever.${method}: color ${JSON.stringify(value)} isn't understood; use #rrggbb, #rgb, an opaque CSS color name or transparent`)
 }

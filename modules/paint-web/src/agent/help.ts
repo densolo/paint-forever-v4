@@ -8,7 +8,8 @@
 const OVERVIEW = `Paint Forever page API: window.paintForever (version 1)
 
 Coordinates are image pixels, origin top-left; points are [x, y] or {x, y}.
-Colors: #rrggbb, #rgb or a CSS color name. Each drawing call is one undo step.
+Colors: #rrggbb, #rgb, a CSS color name, or transparent (clears the picture).
+Each drawing call is one undo step.
 A drawing call selects the tool it needs and puts the previous tool back;
 color, size, outline and fill options change those settings like the ribbon.
 
@@ -60,7 +61,8 @@ line(x0, y0, x1, y1, {color, size}): straight line, both ends included.`,
   rotate: `rotate(kind): right, left, 180, flip-vertical, flip-horizontal.
   Rotates the selection if there is one, else the whole image.
 select(x, y, width, height), selectAll(), deleteSelection() (to Color 2), crop().
-resizeCanvas(width, height): content stays top-left, new area is Color 2.
+resizeCanvas(width, height): content stays top-left, new area is white,
+  or transparent if Color 2 is.
 newImage(width, height): a new white image; clears the undo history.`,
   getimage: `await getImage(region?): the image (or region {x, y, width, height})
   as a PNG data URL. A floating, uncommitted selection isn't included.

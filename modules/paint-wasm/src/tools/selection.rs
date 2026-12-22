@@ -14,7 +14,7 @@
 //!   see-through (`selectionTransparent`).
 
 use super::frame::{match_grip, resize_or_move, Grip};
-use super::{Button, Outcome, Overlay, Settings, Tool, ToolContext};
+use super::{plot_pixel, Button, Outcome, Overlay, Settings, Tool, ToolContext};
 use crate::bitmap::Bitmap;
 use crate::color::Rgba;
 use crate::geom::{union_into, Point, Rect, RectF};
@@ -248,13 +248,12 @@ impl SelectionTool {
         let secondary = ctx.settings.secondary;
         let mut changed: Option<Rect> = None;
         if let Some(source) = &floating.source {
-            let bitmap = ctx.preview.bitmap_mut();
             for i in 0..source.rect.area() {
                 let inside = source.mask.as_ref().is_none_or(|m| m[i]);
                 if inside {
                     let x = source.rect.x + i as i32 % source.rect.w;
                     let y = source.rect.y + i as i32 / source.rect.w;
-                    bitmap.set(x, y, secondary);
+                    plot_pixel(ctx.preview, x, y, secondary);
                 }
             }
             union_into(&mut changed, Some(source.rect));

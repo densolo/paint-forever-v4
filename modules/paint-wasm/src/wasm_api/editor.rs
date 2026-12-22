@@ -50,18 +50,28 @@ impl Editor {
         self.doc.preview().data().as_ptr()
     }
 
+    /// The image's pixels in a rectangle inside it, without what the work in
+    /// progress clears (drawing with the transparent color); empty while it
+    /// clears nothing, and the image shows as it is.
+    pub fn cut_image(&self, x: i32, y: i32, w: i32, h: i32) -> Vec<u8> {
+        Rect::new(x, y, w, h)
+            .and_then(|rect| self.doc.cut_image(rect))
+            .map_or_else(Vec::new, Bitmap::into_data)
+    }
+
     // --- Settings ------------------------------------------------------------
 
     pub fn set_tool(&mut self, tool: Tool) {
         self.doc.set_tool(tool.into());
     }
 
-    pub fn set_primary_color(&mut self, r: u8, g: u8, b: u8) {
-        self.doc.set_primary(Rgba::rgb(r, g, b));
+    /// `a` is 255, or 0 for the transparent color, which clears.
+    pub fn set_primary_color(&mut self, r: u8, g: u8, b: u8, a: u8) {
+        self.doc.set_primary(Rgba([r, g, b, a]));
     }
 
-    pub fn set_secondary_color(&mut self, r: u8, g: u8, b: u8) {
-        self.doc.set_secondary(Rgba::rgb(r, g, b));
+    pub fn set_secondary_color(&mut self, r: u8, g: u8, b: u8, a: u8) {
+        self.doc.set_secondary(Rgba([r, g, b, a]));
     }
 
     pub fn set_line_thickness(&mut self, thickness: u32) {
@@ -191,14 +201,15 @@ impl Editor {
     }
 
     /// Colors picked since the last call, flattened as
-    /// `[r, g, b, button, r, g, b, button, ...]` (button 2 = secondary).
+    /// `[r, g, b, a, button, ...]` (button 2 = secondary).
     pub fn take_picked_colors(&mut self) -> Vec<u8> {
         let mut out = Vec::new();
         for event in self.doc.take_events() {
             match event {
                 Event::ColorPicked { color, button } => {
                     let b = if button == Button::Secondary { 2 } else { 0 };
-                    out.extend([color.0[0], color.0[1], color.0[2], b]);
+                    out.extend(color.0);
+                    out.push(b);
                 }
             }
         }

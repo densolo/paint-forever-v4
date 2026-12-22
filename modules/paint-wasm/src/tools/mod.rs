@@ -225,15 +225,24 @@ pub fn make_tool(id: ToolId) -> Box<dyn Tool> {
     }
 }
 
+/// Writes one pixel of a tool's work into the preview: the color, or a cut
+/// if the color is transparent. The caller marks the changed area.
+pub fn plot_pixel(layer: &mut Layer, x: i32, y: i32, color: Rgba) -> bool {
+    if color.is_transparent() {
+        layer.cut(x, y, 255)
+    } else {
+        layer.bitmap_mut().set(x, y, color)
+    }
+}
+
 /// Runs a rasterizer that plots pixels, writing them into `layer` in
 /// `color`, and records the changed area once.
 pub fn paint(layer: &mut Layer, color: Rgba, draw: impl FnOnce(&mut dyn FnMut(i32, i32))) {
     let mut bounds: Option<Rect> = None;
     let mut min_max: Option<(i32, i32, i32, i32)> = None;
     {
-        let bitmap = layer.bitmap_mut();
         let mut plot = |x: i32, y: i32| {
-            if bitmap.set(x, y, color) {
+            if plot_pixel(layer, x, y, color) {
                 min_max = Some(match min_max {
                     Some((x0, y0, x1, y1)) => (x0.min(x), y0.min(y), x1.max(x), y1.max(y)),
                     None => (x, y, x, y),

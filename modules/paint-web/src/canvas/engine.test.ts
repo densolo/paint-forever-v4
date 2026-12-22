@@ -161,6 +161,31 @@ describe('Engine on the WASM core', () => {
     expect(pixel(e, 10, 10)).toEqual(BLACK)
   })
 
+  it('the transparent color clears, is picked back, and new area follows Color 2', async () => {
+    const e = await engine()
+    e.setPrimaryColor('transparent')
+    e.setTool(Tool.Fill)
+    expect(e.cutPixels({ x: 0, y: 0, w: 10, h: 10 })).toBeNull()
+    e.beginStroke(5, 5, 0)
+    // The hole shows before the release; the image has it after.
+    expect([...e.cutPixels({ x: 0, y: 0, w: 1, h: 1 })!]).toEqual([0, 0, 0, 0])
+    expect([...e.copyImageRect(0, 0, 1, 1)]).toEqual([255, 255, 255, 255])
+    e.endStroke(5, 5)
+    expect([...e.copyImageRect(0, 0, 1, 1)]).toEqual([0, 0, 0, 0])
+    e.setPrimaryColor('#123456')
+    e.setTool(Tool.Picker)
+    e.beginStroke(5, 5, 0)
+    e.endStroke(5, 5)
+    expect(e.getState().primary).toBe('transparent')
+    e.setSecondaryColor('transparent')
+    const w = e.width
+    e.setCanvasSize(w + 10, e.height)
+    expect([...e.copyImageRect(w + 5, 0, 1, 1)]).toEqual([0, 0, 0, 0])
+    e.undo()
+    e.undo()
+    expect([...e.copyImageRect(0, 0, 1, 1)]).toEqual([255, 255, 255, 255])
+  })
+
   it('the color picker sets Color 1, or Color 2 when it is active', async () => {
     const e = await engine()
     e.setPrimaryColor('#123456')

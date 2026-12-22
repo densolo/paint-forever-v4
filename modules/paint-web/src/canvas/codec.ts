@@ -25,3 +25,15 @@ export function hexToRgb(hex: string): [number, number, number] {
 export function rgbToHex(r: number, g: number, b: number): string {
   return '#' + [r, g, b].map((v) => v.toString(16).padStart(2, '0')).join('')
 }
+
+/** The drawing color that clears the picture; the others are `#rrggbb`. */
+export const TRANSPARENT = 'transparent'
+
+export function colorToRgba(color: string): [number, number, number, number] {
+  return color === TRANSPARENT ? [0, 0, 0, 0] : [...hexToRgb(color), 255]
+}
+
+/** Alpha is 255 when left out: call logs written before transparency have none. */
+export function rgbaToColor(r: number, g: number, b: number, a = 255): string {
+  return a === 0 ? TRANSPARENT : rgbToHex(r, g, b)
+}

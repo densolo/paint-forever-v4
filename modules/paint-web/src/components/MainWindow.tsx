@@ -3,6 +3,7 @@ import { useEngine } from '../canvas/engineContext'
 import { Tool } from '../canvas/engine'
 import { canvasMeasure, renderText } from '../canvas/textRaster'
 import { zoomIn, zoomOut } from '../canvas/zoom'
+import { TRANSPARENT } from '../canvas/codec'
 import type { ColorFormat } from '../canvas/colorCode'
 import { isPhone, startZoom } from '../canvas/pictureSize'
 import * as commands from './commands'
@@ -48,13 +49,18 @@ export function MainWindow() {
 
   // Text is drawn in Color 1, on Color 2 when opaque.
   const effectiveStyle: TextStyle = useMemo(
-    () => ({ ...textStyle, color: state.primary, background: textStyle.background === null ? null : state.secondary }),
+    () => ({
+      ...textStyle,
+      // Letters can't be transparent; a box with a transparent Color 2 has no background.
+      color: state.primary === TRANSPARENT ? '#000000' : state.primary,
+      background: textStyle.background === null || state.secondary === TRANSPARENT ? null : state.secondary,
+    }),
     [textStyle, state.primary, state.secondary],
   )
 
   /** The newest custom color comes first; the palette's own colors and the ones already there stay put. */
   const addCustomColor = (hex: string) =>
-    setCustomColors((list) => (PALETTE.flat().includes(hex) || list.includes(hex) ? list : [hex, ...list].slice(0, CUSTOM_SLOTS)))
+    setCustomColors((list) => (hex === TRANSPARENT || PALETTE.flat().includes(hex) || list.includes(hex) ? list : [hex, ...list].slice(0, CUSTOM_SLOTS)))
 
   /** File > New. On a phone the new picture fits the screen, zoom included. */
   const newPicture = useCallback(() => {

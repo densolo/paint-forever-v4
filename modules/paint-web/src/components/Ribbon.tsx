@@ -6,7 +6,7 @@ import { ShapeGallery } from './ShapeGallery'
 import { Dropdown, MenuItem } from './Dropdown'
 import { Icon } from './icons'
 import { CUSTOM_SLOTS, PALETTE, QUICK_COLORS } from './palette'
-import { HELP_URL, openHelp, type TextStyle, type UiTool, type ViewOptions } from './ui'
+import { HELP_URL, openHelp, type TextStyle, type UiTool, type ViewOptions, swatchBackground } from './ui'
 import { platform } from '../platform'
 import { shortcut } from '../shortcut'
 import { useMaxWidth } from './useMaxWidth'
@@ -287,11 +287,11 @@ function HomeTab({ engine, state, uiTool, onTool, onResizeDialog, onEditColors, 
   const slots = (
     <>
         <button type="button" className={`color-slot${state.slot === 1 ? ' active' : ''}`} title="Color 1 (foreground): left click" onClick={() => engine.setColorSlot(1)}>
-          <span className="swatch large" style={{ background: state.primary }} />
+          <span className="swatch large" style={{ background: swatchBackground(state.primary) }} />
           <span>Color 1</span>
         </button>
         <button type="button" className={`color-slot${state.slot === 2 ? ' active' : ''}`} title="Color 2 (background): right click, eraser" onClick={() => engine.setColorSlot(2)}>
-          <span className="swatch" style={{ background: state.secondary }} />
+          <span className="swatch" style={{ background: swatchBackground(state.secondary) }} />
           <span>Color 2</span>
         </button>
     </>

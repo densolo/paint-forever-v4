@@ -58,6 +58,8 @@ React's StrictMode mounts twice in dev. The first engine is disposed as soon as 
 3. Every visible change bumps `Document`'s **version** and grows its **dirty rectangle**.
 4. Each animation frame, the `Renderer` compares `engine.version()`. On a change, it takes the dirty rectangle, gets each layer as `ImageData` backed directly by WASM memory (`engine.layerImageData`), and puts just that rectangle onto two stacked `<canvas>` elements: the image below, the preview above. The browser composites the preview's transparency.
 
+**Transparent color.** A tool drawing with it doesn't paint into the preview, it cuts: the preview layer has a mask of how much to remove from the image below. A commit removes that first, then blends the preview over. While something is cut, the `Renderer` puts the image with its hole (`engine.cutPixels`) on the image canvas, because a canvas on top can't make a hole in the one below. The checkers are the page's CSS background, never part of the picture.
+
 When the image size changes (crop, rotate, resize, canvas size), the `Renderer` resizes both canvases and redraws everything. Zoom is CSS scaling of the canvases with `image-rendering: pixelated`; selection frames, grips and gridlines are an SVG overlay drawn from `engine.overlay()`, at screen resolution.
 
 Nothing is copied into JS-owned arrays for drawing, and the view on WASM memory is never cached, because `memory.grow()` detaches the old `ArrayBuffer`.

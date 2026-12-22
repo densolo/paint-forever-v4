@@ -3,6 +3,7 @@
 //! layer puts the color into the primary or secondary slot.
 
 use super::{Button, Event, Outcome, Tool, ToolContext};
+use crate::color::Rgba;
 use crate::geom::Point;
 
 pub struct PickerTool;
@@ -11,6 +12,12 @@ impl Tool for PickerTool {
     fn pointer_down(&mut self, ctx: &mut ToolContext, p: Point, button: Button) {
         let (x, y) = p.pixel();
         if let Some(color) = ctx.image.get(x, y) {
+            // The drawing colors are opaque or transparent, nothing between.
+            let color = if color.is_transparent() {
+                Rgba::TRANSPARENT
+            } else {
+                Rgba::rgb(color.0[0], color.0[1], color.0[2])
+            };
             ctx.events.push(Event::ColorPicked { color, button });
         }
     }

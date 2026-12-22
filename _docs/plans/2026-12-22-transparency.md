@@ -57,5 +57,10 @@ Step 1 can go live alone; 2 and 3 go together.
 
 ## Decisions (2026-12-22)
 - Either color can be transparent, not only Color 2.
-- File > New transparent picture is its own menu item; File > New stays white.
+- No menu item for a transparent new picture, in the ribbon or the Mac menu bar: Fill with the transparent color clears a new page in one tap. So `newImage` needs no option either.
 - No opacity slider for now (step 2).
+
+## Outcome (2026-12-22)
+- Built differently from the plan's `cutout` layer: the preview `Layer` has a cut mask (one byte per pixel, allocated on first use) sharing its `content` and `damage`, so undo steps and redraws needed no change. `tools::plot_pixel` picks color or cut.
+- The core computes what the image canvas shows during a cut (`Document::cut_image`), so the renderer needs no scratch canvas.
+- A brush clears exactly as much as it would paint (tested against black on red for every style).
