@@ -47,6 +47,7 @@ Plans for larger tasks live in [plans/](plans/), named `YYYY-MM-DD-<slug>.md`. T
 
 ## Done
 
+- 2026-12-22: iPad Safari no longer selects the page as text while drawing (long press, resting hand): `-webkit-user-select` in `App.css`, text fields stay selectable; checked in the iPad simulator.
 - 2026-12-21: Line grips: a grip at each end of an editable line moves that end (Shift: 45°), dragging the line moves it whole, as in MS Paint ([plan](plans/2026-12-21-line-grips.md)); `Overlay.handles`, tests in `tests/line.rs` and e2e `line.spec.ts`.
 - 2026-12-21: Text box grows downward as its text wraps (was clipped when stamped; found testing the TestFlight build): `fitTextBox` in `ui.ts`, e2e `text.spec.ts`.
 - 2026-12-20: README screenshots (`scripts/readme-screenshots.mjs`), app icon in the title bar, Help page (`public/help.html`, ? button, F1), File > About, and a privacy policy (`public/privacy.html`).
