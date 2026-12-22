@@ -332,13 +332,11 @@ function HomeTab({ engine, state, uiTool, onTool, onResizeDialog, customColors, 
         </Group>
         <Group label="Colors" className="phone-colors">
           <div className="phone-slots">{slots}</div>
-          <div className="phone-palette">
-            <div className="quick-colors">
-              {QUICK_COLORS.map((hex) => (
-                <button key={hex} type="button" className="swatch" title={hex} style={{ background: hex }} onClick={() => engine.setActiveColor(hex)} />
-              ))}
-            </div>
-            <Dropdown title="More colors" menuClassName="colors-popup" label={<><span className="rainbow" /> More</>}>
+          <div className="quick-colors">
+            {QUICK_COLORS.map((hex) => (
+              <button key={hex} type="button" className="swatch" title={hex} style={{ background: hex }} onClick={() => engine.setActiveColor(hex)} />
+            ))}
+            <Dropdown title="More colors" menuClassName="colors-popup" label={<span className="rainbow" />}>
               {(close) => (
                 <>
                   {palette(close)}

@@ -15,14 +15,14 @@ Windows up to 743 px wide, on any device (`PHONE_WIDTH` in `Ribbon.tsx`, the sam
 - **Edit**: one large button with the Clipboard and Image groups in its popup.
 - **Tools**: the same six buttons, a little larger.
 - **Drawing**: Brushes, Shapes and Size as a stack of small menu buttons, like Cut / Copy in the full ribbon.
-- **Colors**: Color 1 in front of Color 2 as overlapping squares, as in the classic Paint (tap one to pick it; a blue border marks it), two rows of the most used colors (`QUICK_COLORS`, as many as fit: 4 at 320 px, 8 at 360, 10 at 390), and More: the full palette, custom colors and Edit colors.
+- **Colors**: Color 1 in front of Color 2 as overlapping squares, as in the classic Paint (tap one to pick it; a blue border marks it), and a 3 × 3 grid: the eight most used colors (`QUICK_COLORS`; five at 320 px) and the color circle, which opens the full palette, custom colors and Edit colors.
 - Popups open below the ribbon from the left edge, so they never leave the window; menu rows, shapes and swatches are larger.
 - The status bar shows the tool's name and the zoom only.
 
 `HomeTab` builds each group's content once and arranges it for the phone or for wider windows.
 
 ## Testing
-`ribbon.spec.ts`: at 320, 360, 390, 430 and 743 px every button and every popup is inside the window, with wider text too; the short palette and More pick colors.
+`ribbon.spec.ts`: at 320, 360, 390, 430 and 743 px every button and every popup is inside the window, with wider text too; the short palette and the circle's popup pick colors.
 
 ## Later
 1. New pictures: 800 × 600 at 100 % is wider than a phone. Fill the screen instead? Open question.

@@ -9,7 +9,7 @@ for (const width of [744, 768, 820, 834, 960, 961, 1024, 1140, 1141, 1280]) {
     const box = await page.locator('.edit-colors').boundingBox()
     expect(box!.x + box!.width).toBeLessThanOrEqual(width)
     // Still fits with a wider font, as on Linux, Windows and Android.
-    await page.addStyleTag({ content: '.ribbon { letter-spacing: 0.15px }' })
+    await page.addStyleTag({ content: '.ribbon, .ribbon * { letter-spacing: 0.4px }' })
     const wide = await page.locator('.edit-colors').boundingBox()
     expect(wide!.x + wide!.width).toBeLessThanOrEqual(width)
   })
@@ -20,18 +20,19 @@ for (const width of [320, 360, 390, 430, 743]) {
   test(`the phone ribbon fits a window ${width} px wide`, async ({ page }) => {
     await page.setViewportSize({ width, height: 700 })
     await openCanvas(page)
-    await page.addStyleTag({ content: '.ribbon { letter-spacing: 0.15px }' })
+    await page.addStyleTag({ content: '.ribbon, .ribbon * { letter-spacing: 0.6px }' })
     const inside = async (selector: string) => {
       for (const el of await page.locator(selector).all()) {
-        const box = (await el.boundingBox())!
+        const box = await el.boundingBox()
+        if (!box) continue // the smallest phones hide some colors
         expect(box.x).toBeGreaterThanOrEqual(0)
-        expect(box.x + box.width).toBeLessThanOrEqual(width)
+        expect(box.x + box.width, (await el.textContent()) || selector).toBeLessThanOrEqual(width)
       }
     }
     await inside('.panel button')
     await inside('.status-bar button')
     await expect(page.locator('.status-tool')).toHaveText(/^Pencil/)
-    for (const name of ['Edit', 'Brushes', 'Shapes', 'Size', 'More']) {
+    for (const name of ['Edit', 'Brushes', 'Shapes', 'Size', 'More colors']) {
       await page.locator('.panel').getByRole('button', { name }).first().click()
       await inside('.panel .menu, .panel .menu button')
       await page.keyboard.press('Escape')
@@ -39,12 +40,12 @@ for (const width of [320, 360, 390, 430, 743]) {
   })
 }
 
-test('on a phone, the short palette and More pick colors', async ({ page }) => {
+test('on a phone, the short palette and the color circle pick colors', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 700 })
   const canvas = await openCanvas(page)
   await page.locator('.quick-colors').getByTitle('#ff0000').click()
   await canvas.drag(20, 40, 120, 40)
-  await page.getByRole('button', { name: 'More' }).click()
+  await page.getByRole('button', { name: 'More colors' }).click()
   await page.locator('.colors-popup').getByTitle('#0000ff').click()
   await expect(page.locator('.colors-popup')).toHaveCount(0)
   await canvas.drag(20, 80, 120, 80)
@@ -67,7 +68,7 @@ test('on a phone, Color 2 sits behind Color 1 and both can be picked', async ({ 
   await expect.poll(() => page.evaluate(() => window.paintForever.getState().color2)).toBe('#ff0000')
   await page.mouse.click(f.x + f.width / 2, f.y + f.height / 2)
   await expect(front).toHaveClass(/active/)
-  for (const [w, name] of [[390, 'p390'], [360, 'p360']] as const) {
+  for (const [w, name] of [[430, 'p430'], [412, 'p412'], [390, 'p390'], [375, 'p375'], [360, 'p360'], [320, 'p320']] as const) {
     await page.setViewportSize({ width: w, height: 300 })
     await page.screenshot({ path: test.info().outputPath(`${name}.png`) })
   }
