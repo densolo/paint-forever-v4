@@ -4,6 +4,7 @@ import { PointerFilter } from '../canvas/pointerFilter'
 import { Renderer } from '../canvas/renderer'
 import { AREA_SHIFT } from '../canvas/rulers'
 import { LINE_HEIGHT, type TextStyle } from '../canvas/textRaster'
+import { isPhone } from '../canvas/pictureSize'
 import { gridStep, pinchZoom, scrollToKeep, zoomIn, zoomOut, zoomScale, WheelZoom } from '../canvas/zoom'
 import { Ruler, RULER_SIZE } from './Ruler'
 import { textBoxFor, type TextBox, type UiTool, type ViewOptions } from './ui'
@@ -476,15 +477,16 @@ export function Workspace(props: WorkspaceProps) {
   )
 }
 
-/** Lines on pixel borders, gray so they show on light and dark; lighter around single pixels. */
+/** Hairlines (one device pixel) on pixel borders, gray so they show on light and dark; lighter around single pixels. */
 function Gridlines({ scale }: { scale: number }) {
-  const step = gridStep(scale)
+  const step = gridStep(scale, isPhone())
+  const line = 1 / Math.max(1, window.devicePixelRatio)
   const size = step * scale
   return (
     <>
       <defs>
         <pattern id="grid" width={size} height={size} patternUnits="userSpaceOnUse">
-          <path d={`M ${size - 0.5} 0 V ${size} M 0 ${size - 0.5} H ${size}`} fill="none" stroke={`rgba(128, 128, 128, ${step === 1 ? 0.22 : 0.45})`} strokeWidth="1" />
+          <path d={`M ${size - line / 2} 0 V ${size} M 0 ${size - line / 2} H ${size}`} fill="none" stroke={`rgba(128, 128, 128, ${step === 1 ? 0.22 : 0.35})`} strokeWidth={line} />
         </pattern>
       </defs>
       <rect className="gridlines" width="100%" height="100%" fill="url(#grid)" />
