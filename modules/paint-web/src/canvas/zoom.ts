@@ -15,13 +15,13 @@ export function zoomScale(index: number): number {
 }
 
 /**
- * Image pixels between gridlines: every pixel from 400 %, else 10 pixels, and
- * more when zoomed out, so the lines are never a haze. On a phone's small
- * screen single pixels need 800 %; before that, 5 pixels.
+ * Image pixels between gridlines, as measured in Windows 11 Paint: every pixel
+ * from 400 %, below that the smallest step whose lines are at least 10 points
+ * apart. On a phone's small screen single pixels need 800 %.
  */
 export function gridStep(scale: number, phone = false): number {
   if (scale >= (phone ? 8 : 4)) return 1
-  if (scale >= 4) return 5
+  if (scale >= 2) return 5
   if (scale >= 1) return 10
   if (scale >= 0.5) return 20
   return scale >= 0.25 ? 50 : 100

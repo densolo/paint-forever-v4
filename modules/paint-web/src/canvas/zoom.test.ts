@@ -71,9 +71,9 @@ describe('pinchZoom', () => {
   })
 })
 
-it('spaces gridlines by zoom, never closer than 4 points', () => {
+it('spaces gridlines like Windows 11 Paint, never closer than 4 points', () => {
   const steps = ZOOM_LEVELS.map((level) => gridStep(level / 100))
-  expect(steps).toEqual([100, 50, 20, 10, 10, 10, 1, 1, 1, 1, 1])
-  expect(ZOOM_LEVELS.map((level) => gridStep(level / 100, true))).toEqual([100, 50, 20, 10, 10, 10, 5, 5, 5, 5, 1])
+  expect(steps).toEqual([100, 50, 20, 10, 5, 5, 1, 1, 1, 1, 1])
+  expect(ZOOM_LEVELS.map((level) => gridStep(level / 100, true))).toEqual([100, 50, 20, 10, 5, 5, 5, 5, 5, 5, 1])
   ZOOM_LEVELS.forEach((level, i) => expect((steps[i] * level) / 100).toBeGreaterThanOrEqual(4))
 })

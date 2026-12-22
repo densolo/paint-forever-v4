@@ -9,7 +9,7 @@ test('gridlines show at every zoom, 10 pixels apart at 100 % and one pixel from 
   await expect(page.locator('.gridlines')).toHaveCount(0)
   await page.getByLabel('Gridlines').check()
   const zoom = page.getByRole('slider', { name: 'Zoom' })
-  for (const [level, points] of [[0, 12.5], [3, 10], [4, 20], [6, 4], [10, 8]] as const) {
+  for (const [level, points] of [[0, 12.5], [3, 10], [4, 10], [5, 15], [6, 4], [10, 8]] as const) {
     await zoom.fill(String(level))
     await expect(page.locator('#grid')).toHaveAttribute('width', String(points))
     await expect(page.locator('.gridlines')).toBeVisible()

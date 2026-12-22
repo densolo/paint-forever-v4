@@ -50,7 +50,7 @@ Plans for larger tasks live in [plans/](plans/), named `YYYY-MM-DD-<slug>.md`. T
 
 ## Done
 
-- 2026-12-22: Gridlines show at every zoom: 10 pixels apart at 100-300 %, wider when zoomed out, single pixels from 400 % (on a phone 5 pixels, single ones at 800 %), one device pixel thin (`gridStep` in `canvas/zoom.ts`).
+- 2026-12-22: Gridlines show at every zoom: spaced as in Windows 11 Paint (10 pixels at 100 %, 5 at 200-300 %, single pixels from 400 %, wider when zoomed out) (on a phone 5 pixels, single ones at 800 %), one device pixel thin (`gridStep` in `canvas/zoom.ts`).
 - 2026-12-22: Every color chosen in Edit colors goes first in the custom row, palette colors too, and the row survives a reload (`components/customColors.ts`, per tab), and a phone's ribbon shows the two newest next to the color circle.
 - 2026-12-22: Staging ([plan](plans/2026-12-22-staging.md)): pushes update `/staging/` on GitHub Pages; production needs the `production` input of the deploy workflow.
 - 2026-12-22: Transparent pictures ([plan](plans/2026-12-22-transparency.md)): Color 1 or 2 can be transparent (Edit colors), every tool then clears; checkers show through.
