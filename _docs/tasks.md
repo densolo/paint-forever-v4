@@ -49,6 +49,7 @@ Plans for larger tasks live in [plans/](plans/), named `YYYY-MM-DD-<slug>.md`. T
 
 ## Done
 
+- 2026-12-22: The iPad's home bar no longer covers the status bar (`viewport-fit=cover` and `safe-area-inset-bottom`).
 - 2026-12-22: The color picker's icon no longer looks like the pencil (eyedropper with a solid bulb and a drop), and the status bar names the active tool with a hint, since touch screens have no tooltips (`toolInfo.ts`).
 - 2026-12-22: iPad Safari no longer selects the page as text while drawing (long press, resting hand): `-webkit-user-select` in `App.css`, text fields stay selectable; checked in the iPad simulator.
 - 2026-12-21: Line grips: a grip at each end of an editable line moves that end (Shift: 45°), dragging the line moves it whole, as in MS Paint ([plan](plans/2026-12-21-line-grips.md)); `Overlay.handles`, tests in `tests/line.rs` and e2e `line.spec.ts`.
