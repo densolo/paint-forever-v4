@@ -13,6 +13,7 @@ import { loadCustomColors, saveCustomColors, withCustomColor } from './customCol
 import { ResizeDialog } from './ResizeDialog'
 import { Ribbon, type RibbonTab } from './Ribbon'
 import { StatusBar } from './StatusBar'
+import { loadViewOptions, saveViewOptions } from './viewOptions'
 import { toolInfo } from './toolInfo'
 import { DEFAULT_TEXT_STYLE, fitTextBox, type TextBox, type TextStyle, type UiTool, type ViewOptions, openHelp } from './ui'
 import { useOverlay } from './useOverlay'
@@ -33,7 +34,8 @@ export function MainWindow() {
   const state = useSyncExternalStore(engine.subscribe, engine.getState)
   const overlay = useOverlay(engine)
   const [zoom, setZoom] = useState(() => startZoom(engine.width))
-  const [view, setView] = useState<ViewOptions>({ rulers: false, gridlines: false, statusBar: true })
+  const [view, setView] = useState<ViewOptions>(loadViewOptions)
+  useEffect(() => saveViewOptions(view), [view])
   const [tab, setTab] = useState<RibbonTab>('home')
   const [uiTool, setUiTool] = useState<UiTool>(null)
   const [text, setText] = useState<TextBox | null>(null)

@@ -50,6 +50,7 @@ Plans for larger tasks live in [plans/](plans/), named `YYYY-MM-DD-<slug>.md`. T
 
 ## Done
 
+- 2026-12-22: Rulers, gridlines and the status bar stay as they were left, after a reload and in new tabs (`components/viewOptions.ts`, `localStorage`).
 - 2026-12-22: Gridlines show at every zoom: spaced as in Windows 11 Paint (10 pixels at 100 %, 5 at 200-300 %, single pixels from 400 %, wider when zoomed out) (on a phone 5 pixels, single ones at 800 %), one device pixel thin (`gridStep` in `canvas/zoom.ts`).
 - 2026-12-22: Every color chosen in Edit colors goes first in the custom row, palette colors too, and the row survives a reload (`components/customColors.ts`, per tab), and a phone's ribbon shows the two newest next to the color circle.
 - 2026-12-22: Staging ([plan](plans/2026-12-22-staging.md)): pushes update `/staging/` on GitHub Pages; production needs the `production` input of the deploy workflow.
