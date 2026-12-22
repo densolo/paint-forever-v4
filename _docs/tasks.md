@@ -4,6 +4,12 @@ Plans for larger tasks live in [plans/](plans/), named `YYYY-MM-DD-<slug>.md`. T
 
 ## Active
 
+### Transparency, step 1 ([plan](plans/2026-12-22-transparency.md))
+- [ ] Checkered background; the color picker reads transparent pixels.
+- [ ] Core: a transparent color clears pixels (`cutout` layer), for every tool, the selection and image operations.
+- [ ] Web: transparent Color 1 and 2, File > New transparent picture.
+- [ ] Agent API, Mac menu, help page.
+
 ### Web hosting on Cloudflare Pages ([plan](plans/2026-12-20-web-hosting.md))
 - [x] Landing page repo `~/dc8/dc8-site` (GitHub `densolo/dc8-site`); deploy workflows; `_headers`.
 - [x] User: Cloudflare zone, nameservers, Worker/Pages setup, secrets, custom domains; both sites live.
@@ -32,6 +38,7 @@ Plans for larger tasks live in [plans/](plans/), named `YYYY-MM-DD-<slug>.md`. T
 - [ ] Release once approved (App Review, up to 48 h).
 
 ## Backlog
+- [ ] Transparency, step 2: see-through colors (opacity slider, codes with alpha) ([plan](plans/2026-12-22-transparency.md)).
 - [ ] Phones, next: Share, the text box with the on-screen keyboard, a phone held sideways ([plan](plans/2026-12-22-iphone-layout.md)).
 - [ ] Windows and Linux app with the Tauri shell (`paint-desktop`): a `Platform` for it (menus, clipboard, windows, as `desktopPlatform.ts` does for the Mac), Windows/Linux bundle targets, CI builds.
 - GitHub Pages copy (2026-12-21): app path-independent, `pages` and `e2e-pages` jobs in `deploy.yml`; goes live when the repo is public and Settings > Pages > Source is "GitHub Actions".
