@@ -39,8 +39,13 @@ const glyphs = {
   ),
   picker: (
     <Svg>
-      <path d="M14 3l3 3-2 2-3-3z" />
-      <path d="M12.5 6.5L5 14l-1 3 3-1 7.5-7.5" />
+      {/* An eyedropper with a solid bulb and a drop, so it doesn't look like the pencil. */}
+      <g transform="rotate(45 10 10) translate(0 -.8)">
+        <rect x="7.4" y="0.2" width="5.2" height="6.6" rx="2.6" fill="currentColor" />
+        <path d="M6 7.6h8" strokeWidth="2" />
+        <path d="M8 8.6v5.2l2 2.4 2-2.4V8.6" />
+      </g>
+      <path d="M3.2 14.6c0 1 1.2 1.7 1.2 2.7a1.3 1.3 0 0 1-2.5 0c0-1 1.3-1.7 1.3-2.7z" fill="#0078d4" stroke="#0078d4" strokeWidth=".8" />
     </Svg>
   ),
   magnifier: (

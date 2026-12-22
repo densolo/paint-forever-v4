@@ -111,8 +111,9 @@ function Group({ label, children }: { label: string; children: React.ReactNode }
 }
 
 /** Below this window width the Clipboard and Image groups fold, so the colors
- * and Edit colors stay visible (an upright iPad). */
-const FOLD_WIDTH = 920
+ * and Edit colors stay visible (an upright iPad). With room to spare: fonts
+ * outside Apple's systems are wider. */
+const FOLD_WIDTH = 960
 
 /** A group that folds into one large button, with its content in the popup. */
 function FoldingGroup({ label, icon, active, folded, children }: { label: string; icon: React.ReactNode; active?: boolean; folded: boolean; children: React.ReactNode }) {

@@ -522,6 +522,14 @@ select {
     padding: 0 2px;
   }
 
+  .palette {
+    padding: 2px;
+  }
+
+  .palette-row {
+    gap: 1px;
+  }
+
   .palette .swatch {
     width: 16px;
   }
@@ -671,6 +679,26 @@ select {
   gap: 6px;
   width: 160px;
   color: #444;
+}
+
+.status-tool {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: #444;
+}
+
+/* Only the tool's name fits next to the zoom slider on an upright iPad. */
+@media (max-width: 960px) {
+  .status-cell {
+    width: 112px;
+  }
+
+  .status-hint {
+    display: none;
+  }
 }
 
 .status-zoom {

@@ -8,6 +8,7 @@ import { AboutDialog } from './AboutDialog'
 import { ResizeDialog } from './ResizeDialog'
 import { Ribbon, type RibbonTab } from './Ribbon'
 import { StatusBar } from './StatusBar'
+import { toolInfo } from './toolInfo'
 import { DEFAULT_TEXT_STYLE, fitTextBox, type TextBox, type TextStyle, type UiTool, type ViewOptions, openHelp } from './ui'
 import { useOverlay } from './useOverlay'
 import { runMenuCommand } from './menuCommands'
@@ -211,7 +212,7 @@ export function MainWindow() {
         onGripSize={setGripSize}
       />
       {view.statusBar && (
-        <StatusBar pointer={pointer} size={gripSize ?? overlay.size} width={state.width} height={state.height} zoom={zoom} onZoom={setZoom} />
+        <StatusBar pointer={pointer} size={gripSize ?? overlay.size} width={state.width} height={state.height} tool={toolInfo(state.tool, uiTool)} zoom={zoom} onZoom={setZoom} />
       )}
       {resizeBase && (
         <ResizeDialog
