@@ -50,7 +50,7 @@ Plans for larger tasks live in [plans/](plans/), named `YYYY-MM-DD-<slug>.md`. T
 
 ## Done
 
-- 2026-12-22: Custom colors survive a reload (`components/customColors.ts`, per tab), and a phone's ribbon shows the two newest next to the color circle.
+- 2026-12-22: Every color chosen in Edit colors goes first in the custom row, palette colors too, and the row survives a reload (`components/customColors.ts`, per tab), and a phone's ribbon shows the two newest next to the color circle.
 - 2026-12-22: Staging ([plan](plans/2026-12-22-staging.md)): pushes update `/staging/` on GitHub Pages; production needs the `production` input of the deploy workflow.
 - 2026-12-22: Transparent pictures ([plan](plans/2026-12-22-transparency.md)): Color 1 or 2 can be transparent (Edit colors), every tool then clears; checkers show through.
 - 2026-12-22: A Paint-style Edit colors window on every platform instead of the system picker (`EditColorsDialog.tsx`, `canvas/hsl.ts`): the palette, custom colors, and two tabs, a grid of 120 colors and a spectrum with color codes (HEX, RGB, HSL, HSV) to copy and paste. The picker of Samsung's browser starts at black whatever the color is.

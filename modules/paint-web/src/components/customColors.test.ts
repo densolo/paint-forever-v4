@@ -16,9 +16,9 @@ it('puts the chosen color first, once, and keeps the newest ones', () => {
   expect(new Set(list).size).toBe(CUSTOM_SLOTS)
 })
 
-it('leaves out palette colors and the transparent one', () => {
-  expect(withCustomColor([], '#ff0000')).toEqual([])
-  expect(withCustomColor([], TRANSPARENT)).toEqual([])
+it('takes palette colors too, but not the transparent one', () => {
+  expect(withCustomColor(['#123456'], '#ff0000')).toEqual(['#ff0000', '#123456'])
+  expect(withCustomColor(['#123456'], TRANSPARENT)).toEqual(['#123456'])
 })
 
 it('comes back after a reload, without broken entries', () => {

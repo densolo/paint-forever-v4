@@ -102,8 +102,14 @@ test('Edit colors starts at the current color and adds a custom color', async ({
   expect(await color()).toBe(dark)
   await open()
   await page.screenshot({ path: test.info().outputPath('colors.png') })
-  await dialog.getByTitle('#7692bc').click()
+  await dialog.locator('.palette').getByTitle('#7692bc').click()
   expect(await color()).toBe('rgb(118, 146, 188)')
+
+  // The palette's colors join the last row too, in the ribbon and the window.
+  await expect(custom.first()).toHaveAttribute('title', '#7692bc')
+  await expect(custom.last()).toBeEnabled()
+  await page.getByRole('button', { name: 'More colors' }).click()
+  await expect(dialog.locator('.palette-row').last().locator('.swatch').first()).toHaveAttribute('title', '#7692bc')
 })
 
 test('the color grid fits a phone', async ({ page }) => {

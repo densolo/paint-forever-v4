@@ -1,12 +1,15 @@
 import { TRANSPARENT } from '../canvas/codec'
 import { STORAGE_NAME } from '../canvas/persistence/storageName'
-import { CUSTOM_SLOTS, PALETTE } from './palette'
+import { CUSTOM_SLOTS } from './palette'
 
 const KEY = `${STORAGE_NAME}:custom-colors`
 
-/** The list after a color was chosen in Edit colors: that one first, unless the palette has it. */
+/**
+ * The custom row after a color was chosen in Edit colors: that one first.
+ * Palette colors count too: a row that sometimes doesn't change is confusing.
+ */
 export function withCustomColor(list: string[], hex: string): string[] {
-  if (hex === TRANSPARENT || PALETTE.flat().includes(hex)) return list
+  if (hex === TRANSPARENT) return list
   return [hex, ...list.filter((c) => c !== hex)].slice(0, CUSTOM_SLOTS)
 }
 

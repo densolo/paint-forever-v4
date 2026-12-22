@@ -26,13 +26,14 @@ test('Edit colors: one click in the grid sets the color and keeps it as a custom
   await expect(custom).toHaveCount(1)
   await expect(custom).toHaveAttribute('title', '#ff9999')
 
-  // A palette color doesn't fill a custom slot; Color 2 can be set too.
+  // A color the palette has joins the row too; Color 2 can be set as well.
   await page.getByTitle(/^Color 2/).click()
   await open()
   await dialog.locator('.color-grid').getByTitle('#0000ff').click()
   expect(await color(page, 2)).toBe('rgb(0, 0, 255)')
   expect(await color(page, 1)).toBe('rgb(255, 153, 153)')
-  await expect(custom).toHaveCount(1)
+  await expect(custom).toHaveCount(2)
+  await expect(custom.first()).toHaveAttribute('title', '#0000ff')
 
   // The window stays the same size between tabs and opens on the last one used.
   await open()
