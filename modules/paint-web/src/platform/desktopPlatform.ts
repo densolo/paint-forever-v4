@@ -1,5 +1,5 @@
-import { toBase64 } from '../canvas/codec'
-import { encodePng, type Pixels } from '../canvas/files'
+import { toBase64 } from '../canvas/pixels/codec'
+import { encodePng, type Pixels } from '../canvas/pixels/files'
 import { claimTabId, type TabIdentity } from '../canvas/persistence/tabIdentity'
 import type { Platform, PlatformState, MenuCommandRunner } from './platform'
 

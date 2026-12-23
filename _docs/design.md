@@ -10,9 +10,9 @@ There is one `Document` per page. It lives inside WebAssembly memory; JavaScript
 App.tsx                   canvas size (800 × 600)
 └─ EngineProvider.tsx     creates the Engine once (restoring this tab's save), starts the Autosaver,
    │                      provides the Engine via context, disposes on unmount
-   ├─ Engine              canvas/engine.ts: owns the Editor and the History, exposes the actions
-   │  ├─ History          canvas/history.ts: undo and redo stacks of patches, 128 MiB budget
-   │  ├─ CallLog          canvas/callLog.ts: the actions since the last save, in sessionStorage
+   ├─ Engine              canvas/engine/engine.ts: owns the Editor and the History, exposes the actions
+   │  ├─ History          canvas/engine/history.ts: undo and redo stacks of patches, 128 MiB budget
+   │  ├─ CallLog          canvas/engine/callLog.ts: the actions since the last save, in sessionStorage
    │  └─ Editor           paint-wasm/src/wasm_api/editor.rs, field `doc: Document`
    │     └─ Document      paint-wasm/src/document.rs
    │        ├─ image: Layer     the committed picture, Vec<u8> (800 × 600 × 4 ≈ 1.9 MB)
@@ -24,7 +24,7 @@ App.tsx                   canvas size (800 × 600)
       ├─ Ribbon.tsx       tools, brushes, sizes, colors, image commands; reads engine.getState()
       ├─ Workspace.tsx    pointer events → engine actions; starts a Renderer; overlay, rulers
       └─ StatusBar.tsx    cursor position, selection size, image size, zoom
-         └─ Renderer      canvas/renderer.ts: draws the two layers onto two stacked canvases
+         └─ Renderer      canvas/engine/renderer.ts: draws the two layers onto two stacked canvases
 ```
 
 ### Who creates it

@@ -1,6 +1,6 @@
-import type { CallLog } from '../callLog'
-import type { Engine } from '../engine'
-import type { Step } from '../history'
+import type { CallLog } from '../engine/callLog'
+import type { Engine } from '../engine/engine'
+import type { Step } from '../engine/history'
 import type { SnapshotStore } from './snapshotStore'
 import { allTiles, TILE_SIZE, tileAt, tilesTouching } from './tiles'
 

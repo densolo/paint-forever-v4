@@ -1,4 +1,4 @@
-import { Tool } from '../canvas/engine'
+import { Tool } from '../canvas/engine/engine'
 import type { UiTool } from './ui'
 
 export interface ToolInfo {

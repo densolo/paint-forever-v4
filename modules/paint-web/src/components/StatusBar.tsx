@@ -1,4 +1,4 @@
-import { ZOOM_LEVELS, zoomIn, zoomOut } from '../canvas/zoom'
+import { ZOOM_LEVELS, zoomIn, zoomOut } from '../canvas/view/zoom'
 import { Icon } from './icons'
 import type { ToolInfo } from './toolInfo'
 

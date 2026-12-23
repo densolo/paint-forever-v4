@@ -1,6 +1,6 @@
 import { STORAGE_NAME } from './storageName'
-import type { Settings } from '../engine'
-import type { HistoryLayout, Step } from '../history'
+import type { Settings } from '../engine/engine'
+import type { HistoryLayout, Step } from '../engine/history'
 
 /**
  * Saved documents in IndexedDB, one per browser tab.

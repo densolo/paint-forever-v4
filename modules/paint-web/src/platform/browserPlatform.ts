@@ -1,4 +1,4 @@
-import { copyToClipboard, readClipboardImage, type Pixels } from '../canvas/files'
+import { copyToClipboard, readClipboardImage, type Pixels } from '../canvas/pixels/files'
 import { sessionTabIdentity, type TabIdentity } from '../canvas/persistence/tabIdentity'
 import type { Platform } from './platform'
 

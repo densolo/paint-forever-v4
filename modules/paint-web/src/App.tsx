@@ -1,6 +1,6 @@
 import { useState } from 'react'
-import { EngineProvider } from './canvas/EngineProvider'
-import { startSize } from './canvas/pictureSize'
+import { EngineProvider } from './canvas/engine/EngineProvider'
+import { startSize } from './canvas/view/pictureSize'
 import { MainWindow } from './components/MainWindow'
 import './App.css'
 

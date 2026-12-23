@@ -11,11 +11,11 @@
  * puts the previously selected tool back. `color`, `size`, `outline` and
  * `fill` options change those settings the way the ribbon does.
  */
-import { TRANSPARENT } from '../canvas/codec'
-import { Brush, Engine, Rotation, Shape, Tool } from '../canvas/engine'
-import { encodePng } from '../canvas/files'
-import { cssFont, DEFAULT_TEXT_STYLE, LINE_HEIGHT, renderText, wrapLines, type TextStyle } from '../canvas/textRaster'
-import { pasteImage as pasteImageCommand } from '../components/commands'
+import { TRANSPARENT } from '../canvas/pixels/codec'
+import { Brush, Engine, Rotation, Shape, Tool } from '../canvas/engine/engine'
+import { encodePng } from '../canvas/pixels/files'
+import { cssFont, DEFAULT_TEXT_STYLE, LINE_HEIGHT, renderText, wrapLines, type TextStyle } from '../canvas/pixels/textRaster'
+import { pasteImage as pasteImageCommand } from '../components/commands/commands'
 import { helpText } from './help'
 
 export const API_VERSION = 1

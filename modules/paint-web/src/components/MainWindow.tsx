@@ -1,27 +1,27 @@
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react'
-import { useEngine } from '../canvas/engineContext'
-import { Tool } from '../canvas/engine'
-import { canvasMeasure, renderText } from '../canvas/textRaster'
-import { zoomIn, zoomOut } from '../canvas/zoom'
-import { TRANSPARENT } from '../canvas/codec'
-import type { ColorFormat } from '../canvas/colorCode'
-import { isPhone, startZoom } from '../canvas/pictureSize'
-import * as commands from './commands'
-import { AboutDialog } from './AboutDialog'
-import { EditColorsDialog, type ColorTab } from './EditColorsDialog'
-import { loadCustomColors, saveCustomColors, withCustomColor } from './customColors'
-import { ResizeDialog } from './ResizeDialog'
-import { SaveDialog } from './SaveDialog'
-import { currentFile, showTitle, UNTITLED, type CurrentFile } from './currentFile'
-import { Ribbon, type RibbonTab } from './Ribbon'
+import { useEngine } from '../canvas/engine/engineContext'
+import { Tool } from '../canvas/engine/engine'
+import { canvasMeasure, renderText } from '../canvas/pixels/textRaster'
+import { zoomIn, zoomOut } from '../canvas/view/zoom'
+import { TRANSPARENT } from '../canvas/pixels/codec'
+import type { ColorFormat } from '../canvas/pixels/colorCode'
+import { isPhone, startZoom } from '../canvas/view/pictureSize'
+import * as commands from './commands/commands'
+import { AboutDialog } from './dialogs/AboutDialog'
+import { EditColorsDialog, type ColorTab } from './dialogs/EditColorsDialog'
+import { loadCustomColors, saveCustomColors, withCustomColor } from './colors/customColors'
+import { ResizeDialog } from './dialogs/ResizeDialog'
+import { SaveDialog } from './dialogs/SaveDialog'
+import { currentFile, showTitle, UNTITLED, type CurrentFile } from './commands/currentFile'
+import { Ribbon, type RibbonTab } from './ribbon/Ribbon'
 import { StatusBar } from './StatusBar'
 import { loadViewOptions, saveViewOptions } from './viewOptions'
 import { toolInfo } from './toolInfo'
 import { DEFAULT_TEXT_STYLE, fitTextBox, type TextBox, type TextStyle, type UiTool, type ViewOptions, openHelp } from './ui'
-import { useOverlay } from './useOverlay'
-import { runMenuCommand } from './menuCommands'
+import { useOverlay } from './workspace/useOverlay'
+import { runMenuCommand } from './commands/menuCommands'
 import { platform } from '../platform'
-import { Workspace } from './Workspace'
+import { Workspace } from './workspace/Workspace'
 
 /**
  * The editor window: ribbon, work area and status bar.
@@ -169,7 +169,7 @@ export function MainWindow() {
       const file = [...(e.clipboardData?.files ?? [])].find((f) => f.type.startsWith('image/'))
       if (!file) return
       e.preventDefault()
-      void import('../canvas/files').then(async ({ decodeImage }) => {
+      void import('../canvas/pixels/files').then(async ({ decodeImage }) => {
         commitTextRef.current()
         setUiTool(null)
         commands.pasteImage(engine, await decodeImage(file))

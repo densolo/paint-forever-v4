@@ -1,4 +1,4 @@
-import type { Pixels } from '../canvas/files'
+import type { Pixels } from '../canvas/pixels/files'
 import type { TabIdentity } from '../canvas/persistence/tabIdentity'
 
 /**

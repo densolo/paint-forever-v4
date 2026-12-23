@@ -1,5 +1,5 @@
-import { TRANSPARENT } from '../canvas/codec'
-import { DEFAULT_TEXT_STYLE, textHeight, type TextStyle } from '../canvas/textRaster'
+import { TRANSPARENT } from '../canvas/pixels/codec'
+import { DEFAULT_TEXT_STYLE, textHeight, type TextStyle } from '../canvas/pixels/textRaster'
 
 /** Tools that live in the web layer: the core has no tool for them. */
 export type UiTool = 'text' | 'magnifier' | null
