@@ -3,8 +3,8 @@
 //! pointer up.
 
 use super::{paint, Button, Outcome, Tool, ToolContext};
-use crate::geom::Point;
-use crate::raster::square_segment;
+use crate::pixels::geom::Point;
+use crate::pixels::raster::square_segment;
 
 #[derive(Default)]
 pub struct EraserTool {

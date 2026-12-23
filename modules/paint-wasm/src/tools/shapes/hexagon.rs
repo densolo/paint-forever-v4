@@ -1,7 +1,7 @@
 //! Hexagon with flat top and bottom, as in MS Paint.
 
 use super::{place, Shape};
-use crate::geom::{Point, RectF};
+use crate::pixels::geom::{Point, RectF};
 
 pub struct Hexagon;
 

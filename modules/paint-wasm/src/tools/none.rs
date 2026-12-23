@@ -2,7 +2,7 @@
 //! live in the web layer.
 
 use super::{Button, Outcome, Tool, ToolContext};
-use crate::geom::Point;
+use crate::pixels::geom::Point;
 
 pub struct NoTool;
 

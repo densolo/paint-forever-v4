@@ -2,8 +2,8 @@
 
 use wasm_bindgen::prelude::*;
 
-use crate::geom::Rect;
-use crate::patch::Patch as CorePatch;
+use crate::document::patch::Patch as CorePatch;
+use crate::pixels::geom::Rect;
 
 /// A commit's patch: a rectangle and the pixels it held before the commit.
 /// The web layer's history stores it and hands it back to `apply_patch`.

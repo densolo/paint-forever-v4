@@ -2,8 +2,8 @@
 //! (Swift's `StrokeReading`): gaps along the center line, and paint that
 //! spilled far from it.
 
-use paint_wasm::bitmap::Bitmap;
-use paint_wasm::color::Rgba;
+use paint_wasm::pixels::bitmap::Bitmap;
+use paint_wasm::pixels::color::Rgba;
 
 use super::readback::BitmapExt;
 

@@ -1,7 +1,7 @@
 //! RGBA pixel buffers.
 
-use crate::color::Rgba;
-use crate::geom::Rect;
+use crate::pixels::color::Rgba;
+use crate::pixels::geom::Rect;
 
 /// An RGBA bitmap: 8 bits per channel, unpremultiplied, top-left origin,
 /// rows stored top to bottom without padding.

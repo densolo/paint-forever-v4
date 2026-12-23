@@ -1,7 +1,7 @@
 //! Isosceles triangle, apex at the top center.
 
 use super::{place, Shape};
-use crate::geom::{Point, RectF};
+use crate::pixels::geom::{Point, RectF};
 
 pub struct Triangle;
 

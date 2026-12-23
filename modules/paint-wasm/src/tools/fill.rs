@@ -6,9 +6,9 @@
 //! preview, so the fill is committed (and undone) like any stroke.
 
 use super::{plot_pixel, Button, Outcome, Tool, ToolContext};
-use crate::bitmap::Bitmap;
-use crate::color::Rgba;
-use crate::geom::{Point, Rect};
+use crate::pixels::bitmap::Bitmap;
+use crate::pixels::color::Rgba;
+use crate::pixels::geom::{Point, Rect};
 
 #[derive(Default)]
 pub struct FillTool {

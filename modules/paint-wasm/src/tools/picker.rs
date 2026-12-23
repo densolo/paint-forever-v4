@@ -3,8 +3,8 @@
 //! layer puts the color into the primary or secondary slot.
 
 use super::{Button, Event, Outcome, Tool, ToolContext};
-use crate::color::Rgba;
-use crate::geom::Point;
+use crate::pixels::color::Rgba;
+use crate::pixels::geom::Point;
 
 pub struct PickerTool;
 

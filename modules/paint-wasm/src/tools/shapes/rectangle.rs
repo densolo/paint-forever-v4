@@ -1,7 +1,7 @@
 //! Rectangle.
 
 use super::{place, Shape};
-use crate::geom::{Point, RectF};
+use crate::pixels::geom::{Point, RectF};
 
 pub struct Rectangle;
 

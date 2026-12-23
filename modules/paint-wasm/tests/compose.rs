@@ -6,7 +6,7 @@
 
 #[macro_use]
 mod support;
-use paint_wasm::bitmap::Bitmap;
+use paint_wasm::pixels::bitmap::Bitmap;
 use support::*;
 
 fn drag(paint: &mut PaintDriver, from: (f64, f64), to: (f64, f64)) {

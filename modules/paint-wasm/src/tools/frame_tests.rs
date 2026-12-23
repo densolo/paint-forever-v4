@@ -1,7 +1,7 @@
 use super::*;
-use crate::bitmap::Bitmap;
-use crate::color::Rgba;
-use crate::ops;
+use crate::pixels::bitmap::Bitmap;
+use crate::pixels::color::Rgba;
+use crate::pixels::ops;
 
 #[test]
 fn grips_are_matched_before_the_body() {

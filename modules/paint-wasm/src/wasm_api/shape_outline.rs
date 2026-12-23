@@ -1,7 +1,7 @@
 use wasm_bindgen::prelude::*;
 
 use super::tool::Shape;
-use crate::geom::RectF;
+use crate::pixels::geom::RectF;
 use crate::tools::ShapeKind;
 
 /// A shape's paths in a `width` × `height` box, for the gallery icons:

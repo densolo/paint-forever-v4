@@ -4,9 +4,9 @@
 //! pointer up: one stroke is one undo step.
 
 use super::{paint, Button, Outcome, Tool, ToolContext};
-use crate::color::Rgba;
-use crate::geom::Point;
-use crate::raster::hard_segment;
+use crate::pixels::color::Rgba;
+use crate::pixels::geom::Point;
+use crate::pixels::raster::hard_segment;
 
 #[derive(Default)]
 pub struct PencilTool {

@@ -1,7 +1,7 @@
 //! Pentagon: a regular pentagon, point up, stretched to the box.
 
 use super::{fit, star, Shape};
-use crate::geom::{Point, RectF};
+use crate::pixels::geom::{Point, RectF};
 
 pub struct Pentagon;
 

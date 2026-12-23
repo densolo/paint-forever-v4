@@ -45,9 +45,9 @@ use super::frame::{
     constrain_box, match_grip, resize_keeping_ratio, resize_or_move, Grip, Orientation,
 };
 use super::{paint, Button, Outcome, Overlay, Settings, Tool, ToolContext};
-use crate::geom::{Point, Rect, RectF};
-use crate::ops::Rotation;
-use crate::raster::{fill_polygon, hard_segment};
+use crate::pixels::geom::{Point, Rect, RectF};
+use crate::pixels::ops::Rotation;
+use crate::pixels::raster::{fill_polygon, hard_segment};
 
 /// A shape's geometry.
 pub trait Shape: Sync {

@@ -1,7 +1,7 @@
 use wasm_bindgen::prelude::*;
 
 use super::tool::Brush;
-use crate::color::Rgba;
+use crate::pixels::color::Rgba;
 use crate::sample;
 use crate::tools::brush::BrushStyle;
 

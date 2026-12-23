@@ -5,18 +5,20 @@
 //! `Patch` for every commit (`take_patch`) and applies patches it gets back
 //! (`apply_patch`).
 
+pub mod patch;
+
 use std::collections::VecDeque;
 
-use crate::bitmap::Bitmap;
-use crate::color::Rgba;
-use crate::geom::{union_into, Point, Rect};
-use crate::layer::Layer;
-use crate::ops::{self, Rotation};
-use crate::patch::{Patch, PatchError};
+use crate::pixels::bitmap::Bitmap;
+use crate::pixels::color::Rgba;
+use crate::pixels::geom::{union_into, Point, Rect};
+use crate::pixels::layer::Layer;
+use crate::pixels::ops::{self, Rotation};
 use crate::tools::{
     make_tool, BrushStyle, Button, Event, Outcome, Overlay, SelectionTool, Settings, ShapeKind,
     ShapePaint, Tool, ToolContext, ToolId,
 };
+use patch::{Patch, PatchError};
 
 pub struct Document {
     /// The committed picture; opaque unless parts were cleared or opened so.
@@ -656,5 +658,5 @@ impl Document {
 }
 
 #[cfg(test)]
-#[path = "document_tests.rs"]
+#[path = "mod_tests.rs"]
 mod tests;

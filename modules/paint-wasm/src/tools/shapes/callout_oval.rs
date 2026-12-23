@@ -2,7 +2,7 @@
 //! its lower left to the bottom left.
 
 use super::{arc, at, Shape};
-use crate::geom::{Point, RectF};
+use crate::pixels::geom::{Point, RectF};
 use std::f64::consts::{PI, TAU};
 
 pub struct CalloutOval;

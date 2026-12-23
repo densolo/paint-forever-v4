@@ -1,7 +1,7 @@
-//! Unit tests for `document.rs`, a child module of it (private items are visible).
+//! Unit tests for `document/mod.rs`, a child module of it (private items are visible).
 
 use super::*;
-use crate::raster::hard_segment;
+use crate::pixels::raster::hard_segment;
 use crate::tools::paint;
 
 const RED: Rgba = Rgba([255, 0, 0, 255]);

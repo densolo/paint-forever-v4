@@ -15,10 +15,10 @@
 
 use super::frame::{match_grip, resize_or_move, Grip};
 use super::{plot_pixel, Button, Outcome, Overlay, Settings, Tool, ToolContext};
-use crate::bitmap::Bitmap;
-use crate::color::Rgba;
-use crate::geom::{union_into, Point, Rect, RectF};
-use crate::raster::fill_polygon;
+use crate::pixels::bitmap::Bitmap;
+use crate::pixels::color::Rgba;
+use crate::pixels::geom::{union_into, Point, Rect, RectF};
+use crate::pixels::raster::fill_polygon;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum SelectMode {

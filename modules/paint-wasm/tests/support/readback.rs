@@ -1,8 +1,8 @@
 //! Reading pixels back (Swift's `Support/Bitmap.swift` and `RGBA.swift`).
 
-use paint_wasm::bitmap::Bitmap;
-use paint_wasm::color::Rgba;
-use paint_wasm::geom::Rect;
+use paint_wasm::pixels::bitmap::Bitmap;
+use paint_wasm::pixels::color::Rgba;
+use paint_wasm::pixels::geom::Rect;
 
 pub const WHITE: Rgba = Rgba([255, 255, 255, 255]);
 pub const BLACK: Rgba = Rgba([0, 0, 0, 255]);

@@ -1,8 +1,8 @@
 //! Fixture images with exactly known pixels (Swift's `TestImage`).
 
-use paint_wasm::bitmap::Bitmap;
-use paint_wasm::color::Rgba;
-use paint_wasm::geom::Rect;
+use paint_wasm::pixels::bitmap::Bitmap;
+use paint_wasm::pixels::color::Rgba;
+use paint_wasm::pixels::geom::Rect;
 
 /// `(x, y, w, h)` and the color to paint there.
 pub type ColoredRect = ((i32, i32, i32, i32), Rgba);

@@ -1,9 +1,9 @@
 //! Example strokes for the brush picker.
 
-use crate::bitmap::Bitmap;
-use crate::color::Rgba;
 use crate::document::Document;
-use crate::geom::Point;
+use crate::pixels::bitmap::Bitmap;
+use crate::pixels::color::Rgba;
+use crate::pixels::geom::Point;
 use crate::tools::brush::BrushStyle;
 use crate::tools::{Button, ToolId};
 

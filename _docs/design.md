@@ -14,7 +14,7 @@ App.tsx                   canvas size (800 × 600)
    │  ├─ History          canvas/engine/history.ts: undo and redo stacks of patches, 128 MiB budget
    │  ├─ CallLog          canvas/engine/callLog.ts: the actions since the last save, in sessionStorage
    │  └─ Editor           paint-wasm/src/wasm_api/editor.rs, field `doc: Document`
-   │     └─ Document      paint-wasm/src/document.rs
+   │     └─ Document      paint-wasm/src/document/
    │        ├─ image: Layer     the committed picture, Vec<u8> (800 × 600 × 4 ≈ 1.9 MB)
    │        ├─ preview: Layer   the tool's work in progress, transparent (≈ 1.9 MB)
    │        ├─ tool, settings   active tool; colors, thicknesses, brush style, selection mode

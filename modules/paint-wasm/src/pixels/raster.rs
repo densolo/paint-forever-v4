@@ -8,7 +8,7 @@
 //! width on the pixel corner nearest to it, so a pen of width `w` always
 //! covers exactly `w` pixels across.
 
-use crate::geom::Point;
+use crate::pixels::geom::Point;
 
 /// The center of a pen of `width` pixels placed at `p` (see the module docs).
 pub fn pen_center(p: Point, width: u32) -> Point {

@@ -1,7 +1,7 @@
 use super::*;
-use crate::bitmap::Bitmap;
-use crate::color::Rgba;
-use crate::layer::Layer;
+use crate::pixels::bitmap::Bitmap;
+use crate::pixels::color::Rgba;
+use crate::pixels::layer::Layer;
 
 /// The pixels a shape's paths fill in a `w` × `h` box.
 fn filled(kind: ShapeKind, w: u32, h: u32) -> Vec<bool> {

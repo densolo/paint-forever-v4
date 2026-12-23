@@ -6,12 +6,12 @@
 //! `history.ts`: every action's commit patches are drained onto the undo
 //! stack, and undo / redo apply the stored patch and keep what comes back.
 
-use paint_wasm::bitmap::Bitmap;
-use paint_wasm::color::Rgba;
+use paint_wasm::document::patch::Patch;
 use paint_wasm::document::Document;
-use paint_wasm::geom::{Point, Rect, RectF};
-use paint_wasm::ops::Rotation;
-use paint_wasm::patch::Patch;
+use paint_wasm::pixels::bitmap::Bitmap;
+use paint_wasm::pixels::color::Rgba;
+use paint_wasm::pixels::geom::{Point, Rect, RectF};
+use paint_wasm::pixels::ops::Rotation;
 use paint_wasm::tools::{BrushStyle, Button, Event, ShapeKind, ShapePaint, ToolId};
 
 use super::brush_cases::{BrushInputMode, BrushStrokeCase};

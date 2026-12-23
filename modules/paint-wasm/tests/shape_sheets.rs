@@ -5,7 +5,7 @@
 //! Skipped unless `SHAPE_SHEETS=1`; writes `target/shape-sheets/shapes.png`.
 
 mod support;
-use paint_wasm::bitmap::Bitmap;
+use paint_wasm::pixels::bitmap::Bitmap;
 use support::*;
 
 const CELL: i32 = 72;

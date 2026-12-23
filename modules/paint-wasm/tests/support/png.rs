@@ -1,7 +1,7 @@
 //! A minimal PNG writer for the picture sheets (stored, uncompressed
 //! deflate blocks: big files, no dependencies).
 
-use paint_wasm::bitmap::Bitmap;
+use paint_wasm::pixels::bitmap::Bitmap;
 
 fn crc32(data: &[u8]) -> u32 {
     let mut crc = 0xFFFF_FFFFu32;

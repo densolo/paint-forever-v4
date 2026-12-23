@@ -5,9 +5,9 @@
 #[macro_use]
 mod support;
 
-use paint_wasm::bitmap::Bitmap;
-use paint_wasm::color::Rgba;
-use paint_wasm::geom::Rect;
+use paint_wasm::pixels::bitmap::Bitmap;
+use paint_wasm::pixels::color::Rgba;
+use paint_wasm::pixels::geom::Rect;
 use paint_wasm::tools::{BrushStyle, ShapeKind, ToolId};
 use support::PaintDriver;
 

@@ -6,7 +6,7 @@
 
 #[macro_use]
 mod support;
-use paint_wasm::geom::Rect as CoreRect;
+use paint_wasm::pixels::geom::Rect as CoreRect;
 use support::*;
 
 #[test]
@@ -201,7 +201,7 @@ fn paste_move_and_draw_over_it() {
 fn stamped_text_then_pencil_on_top() {
     let mut paint = PaintDriver::default();
     // Stand-in for rendered text: dark "ink" on a transparent box.
-    let mut text = paint_wasm::bitmap::Bitmap::new(80, 40, CLEAR);
+    let mut text = paint_wasm::pixels::bitmap::Bitmap::new(80, 40, CLEAR);
     text.fill_rect(CoreRect::new(5, 10, 60, 12).unwrap(), BLACK);
     paint
         .doc

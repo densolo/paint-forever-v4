@@ -2,7 +2,7 @@
 //! classic star whose edges line up (1 / φ²).
 
 use super::{fit, star, Shape};
-use crate::geom::{Point, RectF};
+use crate::pixels::geom::{Point, RectF};
 
 pub struct Star5;
 

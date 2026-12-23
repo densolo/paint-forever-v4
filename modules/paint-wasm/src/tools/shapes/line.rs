@@ -8,9 +8,9 @@
 //! each end moves that end, and dragging the line itself moves the whole
 //! line. Plan: `_docs/plans/2026-12-21-line-grips.md`.
 
-use crate::color::Rgba;
-use crate::geom::Point;
-use crate::raster::hard_segment;
+use crate::pixels::color::Rgba;
+use crate::pixels::geom::Point;
+use crate::pixels::raster::hard_segment;
 use crate::tools::frame::grip_hit;
 use crate::tools::{paint, Button, Outcome, Overlay, Settings, Tool, ToolContext};
 

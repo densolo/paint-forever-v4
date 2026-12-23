@@ -10,8 +10,8 @@
 //! thicknesses from small to large.
 
 mod support;
-use paint_wasm::bitmap::Bitmap;
-use paint_wasm::geom::Rect as CoreRect;
+use paint_wasm::pixels::bitmap::Bitmap;
+use paint_wasm::pixels::geom::Rect as CoreRect;
 use support::*;
 
 const GAP: i32 = 4;

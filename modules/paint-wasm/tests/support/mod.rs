@@ -14,10 +14,10 @@ pub mod test_image;
 
 pub use brush_cases::{BrushInputMode, BrushStrokeCase};
 pub use driver::PaintDriver;
-pub use paint_wasm::color::Rgba;
-pub use paint_wasm::geom::Rect;
-pub use paint_wasm::geom::RectF;
-pub use paint_wasm::ops::Rotation;
+pub use paint_wasm::pixels::color::Rgba;
+pub use paint_wasm::pixels::geom::Rect;
+pub use paint_wasm::pixels::geom::RectF;
+pub use paint_wasm::pixels::ops::Rotation;
 pub use paint_wasm::tools::{BrushStyle, ShapeKind, ToolId};
 pub use readback::{is_close, BitmapExt, BLACK, BLUE, CLEAR, GREEN, RED, WHITE};
 pub use stroke_reading::StrokeReading;

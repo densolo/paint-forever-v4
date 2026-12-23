@@ -2,7 +2,7 @@
 
 use wasm_bindgen::prelude::*;
 
-use crate::ops::Rotation as CoreRotation;
+use crate::pixels::ops::Rotation as CoreRotation;
 use crate::tools::{BrushStyle, ShapeKind, ToolId};
 
 /// Tools selectable from JS.

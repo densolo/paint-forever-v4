@@ -1,5 +1,5 @@
 use super::*;
-use crate::geom::Rect;
+use crate::pixels::geom::Rect;
 
 fn marked() -> Bitmap {
     // 4 × 2: red top-left, blue top-right.

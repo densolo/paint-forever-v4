@@ -15,9 +15,9 @@
 mod texture;
 
 use super::{Button, Outcome, Tool, ToolContext};
-use crate::color::Rgba;
-use crate::geom::{Point, Rect};
-use crate::raster::{fill_polygon, soft_segment};
+use crate::pixels::color::Rgba;
+use crate::pixels::geom::{Point, Rect};
+use crate::pixels::raster::{fill_polygon, soft_segment};
 use texture::Texture;
 
 /// The brush styles, in the order of Swift's `BrushCatalog`.
@@ -191,7 +191,7 @@ impl Stroke {
             let value = if soft {
                 // A soft edge: full in the middle, fading over the outer half.
                 let center = Point::new(x as f64 + 0.5, y as f64 + 0.5);
-                let d = crate::raster::segment_distance(center, a, b).0;
+                let d = crate::pixels::raster::segment_distance(center, a, b).0;
                 (1.0 - (d / r.max(0.5) - 0.5).max(0.0) * 2.0).clamp(0.0, 1.0) * c
             } else {
                 c
@@ -321,7 +321,7 @@ impl Stroke {
             let (dx, dy) = (c.x - a.x, c.y - a.y);
             let along = dx * ux + dy * uy;
             let across = dy * ux - dx * uy;
-            let (d, _) = crate::raster::segment_distance(c, a, b);
+            let (d, _) = crate::pixels::raster::segment_distance(c, a, b);
             (along, across, d)
         };
         let in_body =
@@ -364,14 +364,14 @@ impl Stroke {
                         let i = (y * w + x) as usize;
                         self.cap[i] =
                             (sample(along, across, end_d).clamp(0.0, 1.0) * 255.0).round() as u8;
-                        crate::geom::union_into(&mut cap_area, Rect::new(x, y, 1, 1));
+                        crate::pixels::geom::union_into(&mut cap_area, Rect::new(x, y, 1, 1));
                     }
                 }
             }
         }
         self.cap_area = cap_area;
         let mut touched = Some(area);
-        crate::geom::union_into(&mut touched, old_cap);
+        crate::pixels::geom::union_into(&mut touched, old_cap);
         touched
     }
 

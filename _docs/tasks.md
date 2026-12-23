@@ -4,6 +4,10 @@ Plans for larger tasks live in [plans/](plans/), named `YYYY-MM-DD-<slug>.md`. T
 
 ## Active
 
+### paint-wasm source folders (2026-12-23, [plan](plans/2026-12-23-rust-source-folders.md))
+- [x] Move files into `pixels/` and `document/`; import paths only.
+- [ ] Split `document`, `tools/shapes/mod.rs` and `tools/brush/mod.rs`.
+
 ### paint-web source folders (2026-12-23, [plan](plans/2026-12-23-web-source-folders.md))
 - [x] Group `canvas/` and `components/` into subfolders; tests into `__tests__` folders. Moves and import paths only.
 - [x] Reviewed; committed.

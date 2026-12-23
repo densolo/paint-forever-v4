@@ -3,8 +3,8 @@
 //! canvas grips). Each returns a new bitmap; the document records the old
 //! one as a whole-image patch.
 
-use crate::bitmap::Bitmap;
-use crate::color::Rgba;
+use crate::pixels::bitmap::Bitmap;
+use crate::pixels::color::Rgba;
 
 /// The items of the Rotate menu.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]

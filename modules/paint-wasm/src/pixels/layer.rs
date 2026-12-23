@@ -1,8 +1,8 @@
 //! A bitmap with change tracking, for the document's image and preview.
 
-use crate::bitmap::Bitmap;
-use crate::color::Rgba;
-use crate::geom::{union_into, Rect};
+use crate::pixels::bitmap::Bitmap;
+use crate::pixels::color::Rgba;
+use crate::pixels::geom::{union_into, Rect};
 
 /// A bitmap plus two change rectangles:
 /// - `content`: everything painted since the last `clear`, which is what a

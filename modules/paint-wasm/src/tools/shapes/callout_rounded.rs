@@ -2,7 +2,7 @@
 //! box, with a tail from its bottom edge to the bottom left.
 
 use super::{arc, at, Shape};
-use crate::geom::{Point, RectF};
+use crate::pixels::geom::{Point, RectF};
 use std::f64::consts::{FRAC_PI_2, PI};
 
 pub struct CalloutRounded;

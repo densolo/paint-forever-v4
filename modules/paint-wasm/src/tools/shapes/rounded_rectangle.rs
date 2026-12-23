@@ -2,7 +2,7 @@
 //! shorter side.
 
 use super::{arc, Shape};
-use crate::geom::{Point, RectF};
+use crate::pixels::geom::{Point, RectF};
 use std::f64::consts::{FRAC_PI_2, PI};
 
 pub struct RoundedRectangle;

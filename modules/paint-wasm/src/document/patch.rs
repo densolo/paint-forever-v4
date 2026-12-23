@@ -9,7 +9,7 @@
 
 use std::fmt;
 
-use crate::geom::Rect;
+use crate::pixels::geom::Rect;
 
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Patch {

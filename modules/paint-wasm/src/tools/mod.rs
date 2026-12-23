@@ -33,10 +33,10 @@ pub use picker::PickerTool;
 pub use selection::{SelectMode, SelectionTool};
 pub use shapes::{LineTool, ShapeKind, ShapePaint, ShapeTool};
 
-use crate::bitmap::Bitmap;
-use crate::color::Rgba;
-use crate::geom::{union_into, Point, Rect, RectF};
-use crate::layer::Layer;
+use crate::pixels::bitmap::Bitmap;
+use crate::pixels::color::Rgba;
+use crate::pixels::geom::{union_into, Point, Rect, RectF};
+use crate::pixels::layer::Layer;
 
 /// The pointer button that started a gesture.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]

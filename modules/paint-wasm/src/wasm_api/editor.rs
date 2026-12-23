@@ -5,10 +5,10 @@ use wasm_bindgen::prelude::*;
 use super::button::button_from_js;
 use super::patch::{core_patch, Patch};
 use super::tool::{Brush, Rotation, Shape, Tool};
-use crate::bitmap::Bitmap;
-use crate::color::Rgba;
 use crate::document::Document;
-use crate::geom::{Point, Rect};
+use crate::pixels::bitmap::Bitmap;
+use crate::pixels::color::Rgba;
+use crate::pixels::geom::{Point, Rect};
 use crate::tools::{Button, Event, ShapeKind, ShapePaint};
 
 #[wasm_bindgen]

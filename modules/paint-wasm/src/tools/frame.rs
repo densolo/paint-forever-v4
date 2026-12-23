@@ -4,8 +4,8 @@
 //! Rotate applies. The selection applies the orientation to its pixels, a
 //! shape to its geometry, so both move, resize and rotate the same way.
 
-use crate::geom::{Point, RectF};
-use crate::ops::Rotation;
+use crate::pixels::geom::{Point, RectF};
+use crate::pixels::ops::Rotation;
 
 /// What a press on a frame grabs (Swift's `RectPointGrip`).
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]

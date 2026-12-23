@@ -2,7 +2,7 @@
 //! small "thought" bubbles towards the bottom left.
 
 use super::{ellipse, fit, Shape};
-use crate::geom::{Point, RectF};
+use crate::pixels::geom::{Point, RectF};
 use std::f64::consts::TAU;
 
 pub struct CalloutCloud;
