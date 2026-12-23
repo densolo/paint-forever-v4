@@ -31,9 +31,19 @@ describe('PointerFilter', () => {
     const f = new PointerFilter()
     f.down(pen(1))
     expect(f.down(finger(2))).toBe('ignore')
-    expect(f.down(pen(3))).toBe('ignore')
     f.release(pen(1))
     expect(f.down(finger(2))).toBe('start')
+  })
+
+  it('starts over when the pen or mouse goes down again without a pointer-up', () => {
+    const f = new PointerFilter()
+    f.down(pen(1))
+    expect(f.down(pen(3))).toBe('start') // pen 1's up was lost
+    expect(f.owns(pen(3))).toBe(true)
+    expect(f.owns(pen(1))).toBe(false)
+    const m = new PointerFilter()
+    m.down(mouse)
+    expect(m.down(mouse)).toBe('start')
   })
 
   it('turns two fingers into a view gesture while the stroke is young', () => {

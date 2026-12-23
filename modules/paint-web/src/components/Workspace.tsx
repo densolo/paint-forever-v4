@@ -350,11 +350,38 @@ export function Workspace(props: WorkspaceProps) {
     finishGesture()
   }
 
+  // The system took the pointer over. A finger's stroke may have been the
+  // start of a gesture, so it goes; a stylus or mouse stroke is kept as far
+  // as it got (iPadOS cancels quick Apple Pencil strokes it takes for its own
+  // gestures, and dropping them lost whole strokes).
   const onPointerCancel = (e: ReactPointerEvent<HTMLDivElement>) => {
     if (!pointers.owns(e)) return
     pointers.release(e)
-    abandonGesture()
+    if (e.pointerType === 'touch') {
+      abandonGesture()
+      return
+    }
+    dropWaiting()
+    setTextDrag(null)
+    finishGesture()
   }
+
+  // iPadOS reads Apple Pencil strokes for Scribble and its own gestures, and
+  // cancels the ones it takes. Refusing the default of the stylus's touch
+  // events keeps every stroke ours; fingers keep theirs (the text box).
+  useEffect(() => {
+    const page = pageRef.current
+    if (!page) return
+    const keepStylus = (e: TouchEvent) => {
+      if ([...e.changedTouches].some((t) => (t as Touch & { touchType?: string }).touchType === 'stylus')) e.preventDefault()
+    }
+    page.addEventListener('touchstart', keepStylus, { passive: false })
+    page.addEventListener('touchmove', keepStylus, { passive: false })
+    return () => {
+      page.removeEventListener('touchstart', keepStylus)
+      page.removeEventListener('touchmove', keepStylus)
+    }
+  }, [])
 
   // --- Canvas grips (resize the canvas) --------------------------------------
 

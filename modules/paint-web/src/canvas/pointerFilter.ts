@@ -12,6 +12,10 @@
  *   were most likely the palm resting before the Pencil landed. The caller
  *   drops the finger's stroke and starts the pen's.
  * - While a pen owns the gesture, fingers are ignored.
+ * - A pen or mouse has one tip: when it goes down again while it still owns
+ *   the gesture, the system lost its last pointer-up, and the new press
+ *   starts a new gesture (the caller commits the old stroke) instead of
+ *   being ignored.
  *
  * Mouse input behaves as before: a mouse has one pointer.
  */
@@ -40,8 +44,9 @@ export class PointerFilter {
       if (kind !== 'touch') return 'ignore'
       if (!this.busy) return this.view([e.pointerId])
     }
-    if (!this.busy) {
+    if (!this.busy || (kind !== 'touch' && this.owner?.kind === kind)) {
       this.owner = { id: e.pointerId, kind }
+      this.viewers = []
       return 'start'
     }
     if (kind === 'pen' && this.owner?.kind !== 'pen' && this.owner?.kind !== 'mouse') {
