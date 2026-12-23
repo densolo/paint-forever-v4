@@ -1,5 +1,5 @@
 .about-dialog {
-  width: 320px;
+  width: 360px;
   max-width: calc(100vw - 16px);
   box-sizing: border-box;
 }
@@ -29,4 +29,9 @@
 .about-dialog .about-version {
   margin: 2px 0 0;
   font-variant-numeric: tabular-nums;
+}
+
+/* On the narrowest phones the whole date moves to the next line. */
+.about-date {
+  white-space: nowrap;
 }

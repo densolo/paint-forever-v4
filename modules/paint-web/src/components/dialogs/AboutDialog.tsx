@@ -14,7 +14,7 @@ export function AboutDialog({ onClose }: { onClose: () => void }) {
               {__APP_BUILD__ === 'local'
                 ? 'local'
                 : <a href={`${REPO_URL}/commit/${__APP_BUILD__}`} target="_blank" rel="noreferrer">{__APP_BUILD__}</a>}
-              {' · '}{__APP_BUILD_DATE__}
+              {' · '}<span className="about-date">{__APP_BUILD_DATE__}</span>
             </p>
           </div>
         </div>
