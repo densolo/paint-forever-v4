@@ -50,13 +50,34 @@ export class DesktopPlatform implements Platform {
     return null
   }
 
+  readonly nativeFiles = true
+
+  /**
+   * The app shows its open panel and sends the file with `openImage`. (A file
+   * input clicked from a menu command, which isn't a click in the page, is
+   * sometimes ignored by WebKit.)
+   */
+  requestOpen(): void {
+    this.post({ type: 'open' })
+  }
+
+  /** The app shows its save panel and asks for the bytes with `encodeImage`. */
+  requestSave(saveAs: boolean): void {
+    this.post({ type: 'save', saveAs })
+  }
+
+  /** The app pairs the name with the file its open panel returned, so Save can write back to it. */
+  fileOpened(name: string | null): void {
+    this.post({ type: 'file', name })
+  }
+
   reportState(state: PlatformState): void {
     this.post({ type: 'state', ...state })
   }
 
-  /** ⌘N opens a window and ⌘W closes one; the page's Ctrl+N and Ctrl+W stay. */
+  /** ⌘N opens a window, ⌘W closes one, ⌘S and ⇧⌘S save; the page's Ctrl+ shortcuts stay. */
   ownsShortcut(event: KeyboardEvent): boolean {
-    return event.metaKey && ['n', 'w'].includes(event.key.toLowerCase())
+    return event.metaKey && ['n', 'w', 's'].includes(event.key.toLowerCase())
   }
 
   onMenuCommand(run: MenuCommandRunner): () => void {
@@ -82,6 +103,9 @@ export type DesktopMessage =
   | { type: 'copyImage'; png: string }
   | { type: 'copyText'; text: string }
   | { type: 'paste' }
+  | { type: 'open' }
+  | { type: 'save'; saveAs: boolean }
+  | { type: 'file'; name: string | null }
 
 declare global {
   interface Window {

@@ -28,13 +28,29 @@ describe('DesktopPlatform', () => {
     expect(sent).toEqual([{ type: 'state', canUndo: true, canRedo: false, hasSelection: true }])
   })
 
-  it('owns ⌘N and ⌘W, not Ctrl+N or other keys', () => {
+  it('owns ⌘N, ⌘W and ⌘S, not Ctrl+N or other keys', () => {
     const { platform } = make()
     const key = (key: string, mods: Partial<KeyboardEvent> = {}) => ({ key, metaKey: false, ctrlKey: false, ...mods }) as KeyboardEvent
     expect(platform.ownsShortcut(key('n', { metaKey: true }))).toBe(true)
     expect(platform.ownsShortcut(key('W', { metaKey: true }))).toBe(true)
     expect(platform.ownsShortcut(key('n', { ctrlKey: true }))).toBe(false)
-    expect(platform.ownsShortcut(key('s', { metaKey: true }))).toBe(false)
+    expect(platform.ownsShortcut(key('s', { metaKey: true }))).toBe(true)
+    expect(platform.ownsShortcut(key('s', { ctrlKey: true }))).toBe(false)
+  })
+
+  it('leaves opening and saving to the app and tells it which file the picture is', () => {
+    const { platform, sent } = make()
+    expect(platform.nativeFiles).toBe(true)
+    platform.requestOpen()
+    platform.requestSave(true)
+    platform.fileOpened('photo.jpg')
+    platform.fileOpened(null)
+    expect(sent).toEqual([
+      { type: 'open' },
+      { type: 'save', saveAs: true },
+      { type: 'file', name: 'photo.jpg' },
+      { type: 'file', name: null },
+    ])
   })
 
   it('registers the menu command runner and removes it again', () => {

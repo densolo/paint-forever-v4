@@ -23,13 +23,16 @@ struct AppCommands: Commands {
                 .keyboardShortcut("n")
             Button("New Picture") { run("newPicture") }
                 .disabled(noWindow)
-            Button("Open…") { run("open") }
+            Button("Open…") { Task { await bridge?.open() } }
                 .keyboardShortcut("o")
                 .disabled(noWindow)
         }
         CommandGroup(replacing: .saveItem) {
-            Button("Save as PNG…") { run("save") }
+            Button("Save") { Task { await bridge?.save(asNew: false) } }
                 .keyboardShortcut("s")
+                .disabled(noWindow)
+            Button("Save As…") { Task { await bridge?.save(asNew: true) } }
+                .keyboardShortcut("s", modifiers: [.command, .shift])
                 .disabled(noWindow)
         }
         CommandGroup(replacing: .undoRedo) {

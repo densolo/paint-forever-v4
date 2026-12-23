@@ -44,7 +44,7 @@ enum WebViewFactory {
 }
 
 /// Keeps the web view on the bundled app: other links open in the browser,
-/// downloads (File > Save) go through a save panel, file inputs (File > Open)
+/// downloads go through a save panel, file inputs (File > Open)
 /// through an open panel.
 final class WebViewCoordinator: NSObject, WKNavigationDelegate, WKUIDelegate, WKDownloadDelegate {
     /// The live site, for pages the app links to (help, privacy).

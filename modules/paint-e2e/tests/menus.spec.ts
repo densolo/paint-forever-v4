@@ -4,14 +4,14 @@ import { expect, test } from '@playwright/test'
 // link (its menu bar has them); its tests check that they're gone
 // (modules/paint-mac-desktop: WebAppLoadTests, LaunchTests).
 
-test('the File menu has New, Open, Save, Help and About', async ({ page }) => {
+test('the File menu has New, New tab, Open, Save, Save as, Help and About', async ({ page }) => {
   await page.goto('./')
   await page.waitForFunction(() => 'paintForever' in window)
   expect(await page.evaluate(() => 'paintDesktop' in window)).toBe(false)
 
   await page.getByRole('button', { name: 'File', exact: true }).click()
-  for (const item of ['New', 'Open…', 'Save as PNG', 'Help', 'About Paint Forever']) {
-    await expect(page.getByRole('menuitem', { name: new RegExp(`^${item}`) })).toBeVisible()
+  for (const item of [/^New(?! tab)/, /^New tab/, /^Open…/, /^Save(?! as)/, /^Save as…/, /^Help/, /^About Paint Forever/]) {
+    await expect(page.getByRole('menuitem', { name: item })).toBeVisible()
   }
   await page.getByRole('menuitem', { name: /^About Paint Forever/ }).click()
   await expect(page.getByRole('dialog')).toContainText('Version')
@@ -30,4 +30,43 @@ test('shortcut labels follow the keyboard: ⌘ on Apple, Ctrl elsewhere', async 
   const apple = await page.evaluate(() => /Mac|iPhone|iPad|iPod/.test(navigator.platform || navigator.userAgent))
   await expect(page.locator('button[title^="Save"]').first()).toHaveAttribute('title', apple ? 'Save (⌘S)' : 'Save (Ctrl+S)')
   await expect(page.locator('button[title^="Redo"]').first()).toHaveAttribute('title', apple ? 'Redo (⇧⌘Z)' : 'Redo (Ctrl+Y)')
+})
+
+test('Save as… downloads under the chosen name and type; Save reuses it', async ({ page }) => {
+  await page.goto('./')
+  await page.waitForFunction(() => 'paintForever' in window)
+  await page.evaluate(() => window.paintForever.newImage(60, 40))
+
+  // The first Save asks for a name, like Save as….
+  await page.getByRole('button', { name: 'File', exact: true }).click()
+  await page.getByRole('menuitem', { name: /^Save(?! as)/ }).click()
+  const dialog = page.getByRole('dialog', { name: 'Save as' })
+  await dialog.getByRole('textbox').fill('holiday')
+  await dialog.getByRole('combobox').selectOption('jpeg')
+  await expect(dialog).toContainText('transparent areas are saved as white')
+  const [jpeg] = await Promise.all([page.waitForEvent('download'), dialog.getByRole('button', { name: 'Download' }).click()])
+  expect(jpeg.suggestedFilename()).toBe('holiday.jpg')
+  await expect(page).toHaveTitle('holiday.jpg - Paint')
+
+  // Save again: no dialog, the same name.
+  const [again] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: /^Save \(/ }).click()])
+  expect(again.suggestedFilename()).toBe('holiday.jpg')
+  await expect(page.getByRole('dialog')).toHaveCount(0)
+
+  // A name typed with an extension picks that type.
+  await page.getByRole('button', { name: 'File', exact: true }).click()
+  await page.getByRole('menuitem', { name: /^Save as…/ }).click()
+  await dialog.getByRole('textbox').fill('sketch.png')
+  const [png] = await Promise.all([page.waitForEvent('download'), dialog.getByRole('button', { name: 'Download' }).click()])
+  expect(png.suggestedFilename()).toBe('sketch.png')
+})
+
+test('New tab opens a blank picture in a new tab', async ({ page }) => {
+  await page.goto('./')
+  await page.waitForFunction(() => 'paintForever' in window)
+  await page.evaluate(() => window.paintForever.newImage(50, 50))
+  await page.getByRole('button', { name: 'File', exact: true }).click()
+  const [tab] = await Promise.all([page.context().waitForEvent('page'), page.getByRole('menuitem', { name: /^New tab/ }).click()])
+  await tab.waitForFunction(() => 'paintForever' in window)
+  expect(await tab.evaluate(() => window.paintForever.getState().width)).not.toBe(50)
 })

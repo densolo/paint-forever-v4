@@ -11,6 +11,8 @@ import { AboutDialog } from './AboutDialog'
 import { EditColorsDialog, type ColorTab } from './EditColorsDialog'
 import { loadCustomColors, saveCustomColors, withCustomColor } from './customColors'
 import { ResizeDialog } from './ResizeDialog'
+import { SaveDialog } from './SaveDialog'
+import { currentFile, showTitle, UNTITLED, type CurrentFile } from './currentFile'
 import { Ribbon, type RibbonTab } from './Ribbon'
 import { StatusBar } from './StatusBar'
 import { loadViewOptions, saveViewOptions } from './viewOptions'
@@ -42,6 +44,8 @@ export function MainWindow() {
   const [textStyle, setTextStyle] = useState<TextStyle>(DEFAULT_TEXT_STYLE)
   const [resizeOpen, setResizeOpen] = useState(false)
   const [aboutOpen, setAboutOpen] = useState(false)
+  /** The Save as dialog (browsers), open with the name it starts from. */
+  const [saveAs, setSaveAs] = useState<CurrentFile | null>(null)
   const [editColorsOpen, setEditColorsOpen] = useState(false)
   const [colorTab, setColorTab] = useState<ColorTab>('grid')
   const [colorFormat, setColorFormat] = useState<ColorFormat>('HEX')
@@ -67,6 +71,11 @@ export function MainWindow() {
     if (commands.newFile(engine) && isPhone()) setZoom(startZoom(engine.width))
   }, [engine])
 
+  // A reloaded tab shows its file's name again; a fresh one keeps the page's own title.
+  useEffect(() => {
+    if (currentFile()) showTitle()
+  }, [])
+
   // The open text box, readable from callbacks without re-creating them.
   const textRef = useRef<TextBox | null>(null)
   useEffect(() => {
@@ -88,6 +97,21 @@ export function MainWindow() {
   useEffect(() => {
     commitTextRef.current = commitText
   }, [commitText])
+
+  /**
+   * Save writes under the picture's name; before the picture has one, and for
+   * Save as…, a browser asks with its dialog and the Mac app with its panel.
+   */
+  const save = useCallback(
+    (asNew: boolean) => {
+      commitTextRef.current()
+      if (platform.nativeFiles) return platform.requestSave(asNew)
+      const file = currentFile()
+      if (file && !asNew) void commands.downloadPicture(engine, file)
+      else setSaveAs(file ?? { base: UNTITLED, format: 'png' })
+    },
+    [engine],
+  )
 
   /** Opens, updates or closes the text box; the Text tab shows while it is open. */
   const changeText = (box: TextBox | null) => {
@@ -182,7 +206,7 @@ export function MainWindow() {
       else if (mod && key === 'c') run(() => void commands.copy(engine))
       else if (mod && key === 'x' && e.shiftKey) run(() => engine.crop())
       else if (mod && key === 'x') run(() => void commands.cut(engine))
-      else if (mod && key === 's') run(() => void commands.saveFile(engine))
+      else if (mod && key === 's') run(() => save(e.shiftKey))
       else if (mod && key === 'o') run(() => void commands.openFile(engine))
       else if (mod && key === 'n') run(newPicture)
       else if (mod && key === 'w') run(() => setResizeOpen(true))
@@ -194,7 +218,7 @@ export function MainWindow() {
     }
     window.addEventListener('keydown', onKeyDown)
     return () => window.removeEventListener('keydown', onKeyDown)
-  }, [engine, state.hasSelection, newPicture])
+  }, [engine, state.hasSelection, newPicture, save])
 
   const resizeBase = resizeOpen ? engine.selectionOrImageSize() : null
 
@@ -215,6 +239,7 @@ export function MainWindow() {
         zoom={zoom}
         onZoom={setZoom}
         onNew={newPicture}
+        onSave={save}
         onEditColors={() => setEditColorsOpen(true)}
         onResizeDialog={() => (commitText(), setResizeOpen(true))}
         onAbout={() => setAboutOpen(true)}
@@ -262,6 +287,16 @@ export function MainWindow() {
           onOk={(w, h, sh, sv) => {
             setResizeOpen(false)
             engine.resizeAndSkew(w, h, sh, sv)
+          }}
+        />
+      )}
+      {saveAs && (
+        <SaveDialog
+          file={saveAs}
+          onCancel={() => setSaveAs(null)}
+          onSave={(file) => {
+            setSaveAs(null)
+            void commands.downloadPicture(engine, file)
           }}
         />
       )}

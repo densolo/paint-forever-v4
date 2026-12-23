@@ -31,6 +31,23 @@ export interface Platform {
    */
   readClipboardImage(): Promise<Pixels | null>
 
+  /**
+   * The platform opens and saves files itself, with its own panels (the Mac
+   * app): Open goes to `requestOpen`, which answers with the `openImage` menu
+   * command; Save to `requestSave`, which encodes the picture through
+   * `encodeImage`. A browser has a file input and the page's Save dialog instead.
+   */
+  readonly nativeFiles: boolean
+
+  /** File > Open through the platform's own open panel. */
+  requestOpen(): void
+
+  /** Save (or, with `saveAs`, Save As…) through the platform's own panel. */
+  requestSave(saveAs: boolean): void
+
+  /** The picture now comes from this file (File > Open), or from none (File > New). */
+  fileOpened(name: string | null): void
+
   /** Tells the platform the undo and selection state (its menu items enable from it). */
   reportState(state: PlatformState): void
 
@@ -48,6 +65,11 @@ export interface PlatformState {
 }
 
 /** What a menu command returns: data for the platform to put on the clipboard. */
-export type MenuCommandResult = { kind: 'image'; png: string } | { kind: 'text'; text: string } | null
+export type MenuCommandResult =
+  | { kind: 'image'; png: string }
+  | { kind: 'text'; text: string }
+  /** An encoded picture (`encodeImage`), base64. */
+  | { kind: 'file'; data: string }
+  | null
 
 export type MenuCommandRunner = (command: string, arg?: string) => Promise<MenuCommandResult>

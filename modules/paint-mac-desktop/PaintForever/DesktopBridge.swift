@@ -1,12 +1,15 @@
 import AppKit
 import Observation
 import OSLog
+import UniformTypeIdentifiers
 import WebKit
 
-/// What Copy or Cut returned from the page, for the pasteboard.
+/// What a menu command returned from the page: the selection for Copy or
+/// Cut, or the encoded picture for Save.
 enum DesktopResult: Sendable, Equatable {
     case image(png: Data)
     case text(String)
+    case file(Data)
 
     /// Parses the page's `{kind: 'image', png}` / `{kind: 'text', text}`.
     init?(_ value: Any?) {
@@ -15,8 +18,28 @@ enum DesktopResult: Sendable, Equatable {
             self = .image(png: png)
         } else if kind == "text", let text = dict["text"] as? String {
             self = .text(text)
+        } else if kind == "file", let base64 = dict["data"] as? String, let data = Data(base64Encoded: base64) {
+            self = .file(data)
         } else {
             return nil
+        }
+    }
+}
+
+/// The formats Save writes.
+enum ImageFormat: String, CaseIterable, Sendable {
+    case png, jpeg
+
+    var type: UTType { self == .png ? .png : .jpeg }
+    var label: String { self == .png ? "PNG" : "JPEG" }
+    var fileExtension: String { self == .png ? "png" : "jpg" }
+
+    /// The format a file's extension names, if Save can write it.
+    init?(url: URL) {
+        switch url.pathExtension.lowercased() {
+        case "png": self = .png
+        case "jpg", "jpeg": self = .jpeg
+        default: return nil
         }
     }
 }
@@ -51,6 +74,10 @@ final class DesktopBridge: NSObject, WKScriptMessageHandler {
     /// Pictures of other windows, which the page's housekeeping must keep.
     @ObservationIgnored let keep: [String]
     @ObservationIgnored private var titleObservation: NSKeyValueObservation?
+    /// The file this window's picture was opened from or last saved to: Save writes back to it.
+    @ObservationIgnored var fileURL: URL?
+    /// The file the open panel just returned, until the page says it opened it.
+    @ObservationIgnored var pendingOpenURL: URL?
 
     init(windowId: String = UUID().uuidString, keep: [String] = [], pasteboard: NSPasteboard = .general) {
         self.windowId = windowId
@@ -123,6 +150,99 @@ final class DesktopBridge: NSObject, WKScriptMessageHandler {
         }
     }
 
+    // MARK: Opening
+
+    /// File > Open: the open panel, then the file goes to the page, which asks
+    /// before it replaces a drawing.
+    func open() async {
+        let panel = NSOpenPanel()
+        panel.allowedContentTypes = [.image]
+        panel.canChooseDirectories = false
+        if let folder = fileURL?.deletingLastPathComponent() { panel.directoryURL = folder }
+        guard await present(panel) == .OK, let url = panel.url else { return }
+        do {
+            let data = try Data(contentsOf: url)
+            let type = UTType(filenameExtension: url.pathExtension)?.preferredMIMEType ?? ""
+            let file: [String: String] = ["name": url.lastPathComponent, "type": type, "data": data.base64EncodedString()]
+            let json = try JSONSerialization.data(withJSONObject: file)
+            pendingOpenURL = url
+            await run("openImage", String(decoding: json, as: UTF8.self))
+        } catch {
+            _ = await WebViewCoordinator.ask(
+                "The file couldn't be opened. \(error.localizedDescription)", buttons: ["OK"], in: webView?.window
+            )
+        }
+    }
+
+    /// Shows a panel as a sheet on the window (or on its own without one).
+    private func present(_ panel: NSSavePanel) async -> NSApplication.ModalResponse {
+        if let window = webView?.window { await panel.beginSheetModal(for: window) } else { await panel.begin() }
+    }
+
+    // MARK: Saving
+
+    /// File > Save writes to the window's file; the first time, for a file
+    /// Save can't write (GIF, HEIC...), and for File > Save As… the save
+    /// panel asks where and in which format.
+    func save(asNew: Bool) async {
+        if !asNew, let url = fileURL, let format = ImageFormat(url: url) {
+            await write(format, to: url)
+        } else if let (url, format) = await askWhereToSave() {
+            await write(format, to: url)
+        }
+    }
+
+    /// The save panel, with a Format menu (PNG, JPEG) under the name.
+    private func askWhereToSave() async -> (URL, ImageFormat)? {
+        let panel = NSSavePanel()
+        let format = fileURL.flatMap(ImageFormat.init(url:)) ?? .png
+        let base = fileURL?.deletingPathExtension().lastPathComponent ?? "Untitled"
+        let accessory = FormatAccessory(panel: panel, format: format)
+        panel.accessoryView = accessory.view
+        panel.allowedContentTypes = [format.type]
+        panel.nameFieldStringValue = "\(base).\(format.fileExtension)"
+        panel.isExtensionHidden = false
+        panel.canCreateDirectories = true
+        if let folder = fileURL?.deletingLastPathComponent() { panel.directoryURL = folder }
+        guard await present(panel) == .OK, let url = panel.url else { return nil }
+        let chosen = accessory.format
+        // The panel can keep the old extension after the Format menu changed:
+        // the file always gets the chosen format's, and if that names another
+        // file than the panel checked, the question is asked here.
+        let target = Self.url(url, for: chosen)
+        if target != url, FileManager.default.fileExists(atPath: target.path(percentEncoded: false)) {
+            let answer = await WebViewCoordinator.ask(
+                "“\(target.lastPathComponent)” already exists. Do you want to replace it?",
+                buttons: ["Replace", "Cancel"], in: webView?.window
+            )
+            guard answer == .alertFirstButtonReturn else { return nil }
+        }
+        return (target, chosen)
+    }
+
+    /// `url` with the format's extension (`photo.jpg` → `photo.png`).
+    static func url(_ url: URL, for format: ImageFormat) -> URL {
+        if ImageFormat(url: url) == format { return url }
+        let base = ImageFormat(url: url) == nil ? url : url.deletingPathExtension()
+        return base.appendingPathExtension(format.fileExtension)
+    }
+
+    /// Asks the page for the picture in `format` and writes it to `url`.
+    func write(_ format: ImageFormat, to url: URL) async {
+        guard case let .file(data)? = await run("encodeImage", format.rawValue) else { return }
+        do {
+            // Not atomic: the sandbox allows the chosen file, not a temporary one beside it.
+            try data.write(to: url)
+            fileURL = url
+            await run("savedAs", url.lastPathComponent)
+        } catch {
+            Self.log.error("save failed: \(error.localizedDescription, privacy: .public)")
+            _ = await WebViewCoordinator.ask(
+                "The picture couldn't be saved. \(error.localizedDescription)", buttons: ["OK"], in: webView?.window
+            )
+        }
+    }
+
     // MARK: Pasteboard
 
     /// Writes what Copy or Cut returned.
@@ -132,7 +252,7 @@ final class DesktopBridge: NSObject, WKScriptMessageHandler {
         case let .text(text):
             pasteboard.clearContents()
             pasteboard.setString(text, forType: .string)
-        case nil: break
+        case .file, nil: break
         }
     }
 
@@ -172,6 +292,16 @@ final class DesktopBridge: NSObject, WKScriptMessageHandler {
             if let text = body["text"] as? String { write(.text(text)) }
         case "paste":
             Task { await paste() }
+        case "open":
+            Task { await open() }
+        case "save":
+            let asNew = body["saveAs"] as? Bool ?? false
+            Task { await save(asNew: asNew) }
+        case "file":
+            // File > Open names the file the open panel returned; New Picture names none.
+            let name = body["name"] as? String
+            fileURL = name != nil && name == pendingOpenURL?.lastPathComponent ? pendingOpenURL : nil
+            pendingOpenURL = nil
         case "log":
             let text = body["message"] as? String ?? "?"
             let stack = body["stack"] as? String ?? ""
@@ -179,5 +309,34 @@ final class DesktopBridge: NSObject, WKScriptMessageHandler {
         default:
             Self.log.debug("unknown message \(type, privacy: .public)")
         }
+    }
+}
+
+/// The save panel's Format menu: choosing a format changes the name's extension.
+final class FormatAccessory: NSObject {
+    let view: NSView
+    private(set) var format: ImageFormat
+    private let popup = NSPopUpButton(frame: .zero, pullsDown: false)
+    private weak var panel: NSSavePanel?
+
+    init(panel: NSSavePanel, format: ImageFormat) {
+        self.panel = panel
+        self.format = format
+        popup.addItems(withTitles: ImageFormat.allCases.map(\.label))
+        popup.selectItem(at: ImageFormat.allCases.firstIndex(of: format) ?? 0)
+        popup.setAccessibilityLabel("Format")
+        let stack = NSStackView(views: [NSTextField(labelWithString: "Format:"), popup])
+        stack.orientation = .horizontal
+        stack.edgeInsets = NSEdgeInsets(top: 10, left: 20, bottom: 10, right: 20)
+        view = stack
+        super.init()
+        popup.target = self
+        popup.action = #selector(formatChanged)
+    }
+
+    /// The panel swaps the name's extension itself when the allowed type changes.
+    @objc private func formatChanged() {
+        format = ImageFormat.allCases[popup.indexOfSelectedItem]
+        panel?.allowedContentTypes = [format.type]
     }
 }

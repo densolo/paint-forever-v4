@@ -24,6 +24,14 @@ export class BrowserPlatform implements Platform {
     return readClipboardImage()
   }
 
+  readonly nativeFiles = false
+
+  requestOpen(): void {}
+
+  requestSave(): void {}
+
+  fileOpened(): void {}
+
   reportState(): void {}
 
   ownsShortcut(): boolean {

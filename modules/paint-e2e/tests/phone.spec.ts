@@ -42,7 +42,7 @@ test('a new picture fills a phone and survives a reload in another window size',
   await page.getByRole('slider', { name: 'Zoom' }).fill('5')
   page.on('dialog', (d) => void d.accept())
   await page.getByRole('button', { name: 'File' }).click()
-  await page.getByRole('menuitem', { name: 'New' }).click()
+  await page.getByRole('menuitem', { name: /^New(?! tab)/ }).click()
   await expect.poll(async () => (await size(page)).height).toBeLessThan(before.height)
   await expectFits(page)
 })

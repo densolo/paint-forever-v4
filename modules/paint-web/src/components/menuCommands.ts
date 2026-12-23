@@ -2,6 +2,8 @@ import { Rotation, type Engine } from '../canvas/engine'
 import { zoomIn, zoomOut } from '../canvas/zoom'
 import type { MenuCommandResult } from '../platform'
 import * as commands from './commands'
+import { baseName, formatOf, setCurrentFile } from './currentFile'
+import { fromBase64, toBase64 } from '../canvas/codec'
 import { openHelp, type UiTool, type ViewOptions } from './ui'
 
 /** What the platform's menu bar commands need from the main window. */
@@ -56,8 +58,22 @@ export async function runMenuCommand(ctx: MenuContext, command: string, arg?: st
     case 'open':
       await commands.openFile(engine)
       return null
-    case 'save':
-      await commands.saveFile(engine)
+    case 'openImage': {
+      // The platform's open panel: `{name, type, data}`, the file's bytes in base64.
+      if (!arg) return null
+      const { name, type, data } = JSON.parse(arg) as { name: string; type?: string; data: string }
+      ctx.commitText()
+      ctx.setUiTool(null)
+      await commands.openImageFile(engine, new Blob([new Uint8Array(fromBase64(data))], { type: type ?? '' }), name)
+      return null
+    }
+    case 'encodeImage': {
+      // The platform's Save and Save As…: it writes the bytes to the file.
+      const blob = await commands.encodePicture(engine, arg === 'jpeg' ? 'jpeg' : 'png')
+      return { kind: 'file', data: toBase64(new Uint8Array(await blob.arrayBuffer())) }
+    }
+    case 'savedAs':
+      if (arg) setCurrentFile({ base: baseName(arg), format: formatOf(arg) })
       return null
     case 'undo':
     case 'redo':

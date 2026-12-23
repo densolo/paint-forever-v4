@@ -1,7 +1,8 @@
 import { newPictureSize } from '../canvas/pictureSize'
 import type { Engine } from '../canvas/engine'
 import { fromBase64, toBase64 } from '../canvas/codec'
-import { blankImage, decodeImage, download, encodePng, pickImageFile, type Pixels } from '../canvas/files'
+import { blankImage, decodeImage, download, encodeImage, encodePng, pickImageFile, type ImageFormat, type Pixels } from '../canvas/files'
+import { baseName, fileName, formatOf, setCurrentFile, type CurrentFile } from './currentFile'
 import { platform } from '../platform'
 
 /**
@@ -65,22 +66,47 @@ export function pasteImage(engine: Engine, image: Pixels, at = { x: 0, y: 0 }): 
   engine.paste(x, y, image.width, image.height, image.pixels)
 }
 
+/** File > Open: the browser's file chooser, or the platform's open panel. */
 export async function openFile(engine: Engine): Promise<void> {
+  if (platform.nativeFiles) return platform.requestOpen()
   const file = await pickImageFile()
-  if (!file) return
+  if (file) await openImageFile(engine, file, file.name)
+}
+
+/**
+ * Replaces the picture with an image file, after asking when that would lose
+ * drawing (the file is chosen first: a question before the file chooser
+ * would cost the click that lets the page open it).
+ */
+export async function openImageFile(engine: Engine, blob: Blob, name: string): Promise<boolean> {
   try {
-    const image = await decodeImage(file)
+    const image = await decodeImage(blob)
+    if (engine.getState().canUndo && !confirm(`Discard the current picture and open ${name}?`)) return false
     engine.loadImage(image.width, image.height, image.pixels)
-    document.title = `${file.name} - Paint`
+    setCurrentFile({ base: baseName(name), format: formatOf(name) })
+    platform.fileOpened(name)
+    return true
   } catch (error) {
     report('Open', error)
+    return false
   }
 }
 
-export async function saveFile(engine: Engine, name = 'Untitled.png'): Promise<void> {
+/** The whole picture encoded as PNG or JPEG, with pending tool work committed first. */
+export async function encodePicture(engine: Engine, format: ImageFormat): Promise<Blob> {
   engine.settle()
+  return encodeImage(imagePixels(engine), format)
+}
+
+/**
+ * Saves the picture through the browser's download, into its downloads
+ * folder, and remembers the name for the next Save. The browser adds its own
+ * "(1)" style suffix when a file of that name is already there.
+ */
+export async function downloadPicture(engine: Engine, file: CurrentFile): Promise<void> {
   try {
-    download(await encodePng(imagePixels(engine)), name)
+    download(await encodePicture(engine, file.format), fileName(file))
+    setCurrentFile(file)
   } catch (error) {
     report('Save', error)
   }
@@ -101,12 +127,18 @@ export async function selectionPng(engine: Engine): Promise<string | null> {
   return selection ? toBase64(new Uint8Array(await (await encodePng(selection)).arrayBuffer())) : null
 }
 
+/** Opens a new tab with a blank picture (File > New tab). `noopener` gives it no copy of this tab's `sessionStorage`, so its own tab id. */
+export function newTab(): void {
+  window.open(location.href, '_blank', 'noopener')
+}
+
 /** Starts a new picture; false if the user kept the current one. */
 export function newFile(engine: Engine): boolean {
   if (engine.getState().canUndo && !confirm('Discard the current picture and start a new one?')) return false
   const { width, height } = newPictureSize()
   const image = blankImage(width, height)
   engine.loadImage(image.width, image.height, image.pixels)
-  document.title = 'Untitled - Paint'
+  setCurrentFile(null)
+  platform.fileOpened(null)
   return true
 }

@@ -4,6 +4,12 @@ Plans for larger tasks live in [plans/](plans/), named `YYYY-MM-DD-<slug>.md`. T
 
 ## Active
 
+### File menu: Save, Save As, New tab ([plan](plans/2026-12-23-file-menu.md))
+- [x] Web: Save / Save as… dialog (PNG, JPEG), New tab.
+- [x] Mac: Save / Save As… with a Format menu.
+- [x] Tests, docs.
+- [x] Reviewed; committed.
+
 ### Web hosting on Cloudflare Pages ([plan](plans/2026-12-20-web-hosting.md))
 - [x] Landing page repo `~/dc8/dc8-site` (GitHub `densolo/dc8-site`); deploy workflows; `_headers`.
 - [x] User: Cloudflare zone, nameservers, Worker/Pages setup, secrets, custom domains; both sites live.

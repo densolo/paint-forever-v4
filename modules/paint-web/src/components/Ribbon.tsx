@@ -29,6 +29,8 @@ interface RibbonProps {
   zoom: number
   onZoom: (zoom: number) => void
   onNew: () => void
+  /** Save, or with `saveAs` Save as… (the page's dialog, or the platform's panel). */
+  onSave: (saveAs: boolean) => void
   /** Opens the Edit colors window. */
   onEditColors: () => void
   onResizeDialog: () => void
@@ -50,7 +52,7 @@ export function Ribbon(props: RibbonProps) {
       <div className="quick-access">
         <img className="app-icon" src={`${import.meta.env.BASE_URL}favicon-32.png`} srcSet={`${import.meta.env.BASE_URL}favicon-32.png 1x, ${import.meta.env.BASE_URL}icon-256.png 2x`} width={18} height={18} alt="" />
         <span className="quick-divider" aria-hidden="true" />
-        <button type="button" className="icon-button" title={`Save (${shortcut('Ctrl+S')})`} onClick={() => void commands.saveFile(engine)}>
+        <button type="button" className="icon-button" title={`Save (${shortcut('Ctrl+S')})`} onClick={() => props.onSave(false)}>
           <Icon name="save" />
         </button>
         <button type="button" className="icon-button" title={`Undo (${shortcut('Ctrl+Z')})`} disabled={!props.state.canUndo} onClick={() => engine.undo()}>
@@ -68,8 +70,10 @@ export function Ribbon(props: RibbonProps) {
           {(close) => (
             <>
               <MenuItem shortcut="Ctrl+N" onClick={() => (close(), props.onNew())}>New</MenuItem>
+              <MenuItem onClick={() => (close(), commands.newTab())}>New tab</MenuItem>
               <MenuItem shortcut="Ctrl+O" onClick={() => (close(), void commands.openFile(engine))}>Open…</MenuItem>
-              <MenuItem shortcut="Ctrl+S" onClick={() => (close(), void commands.saveFile(engine))}>Save as PNG</MenuItem>
+              <MenuItem shortcut="Ctrl+S" onClick={() => (close(), props.onSave(false))}>Save</MenuItem>
+              <MenuItem shortcut="Ctrl+Shift+S" onClick={() => (close(), props.onSave(true))}>Save as…</MenuItem>
               <div className="menu-separator" role="separator" />
               <MenuItem shortcut="F1" onClick={() => (close(), openHelp())}>Help</MenuItem>
               <MenuItem onClick={() => (close(), props.onAbout())}>About Paint Forever</MenuItem>

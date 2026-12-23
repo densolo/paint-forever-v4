@@ -105,7 +105,7 @@ modules/paint-mac-desktop/
   JavaScript errors go to the system log through the bridge.
 - The page detects the desktop app through `window.paintDesktop` (injected at
   document start) and hides the File menu and the Help link; the menu bar has
-  File (New, Open, Save as PNG), Edit (Undo, Redo, Cut, Copy, Paste, Delete,
+  File (New, Open, Save, Save As… with a Format menu: see [the File menu plan](2026-12-23-file-menu.md)), Edit (Undo, Redo, Cut, Copy, Paste, Delete,
   Select All), Image (Crop, Resize and Skew, rotate and flip), View (zoom,
   rulers, gridlines, status bar) and Help (help page, privacy policy, on the
   site). About is the standard macOS panel.

@@ -5,7 +5,7 @@ interface PaintApi {
   newImage(width: number, height: number): void
   fill(x: number, y: number, options?: { color?: string }): void
   getPixel(x: number, y: number): [number, number, number, number]
-  getState(): { tool: string; color2: string; canUndo: boolean }
+  getState(): { tool: string; color1: string; color2: string; canUndo: boolean; width: number }
   undo(): void
   // Drawing calls the gallery uses (see paint-web public/api.md for all options).
   pencil(points: number[][], options?: { color?: string; size?: number }): void

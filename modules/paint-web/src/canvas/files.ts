@@ -22,16 +22,42 @@ export async function decodeImage(blob: Blob): Promise<Pixels> {
   return { width: canvas.width, height: canvas.height, pixels: new Uint8Array(data.buffer) }
 }
 
-/** Encodes RGBA pixels as PNG. */
-export function encodePng({ width, height, pixels }: Pixels): Promise<Blob> {
+/** The formats a picture can be saved in. */
+export type ImageFormat = 'png' | 'jpeg'
+
+/** The file extension of a format. */
+export const EXTENSION: Record<ImageFormat, string> = { png: 'png', jpeg: 'jpg' }
+
+/** JPEG has no transparency: transparent areas are saved on white. */
+export function flattenOnWhite(pixels: Uint8Array): Uint8Array {
+  const out = new Uint8Array(pixels.length)
+  for (let i = 0; i < pixels.length; i += 4) {
+    const a = pixels[i + 3] / 255
+    out[i] = Math.round(pixels[i] * a + 255 * (1 - a))
+    out[i + 1] = Math.round(pixels[i + 1] * a + 255 * (1 - a))
+    out[i + 2] = Math.round(pixels[i + 2] * a + 255 * (1 - a))
+    out[i + 3] = 255
+  }
+  return out
+}
+
+/** Encodes RGBA pixels as PNG or JPEG. */
+export function encodeImage({ width, height, pixels }: Pixels, format: ImageFormat): Promise<Blob> {
   const canvas = document.createElement('canvas')
   canvas.width = width
   canvas.height = height
   const ctx = canvas.getContext('2d')!
-  ctx.putImageData(new ImageData(new Uint8ClampedArray(pixels), width, height), 0, 0)
+  const data = format === 'jpeg' ? flattenOnWhite(pixels) : pixels
+  ctx.putImageData(new ImageData(new Uint8ClampedArray(data), width, height), 0, 0)
+  const type = `image/${format}`
   return new Promise((resolve, reject) =>
-    canvas.toBlob((blob) => (blob ? resolve(blob) : reject(new Error('PNG encoding failed'))), 'image/png'),
+    canvas.toBlob((blob) => (blob ? resolve(blob) : reject(new Error(`${format.toUpperCase()} encoding failed`))), type, 0.92),
   )
+}
+
+/** Encodes RGBA pixels as PNG. */
+export function encodePng(image: Pixels): Promise<Blob> {
+  return encodeImage(image, 'png')
 }
 
 /** Saves a blob through the browser's download. */

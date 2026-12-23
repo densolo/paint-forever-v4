@@ -1,3 +1,4 @@
+import AppKit
 import Foundation
 import Testing
 import WebKit
@@ -145,6 +146,55 @@ struct WebAppLoadTests {
         let _: Bool = try await js("window.paintForever.newImage(100, 80); return true")
         await bridge.run("rotate-right")
         #expect(try await js("return window.paintForever.getState().width", as: Int.self) == 80)
+    }
+
+    @Test func saveWritesThePictureAsPNGOrJPEG() async throws {
+        let _: Bool = try await js("window.paintForever.newImage(40, 30); return true")
+        let folder = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString)
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: folder) }
+
+        let png = folder.appending(path: "picture.png")
+        await bridge.write(.png, to: png)
+        #expect(try Data(contentsOf: png).starts(with: [0x89, 0x50, 0x4E, 0x47]))
+        #expect(bridge.fileURL == png)
+        #expect(try await js("return document.title", as: String.self) == "picture.png - Paint")
+
+        let jpeg = folder.appending(path: "picture.jpg")
+        await bridge.write(.jpeg, to: jpeg)
+        #expect(try Data(contentsOf: jpeg).starts(with: [0xFF, 0xD8, 0xFF]))
+        #expect(NSImage(contentsOf: jpeg)?.size == NSSize(width: 40, height: 30))
+        #expect(try await js("return document.title", as: String.self) == "picture.jpg - Paint")
+    }
+
+    @Test func saveAsAlwaysUsesTheChosenFormatsExtension() {
+        let folder = URL(filePath: "/tmp/pictures")
+        #expect(DesktopBridge.url(folder.appending(path: "a.jpg"), for: .png).lastPathComponent == "a.png")
+        #expect(DesktopBridge.url(folder.appending(path: "a.png"), for: .jpeg).lastPathComponent == "a.jpg")
+        #expect(DesktopBridge.url(folder.appending(path: "a.JPEG"), for: .jpeg).lastPathComponent == "a.JPEG")
+        #expect(DesktopBridge.url(folder.appending(path: "my.notes"), for: .png).lastPathComponent == "my.notes.png")
+    }
+
+    @Test func openReplacesThePictureAndRemembersTheFile() async throws {
+        let image = NSBitmapImageRep(
+            bitmapDataPlanes: nil, pixelsWide: 30, pixelsHigh: 20, bitsPerSample: 8, samplesPerPixel: 4,
+            hasAlpha: true, isPlanar: false, colorSpaceName: .deviceRGB, bytesPerRow: 0, bitsPerPixel: 0
+        )
+        let png = try #require(image?.representation(using: .png, properties: [:]))
+        let url = URL(filePath: "/tmp/opened.png")
+        bridge.pendingOpenURL = url
+        let file = ["name": "opened.png", "type": "image/png", "data": png.base64EncodedString()]
+        let json = String(decoding: try JSONSerialization.data(withJSONObject: file), as: UTF8.self)
+        await bridge.run("openImage", json)
+        #expect(try await js("return window.paintForever.getState().width", as: Int.self) == 30)
+        #expect(try await js("return document.title", as: String.self) == "opened.png - Paint")
+        try await until { bridge.fileURL == url }
+    }
+
+    @Test func newPictureForgetsTheWindowsFile() async throws {
+        bridge.fileURL = URL(filePath: "/tmp/old.png")
+        await bridge.run("newPicture")
+        try await until { bridge.fileURL == nil }
     }
 
     /// Waits for a condition the page's messages make true.
