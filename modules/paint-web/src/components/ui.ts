@@ -65,8 +65,8 @@ const page = (name: string) => `${import.meta.env.BASE_URL}${import.meta.env.DEV
 /** The help page. */
 export const HELP_URL = page('help')
 
-/** The privacy policy. */
-export const PRIVACY_URL = page('privacy')
+/** The web version's privacy policy (the Mac app's is `privacy`). */
+export const PRIVACY_URL = page('privacy-web')
 
 /** Opens the help page in a new tab (the ? button, File > Help, F1). */
 export function openHelp(): void {

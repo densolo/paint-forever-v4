@@ -5,7 +5,7 @@
  * error message and stack, the build, the page path and (added by the
  * Worker) the browser's user agent: never pictures, clipboard or page text.
  * Only on the live site (`REPORTING_HOST`), never in the native apps.
- * Described in public/privacy.html; keep the two in step.
+ * Described in public/privacy-web.html; keep the two in step.
  */
 
 export const ERRORS_ENDPOINT = '/api/errors'

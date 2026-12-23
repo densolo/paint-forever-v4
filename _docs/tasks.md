@@ -4,6 +4,11 @@ Plans for larger tasks live in [plans/](plans/), named `YYYY-MM-DD-<slug>.md`. T
 
 ## Active
 
+### Privacy policy per platform (2026-12-23)
+- [x] `/privacy` for the Mac app (the App Store URL), `/privacy-web` for the web version, with Cloudflare Web Analytics.
+- [x] Reviewed; committed.
+- [ ] Later: decide whether to keep Cloudflare Web Analytics; turning it off means updating `privacy-web.html`.
+
 ### File menu: Save, Save As, New tab ([plan](plans/2026-12-23-file-menu.md))
 - [x] Web: Save / Save as… dialog (PNG, JPEG), New tab.
 - [x] Mac: Save / Save As… with a Format menu.
