@@ -82,10 +82,13 @@ export function pickImageFile(): Promise<File | null> {
   })
 }
 
-/** Puts pixels on the system clipboard as PNG. */
+/**
+ * Puts pixels on the system clipboard as PNG. Safari only allows the write
+ * while the click is being handled, so it starts at once with the PNG as a
+ * promise: awaiting the encoding first makes it fail with NotAllowedError.
+ */
 export async function copyToClipboard(image: Pixels): Promise<void> {
-  const blob = await encodePng(image)
-  await navigator.clipboard.write([new ClipboardItem({ 'image/png': blob })])
+  await navigator.clipboard.write([new ClipboardItem({ 'image/png': encodePng(image) })])
 }
 
 /** Reads an image from the system clipboard, or null if it holds none. */
