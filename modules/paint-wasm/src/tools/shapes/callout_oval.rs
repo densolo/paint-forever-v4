@@ -1,7 +1,8 @@
 //! Oval callout: an ellipse over the top 75 % of the box, with a tail from
 //! its lower left to the bottom left.
 
-use super::{arc, at, Shape};
+use super::geometry::{arc, at};
+use super::Shape;
 use crate::pixels::geom::{Point, RectF};
 use std::f64::consts::{PI, TAU};
 

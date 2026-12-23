@@ -1,7 +1,8 @@
 //! Down arrow: the right arrow turned a quarter clockwise.
 
 use super::arrow_right::ARROW;
-use super::{place, Shape};
+use super::geometry::place;
+use super::Shape;
 use crate::pixels::geom::{Point, RectF};
 
 pub struct ArrowDown;

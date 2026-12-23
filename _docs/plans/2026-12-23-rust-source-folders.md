@@ -9,8 +9,9 @@ Regroup the Rust core (`modules/paint-wasm/src`) in line with the web part's fol
    - `document/`: `mod.rs` keeps the struct, read access and the shared internals (commit, replace the image, damage); `settings.rs`, `gestures.rs`, `selection.rs`, `image_ops.rs`, `patches.rs` each hold an `impl Document` block.
    - `tools/shapes/`: `mod.rs` keeps the list of shapes; `geometry.rs` (helpers for the shape files), `render.rs` (fill and outline), `tool.rs` (`ShapeTool`).
    - `tools/brush/`: `mod.rs` keeps the tool; `style.rs`, `stroke.rs`, `rng.rs`.
+   - `sample.rs` becomes `samples/brush_sample.rs`.
 
-Left alone: `selection.rs` (one tool), `wasm_api/editor.rs` (a flat list of thin calls), `sample.rs`, and the `_tests.rs` files, which stay beside the module they test.
+Left alone: `selection.rs` (one tool), `wasm_api/editor.rs` (a flat list of thin calls), and the `_tests.rs` files, which stay beside the module they test.
 
 ## Testing
 All Rust tests with the same count, clippy, rustfmt, the wasm build with the web tests, and the brush and shape picture sheets compared byte for byte.

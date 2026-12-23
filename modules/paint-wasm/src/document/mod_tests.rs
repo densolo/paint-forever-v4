@@ -1,8 +1,11 @@
 //! Unit tests for `document/mod.rs`, a child module of it (private items are visible).
 
+use super::patch::PatchError;
 use super::*;
+use crate::pixels::geom::Point;
 use crate::pixels::raster::hard_segment;
 use crate::tools::paint;
+use crate::tools::{Button, Outcome};
 
 const RED: Rgba = Rgba([255, 0, 0, 255]);
 

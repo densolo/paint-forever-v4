@@ -5,7 +5,7 @@
 
 pub mod document;
 pub mod pixels;
-pub mod sample;
+pub mod samples;
 pub mod tools;
 mod wasm_api;
 

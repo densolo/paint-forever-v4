@@ -1,7 +1,8 @@
 //! Rounded rectangle: quarter-circle corners with a radius of a fifth of the
 //! shorter side.
 
-use super::{arc, Shape};
+use super::geometry::arc;
+use super::Shape;
 use crate::pixels::geom::{Point, RectF};
 use std::f64::consts::{FRAC_PI_2, PI};
 

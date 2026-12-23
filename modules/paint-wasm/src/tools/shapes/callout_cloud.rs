@@ -1,7 +1,8 @@
 //! Cloud callout: a scalloped cloud over the top 78 % of the box and two
 //! small "thought" bubbles towards the bottom left.
 
-use super::{ellipse, fit, Shape};
+use super::geometry::{ellipse, fit};
+use super::Shape;
 use crate::pixels::geom::{Point, RectF};
 use std::f64::consts::TAU;
 

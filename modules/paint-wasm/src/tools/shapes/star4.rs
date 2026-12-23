@@ -1,6 +1,7 @@
 //! Four-point star, stretched to the box.
 
-use super::{fit, star, Shape};
+use super::geometry::{fit, star};
+use super::Shape;
 use crate::pixels::geom::{Point, RectF};
 
 pub struct Star4;

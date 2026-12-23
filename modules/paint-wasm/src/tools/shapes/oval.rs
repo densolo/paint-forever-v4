@@ -1,6 +1,7 @@
 //! Oval: the ellipse filling the box.
 
-use super::{ellipse, Shape};
+use super::geometry::ellipse;
+use super::Shape;
 use crate::pixels::geom::{Point, RectF};
 
 pub struct Oval;

@@ -1,6 +1,7 @@
 //! Right triangle, the right angle at the bottom left.
 
-use super::{place, Shape};
+use super::geometry::place;
+use super::Shape;
 use crate::pixels::geom::{Point, RectF};
 
 pub struct RightTriangle;

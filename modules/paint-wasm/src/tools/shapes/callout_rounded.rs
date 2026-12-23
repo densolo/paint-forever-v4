@@ -1,7 +1,8 @@
 //! Rounded rectangular callout: a rounded rectangle over the top 75 % of the
 //! box, with a tail from its bottom edge to the bottom left.
 
-use super::{arc, at, Shape};
+use super::geometry::{arc, at};
+use super::Shape;
 use crate::pixels::geom::{Point, RectF};
 use std::f64::consts::{FRAC_PI_2, PI};
 

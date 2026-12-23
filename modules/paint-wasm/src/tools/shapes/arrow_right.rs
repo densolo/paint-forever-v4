@@ -1,7 +1,8 @@
 //! Right arrow: a shaft half the box high and a head over the right 40 %.
 //! The other arrows are this one turned.
 
-use super::{place, Shape};
+use super::geometry::place;
+use super::Shape;
 use crate::pixels::geom::{Point, RectF};
 
 pub struct ArrowRight;

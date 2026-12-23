@@ -24,14 +24,3 @@ fn texture_sampling_wraps_along_the_stroke() {
     let w = t.width() as f64;
     assert!((t.sample(10.0, 40.0) - t.sample(10.0 + w, 40.0)).abs() < 1e-9);
 }
-
-#[test]
-fn rng_is_deterministic_and_in_range() {
-    let mut a = Rng::new(7);
-    let mut b = Rng::new(7);
-    for _ in 0..100 {
-        let x = a.next_f64();
-        assert_eq!(x, b.next_f64());
-        assert!((0.0..1.0).contains(&x));
-    }
-}

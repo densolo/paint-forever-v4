@@ -64,5 +64,5 @@ pub fn brush_sample(style: BrushStyle, width: u32, height: u32, color: Rgba) -> 
 }
 
 #[cfg(test)]
-#[path = "sample_tests.rs"]
+#[path = "brush_sample_tests.rs"]
 mod tests;
