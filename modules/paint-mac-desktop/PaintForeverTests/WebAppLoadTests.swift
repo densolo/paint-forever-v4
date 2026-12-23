@@ -88,7 +88,7 @@ struct WebAppLoadTests {
 
     @Test func pageKnowsItRunsInTheDesktopAppAndHidesItsFileMenu() async throws {
         #expect(try await js("return window.paintDesktop?.os", as: String.self) == "mac")
-        #expect(try await js("return document.querySelector('.file-menu') === null && document.querySelector('.help-button') === null", as: Bool.self))
+        #expect(try await js("return document.querySelector('.file-menu') === null && document.querySelector('.tab-tools') === null", as: Bool.self))
         #expect(try await js("return document.querySelector('[title^=\"Save\"]').title", as: String.self) == "Save (⌘S)")
     }
 

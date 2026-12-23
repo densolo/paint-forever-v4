@@ -13,6 +13,12 @@ function Svg({ children, size = 20 }: { children: ReactNode; size?: number }) {
 }
 
 const glyphs = {
+  settings: (
+    <Svg>
+      <path d="M15.4 8.6L17.5 8.8L17.5 11.2L15.4 11.4L14.8 12.9L16.2 14.4L14.4 16.2L12.9 14.8L11.4 15.4L11.2 17.5L8.8 17.5L8.6 15.4L7.1 14.8L5.6 16.2L3.8 14.4L5.2 12.9L4.6 11.4L2.5 11.2L2.5 8.8L4.6 8.6L5.2 7.1L3.8 5.6L5.6 3.8L7.1 5.2L8.6 4.6L8.8 2.5L11.2 2.5L11.4 4.6L12.9 5.2L14.4 3.8L16.2 5.6L14.8 7.1z" />
+      <circle cx="10" cy="10" r="2.4" />
+    </Svg>
+  ),
   pencil: (
     <Svg>
       <path d="M13.5 3.5l3 3L7 16l-4 1 1-4z" />

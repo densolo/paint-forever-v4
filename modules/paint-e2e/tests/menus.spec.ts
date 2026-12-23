@@ -1,20 +1,37 @@
 import { expect, test } from '@playwright/test'
 
-// The web version's own menus. The Mac app hides the File menu and the Help
-// link (its menu bar has them); its tests check that they're gone
+// The web version's own menus. The Mac app hides the File menu, the Help
+// link and Settings (its menu bar has them); its tests check that they're gone
 // (modules/paint-mac-desktop: WebAppLoadTests, LaunchTests).
 
-test('the File menu has New, New tab, Open, Save, Save as, Help and About', async ({ page }) => {
+test('the File menu has New, New tab, Open, Save, Save as', async ({ page }) => {
   await page.goto('./')
   await page.waitForFunction(() => 'paintForever' in window)
   expect(await page.evaluate(() => 'paintDesktop' in window)).toBe(false)
 
   await page.getByRole('button', { name: 'File', exact: true }).click()
-  for (const item of [/^New(?! tab)/, /^New tab/, /^Open…/, /^Save(?! as)/, /^Save as…/, /^Help/, /^About Paint Forever/]) {
+  for (const item of [/^New(?! tab)/, /^New tab/, /^Open…/, /^Save(?! as)/, /^Save as…/]) {
     await expect(page.getByRole('menuitem', { name: item })).toBeVisible()
   }
-  await page.getByRole('menuitem', { name: /^About Paint Forever/ }).click()
-  await expect(page.getByRole('dialog')).toContainText('Version')
+  // Help and About are at the right end of the tab row instead.
+  await expect(page.getByRole('menuitem')).toHaveCount(5)
+})
+
+test('the gear has Settings, about saved pictures, and About', async ({ page }) => {
+  await page.goto('./')
+  const gear = page.getByRole('button', { name: 'Settings and About' })
+  await gear.click()
+  await page.getByRole('menuitem', { name: 'Settings', exact: true }).click()
+  const settings = page.getByRole('dialog', { name: 'Settings' })
+  await expect(settings).toContainText(new URL(page.url()).hostname)
+  await page.keyboard.press('Escape')
+  await expect(settings).toHaveCount(0)
+
+  await gear.click()
+  await page.getByRole('menuitem', { name: 'About Paint Forever' }).click()
+  const about = page.getByRole('dialog', { name: 'Paint Forever' })
+  await expect(about).toContainText('Version')
+  await expect(about.getByRole('link', { name: 'Send feedback' })).toHaveAttribute('href', /\/issues\/new$/)
 })
 
 test('the Help link opens the help page', async ({ page }) => {

@@ -4,6 +4,10 @@ Plans for larger tasks live in [plans/](plans/), named `YYYY-MM-DD-<slug>.md`. T
 
 ## Active
 
+### Settings dialog (2026-12-23, [plan](plans/2026-12-23-settings-dialog.md))
+- [x] A gear next to Help with a menu: Settings (saved pictures) and About; the File menu keeps only file commands.
+- [x] Reviewed; committed.
+
 ### paint-wasm source folders (2026-12-23, [plan](plans/2026-12-23-rust-source-folders.md))
 - [x] Move files into `pixels/` and `document/`; import paths only.
 - [x] Split `document`, `tools/shapes/mod.rs` and `tools/brush/mod.rs`; `sample.rs` into `samples/`.
@@ -54,6 +58,8 @@ Plans for larger tasks live in [plans/](plans/), named `YYYY-MM-DD-<slug>.md`. T
 - [ ] Release once approved (App Review, up to 48 h).
 
 ## Backlog
+
+- [ ] App theme in Settings: Light, Dark, Use system setting. Move the colors written in the style files into variables first.
 - [ ] Transparency, step 2: see-through colors (opacity slider, codes with alpha) ([plan](plans/2026-12-22-transparency.md)).
 - [ ] Phones, next: Share, the text box with the on-screen keyboard, a phone held sideways ([plan](plans/2026-12-22-iphone-layout.md)).
 - [ ] Windows and Linux app with the Tauri shell (`paint-desktop`): a `Platform` for it (menus, clipboard, windows, as `desktopPlatform.ts` does for the Mac), Windows/Linux bundle targets, CI builds.

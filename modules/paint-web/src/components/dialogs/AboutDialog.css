@@ -1,20 +1,24 @@
 .about-dialog {
   width: 320px;
-  text-align: center;
-}
-
-.about-dialog .about-icon {
-  display: block;
-  margin: 4px auto 6px;
-}
-
-.about-dialog h2 {
-  font-size: 15px;
+  max-width: calc(100vw - 16px);
+  box-sizing: border-box;
 }
 
 .about-dialog p {
   margin: 0 0 8px;
   line-height: 1.4;
+}
+
+.about-app {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 4px 0 10px;
+}
+
+.about-dialog h2 {
+  margin: 0;
+  font-size: 15px;
 }
 
 .about-dialog .about-small {
@@ -23,10 +27,6 @@
 }
 
 .about-dialog .about-version {
-  margin-top: -4px;
+  margin: 2px 0 0;
   font-variant-numeric: tabular-nums;
-}
-
-.about-dialog .buttons {
-  justify-content: center;
 }

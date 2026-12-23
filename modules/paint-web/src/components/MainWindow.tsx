@@ -8,6 +8,7 @@ import type { ColorFormat } from '../canvas/pixels/colorCode'
 import { isPhone, startZoom } from '../canvas/view/pictureSize'
 import * as commands from './commands/commands'
 import { AboutDialog } from './dialogs/AboutDialog'
+import { SettingsDialog } from './dialogs/SettingsDialog'
 import { EditColorsDialog, type ColorTab } from './dialogs/EditColorsDialog'
 import { loadCustomColors, saveCustomColors, withCustomColor } from './colors/customColors'
 import { ResizeDialog } from './dialogs/ResizeDialog'
@@ -44,6 +45,7 @@ export function MainWindow() {
   const [textStyle, setTextStyle] = useState<TextStyle>(DEFAULT_TEXT_STYLE)
   const [resizeOpen, setResizeOpen] = useState(false)
   const [aboutOpen, setAboutOpen] = useState(false)
+  const [settingsOpen, setSettingsOpen] = useState(false)
   /** The Save as dialog (browsers), open with the name it starts from. */
   const [saveAs, setSaveAs] = useState<CurrentFile | null>(null)
   const [editColorsOpen, setEditColorsOpen] = useState(false)
@@ -243,6 +245,7 @@ export function MainWindow() {
         onEditColors={() => setEditColorsOpen(true)}
         onResizeDialog={() => (commitText(), setResizeOpen(true))}
         onAbout={() => setAboutOpen(true)}
+        onSettings={() => setSettingsOpen(true)}
         customColors={customColors}
       />
       <Workspace
@@ -301,6 +304,7 @@ export function MainWindow() {
         />
       )}
       {aboutOpen && <AboutDialog onClose={() => setAboutOpen(false)} />}
+      {settingsOpen && <SettingsDialog onClose={() => setSettingsOpen(false)} />}
     </div>
   )
 }

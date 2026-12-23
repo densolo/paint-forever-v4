@@ -12,4 +12,5 @@
 @import './components/dialogs/dialog.css';
 @import './components/dialogs/EditColorsDialog.css';
 @import './components/dialogs/AboutDialog.css';
+@import './components/dialogs/SettingsDialog.css';
 @import './components/dialogs/SaveDialog.css';

@@ -217,11 +217,31 @@
   background: #000;
 }
 
-/* The ? button at the right end of the tab row, as in MS Paint. */
+/* Help and Settings at the right end of the tab row, as in MS Paint. */
+.tab-tools {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0 6px 0 auto;
+}
+
+.settings-menu > .ribbon-button {
+  padding: 2px;
+}
+
+.settings-menu .caret {
+  display: none;
+}
+
+/* At the window's right edge, so it opens to the left. */
+.settings-menu .menu {
+  right: 0;
+  left: auto;
+}
+
 .help-button {
   width: 18px;
   height: 18px;
-  margin: 0 8px 3px auto;
   padding: 0;
   border: none;
   border-radius: 50%;

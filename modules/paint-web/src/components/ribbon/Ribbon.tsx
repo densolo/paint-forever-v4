@@ -6,7 +6,7 @@ import { ShapeGallery } from './ShapeGallery'
 import { Dropdown, MenuItem } from './Dropdown'
 import { Icon } from '../icons'
 import { CUSTOM_SLOTS, PALETTE, QUICK_COLORS, QUICK_CUSTOM_SLOTS } from '../colors/palette'
-import { HELP_URL, openHelp, type TextStyle, type UiTool, type ViewOptions, swatchBackground } from '../ui'
+import { HELP_URL, type TextStyle, type UiTool, type ViewOptions, swatchBackground } from '../ui'
 import { platform } from '../../platform'
 import { shortcut } from '../../shortcut'
 import { useMaxWidth } from './useMaxWidth'
@@ -35,6 +35,7 @@ interface RibbonProps {
   onEditColors: () => void
   onResizeDialog: () => void
   onAbout: () => void
+  onSettings: () => void
   customColors: string[]
 }
 
@@ -64,7 +65,7 @@ export function Ribbon(props: RibbonProps) {
         <span className="app-title">Paint Forever</span>
       </div>
       <nav className="tabs" role="tablist">
-        {/* A platform with its own menu bar (the Mac app) has File, Help and About there. */}
+        {/* A platform with its own menu bar (the Mac app) has File, Help and About there, and no Settings yet. */}
         {!platform.hasMenuBar && (
         <Dropdown label="File" title="File" className="file-menu">
           {(close) => (
@@ -74,9 +75,6 @@ export function Ribbon(props: RibbonProps) {
               <MenuItem shortcut="Ctrl+O" onClick={() => (close(), void commands.openFile(engine))}>Open…</MenuItem>
               <MenuItem shortcut="Ctrl+S" onClick={() => (close(), props.onSave(false))}>Save</MenuItem>
               <MenuItem shortcut="Ctrl+Shift+S" onClick={() => (close(), props.onSave(true))}>Save as…</MenuItem>
-              <div className="menu-separator" role="separator" />
-              <MenuItem shortcut="F1" onClick={() => (close(), openHelp())}>Help</MenuItem>
-              <MenuItem onClick={() => (close(), props.onAbout())}>About Paint Forever</MenuItem>
             </>
           )}
         </Dropdown>
@@ -88,7 +86,19 @@ export function Ribbon(props: RibbonProps) {
             Text
           </TabButton>
         )}
-        {!platform.hasMenuBar && <a className="help-button" href={HELP_URL} target="_blank" rel="noopener" title="Help (F1)" aria-label="Help">?</a>}
+        {!platform.hasMenuBar && (
+          <div className="tab-tools">
+            <a className="help-button" href={HELP_URL} target="_blank" rel="noopener" title="Help (F1)" aria-label="Help">?</a>
+            <Dropdown label={<Icon name="settings" />} title="Settings and About" className="settings-menu">
+              {(close) => (
+                <>
+                  <MenuItem onClick={() => (close(), props.onSettings())}>Settings</MenuItem>
+                  <MenuItem onClick={() => (close(), props.onAbout())}>About Paint Forever</MenuItem>
+                </>
+              )}
+            </Dropdown>
+          </div>
+        )}
       </nav>
       <div className="panel">
         {tab === 'home' && <HomeTab {...props} />}

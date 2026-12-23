@@ -56,8 +56,11 @@ export function fitTextBox(box: TextBox, style: TextStyle, imageHeight: number, 
   return h === box.h ? box : { ...box, h }
 }
 
-/** The app's source code (File > About). */
+/** The app's source code (the gear > About). */
 export const REPO_URL = 'https://github.com/densolo/paint-forever-v4'
+
+/** About's Send feedback. */
+export const FEEDBACK_URL = `${REPO_URL}/issues/new`
 
 /** Static pages in public/, next to the app (relative, so the copy under a path finds them too). Cloudflare and GitHub Pages serve clean URLs; the Vite dev server only .html. */
 const page = (name: string) => `${import.meta.env.BASE_URL}${import.meta.env.DEV ? `${name}.html` : name}`
@@ -68,7 +71,7 @@ export const HELP_URL = page('help')
 /** The web version's privacy policy (the Mac app's is `privacy`). */
 export const PRIVACY_URL = page('privacy-web')
 
-/** Opens the help page in a new tab (the ? button, File > Help, F1). */
+/** Opens the help page in a new tab (F1, and the Mac app's Help menu; the ? button is a plain link). */
 export function openHelp(): void {
   window.open(HELP_URL, '_blank', 'noopener')
 }
