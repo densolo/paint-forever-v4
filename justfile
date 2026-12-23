@@ -5,14 +5,19 @@ build-wasm:
     wasm-pack build modules/paint-wasm --target web --out-dir ../paint-web/src/wasm
 
 # Rebuild paint-wasm on change and run the Vite dev server concurrently.
-# Two terminals is the more robust option; this backgrounds the watcher and
-# brings it to the foreground on Ctrl-C so a single `just dev` still works.
+# `set -m` gives each its own process group, so stopping ends exactly those two
+# and what they started. Not `kill 0`: IntelliJ runs recipes in its own group,
+# and stopping one took the IDE down with it.
 dev: build-wasm
     #!/usr/bin/env bash
     set -euo pipefail
-    trap 'kill 0' EXIT
-    (cd modules/paint-wasm && cargo watch -w src -s "wasm-pack build --dev --target web --out-dir ../paint-web/src/wasm .") &
-    (cd modules/paint-web && pnpm dev) &
+    set -m
+    pids=()
+    trap 'for p in "${pids[@]}"; do kill -- "-$p" 2>/dev/null || true; done' EXIT
+    (cd modules/paint-wasm && cargo watch -w src -s "wasm-pack build --dev --target web --out-dir ../paint-web/src/wasm .") < /dev/null &
+    pids+=($!)
+    (cd modules/paint-web && pnpm dev) < /dev/null &
+    pids+=($!)
     wait
 
 # Production web build (wasm-opt'd wasm + Vite build).
