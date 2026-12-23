@@ -1,0 +1,42 @@
+/* The Brushes button's grid of sample strokes. */
+
+.menu.brush-grid {
+  display: grid;
+  grid-template-columns: repeat(3, auto);
+  gap: 4px;
+  padding: 6px;
+  min-width: 0;
+}
+
+.brush-tile {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  padding: 4px 4px 3px;
+  border: 1px solid transparent;
+  background: none;
+  cursor: default;
+}
+
+.brush-tile:hover {
+  background: var(--hover);
+  border-color: var(--hover-border);
+}
+
+.brush-tile.checked {
+  background: var(--pressed);
+  border-color: var(--pressed-border);
+}
+
+.brush-sample {
+  display: block;
+  width: 120px;
+  height: 56px;
+  background: #fff;
+  border: 1px solid var(--border);
+}
+
+.brush-name {
+  color: #333;
+}

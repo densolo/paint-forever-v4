@@ -1,0 +1,133 @@
+/* The canvas area: rulers, the page, frames and grips, the text editor. */
+
+.workspace {
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  grid-template: 1fr / 1fr;
+  background: var(--workspace);
+}
+
+.workspace.with-rulers {
+  grid-template: 18px 1fr / 18px 1fr;
+}
+
+.ruler-corner {
+  background: #fff;
+  border-right: 1px solid var(--border);
+  border-bottom: 1px solid var(--border);
+}
+
+.ruler {
+  display: block;
+  border-bottom: 1px solid var(--border);
+}
+
+.ruler.vertical {
+  border-bottom: none;
+  border-right: 1px solid var(--border);
+}
+
+.scroller {
+  position: relative;
+  overflow: auto;
+  min-width: 0;
+  min-height: 0;
+  /* Fingers move and pinch the view in Workspace.tsx. */
+  touch-action: none;
+}
+
+.page-area {
+  position: relative;
+}
+
+.page {
+  position: absolute;
+  /* Seen only where the picture is transparent; never saved with it. */
+  background: var(--checkers);
+  box-shadow: 0 0 4px rgba(0, 0, 0, 0.25);
+  /* Touches draw: no scrolling, zooming or long-press callout here. */
+  touch-action: none;
+  -webkit-touch-callout: none;
+}
+
+.page .layer {
+  position: absolute;
+  inset: 0;
+  image-rendering: pixelated;
+}
+
+/* A phone shows new pictures at 50 %: whole pixels would make thin lines
+   uneven there. */
+@media (max-width: 743px) and (pointer: coarse) {
+  .page.reduced .layer {
+    image-rendering: auto;
+  }
+}
+
+.overlay {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  overflow: visible;
+}
+
+.overlay .frame {
+  fill: none;
+  stroke: #1979ca;
+  stroke-width: 1;
+  stroke-dasharray: 3 3;
+}
+
+.overlay .grip {
+  fill: #fff;
+  stroke: #555;
+  stroke-width: 1;
+}
+
+.overlay .outline {
+  fill: none;
+  stroke: #000;
+  stroke-width: 1;
+  stroke-dasharray: 3 3;
+}
+
+.canvas-grip {
+  position: absolute;
+  width: 5px;
+  height: 5px;
+  touch-action: none;
+  -webkit-touch-callout: none;
+  background: #fff;
+  border: 1px solid #5d6e83;
+  box-sizing: border-box;
+}
+
+.canvas-grip.right {
+  cursor: ew-resize;
+}
+
+.canvas-grip.bottom {
+  cursor: ns-resize;
+}
+
+.canvas-grip.corner {
+  cursor: nwse-resize;
+}
+
+.grip-outline {
+  position: absolute;
+  border: 1px dashed #333;
+  pointer-events: none;
+}
+
+.text-editor {
+  position: absolute;
+  box-sizing: border-box;
+  margin: 0;
+  border: 1px dashed #1979ca;
+  outline: none;
+  resize: none;
+  overflow: hidden;
+  white-space: pre-wrap;
+}

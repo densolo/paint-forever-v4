@@ -1,0 +1,213 @@
+/* Edit colors: the palette, then two tabs of the same height: the color grid,
+   or hue across and saturation up with the luminosity bar beside it. */
+.edit-colors-dialog {
+  box-sizing: border-box;
+  width: min(350px, 100vw - 12px);
+}
+
+.edit-colors-dialog .palette {
+  padding: 0;
+  margin-bottom: 14px;
+}
+
+.edit-colors-dialog .palette-row {
+  gap: 2px;
+}
+
+.edit-colors-dialog .palette .swatch {
+  flex: 1;
+  height: 32px;
+}
+
+.edit-colors-dialog header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 8px;
+}
+
+.edit-colors-dialog header h2 {
+  margin: 0;
+}
+
+.transparent-color {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  height: 28px;
+}
+
+.transparent-color .swatch {
+  width: 18px;
+  height: 18px;
+}
+
+.color-tabs {
+  display: flex;
+  border-bottom: 1px solid #999;
+}
+
+.color-tabs button {
+  height: 32px;
+  padding: 0 14px;
+  margin-bottom: -1px;
+  border: 1px solid transparent;
+  border-bottom-color: #999;
+  background: none;
+}
+
+.color-tabs button[aria-selected='true'] {
+  border-color: #999 #999 #fff;
+  background: #fff;
+}
+
+.color-tab {
+  box-sizing: border-box;
+  height: 276px;
+  padding-top: 12px;
+}
+
+.color-grid {
+  display: grid;
+  grid-template-columns: repeat(12, 1fr);
+  grid-template-rows: repeat(10, 1fr);
+  height: 252px;
+  border: 1px solid #999;
+}
+
+.color-grid button {
+  min-width: 0;
+  padding: 0;
+  border: none;
+}
+
+.color-grid button:hover,
+.color-grid button:focus-visible,
+.color-grid .current {
+  outline: none;
+  box-shadow: inset 0 0 0 2px #fff, inset 0 0 0 3px #000;
+}
+
+.color-pickers {
+  display: flex;
+  gap: 14px;
+  height: 170px;
+}
+
+.hue-field,
+.lum-bar {
+  position: relative;
+  border: 1px solid #999;
+  touch-action: none;
+}
+
+.hue-field {
+  flex: 1;
+  background:
+    linear-gradient(transparent, #808080),
+    linear-gradient(to right, red, yellow, lime, cyan, blue, magenta, red);
+}
+
+.lum-bar {
+  width: 32px;
+}
+
+.hue-mark {
+  position: absolute;
+  width: 16px;
+  height: 16px;
+  margin: -10px;
+  border: 2px solid #fff;
+  border-radius: 50%;
+  box-shadow: 0 0 0 1px #000, inset 0 0 0 1px #000;
+  pointer-events: none;
+}
+
+.lum-mark {
+  position: absolute;
+  left: -5px;
+  right: -5px;
+  height: 4px;
+  margin-top: -4px;
+  border: 2px solid #fff;
+  box-shadow: 0 0 0 1px #000;
+  pointer-events: none;
+}
+
+.color-compare {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin: 10px 0;
+}
+
+.color-compare .old,
+.color-compare .new {
+  width: 60px;
+  height: 28px;
+  border: 1px solid #999;
+}
+
+.color-compare .old {
+  margin-left: 8px;
+  border-right: none;
+}
+
+.color-compare .new {
+  margin-right: 8px;
+}
+
+.color-code {
+  display: flex;
+  gap: 6px;
+}
+
+.color-code > * {
+  box-sizing: border-box;
+  height: 32px;
+}
+
+.color-code input {
+  flex: 1;
+  min-width: 0;
+  padding: 0 6px;
+  border: 1px solid #999;
+}
+
+.color-code input[aria-invalid='true'] {
+  border-color: #d00;
+  outline-color: #d00;
+}
+
+.color-code button {
+  width: 62px;
+}
+
+/* Safari on an iPhone or iPad zooms the page into a field with smaller text. */
+@media (pointer: coarse) {
+  .color-code input,
+  .color-code select {
+    font-size: 16px;
+  }
+}
+
+/* The smallest phones: room for the longest code. */
+@media (max-width: 350px) {
+  .edit-colors-dialog {
+    padding: 12px 8px;
+  }
+
+  .color-code {
+    gap: 4px;
+  }
+
+  .color-code input,
+  .color-code select {
+    font-size: 14px;
+  }
+
+  .color-code button {
+    width: 56px;
+    padding: 0;
+  }
+}

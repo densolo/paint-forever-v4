@@ -1,0 +1,65 @@
+/* Color 1 and Color 2, the palette and its swatches (ribbon and Edit colors). */
+
+.color-slot {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  /* The same side padding and minimum width as the other large buttons. */
+  min-width: 46px;
+  height: 58px;
+  padding: 2px 4px;
+  border: 1px solid transparent;
+  background: none;
+  line-height: 1.1;
+  white-space: nowrap;
+}
+
+.color-slot.active {
+  background: var(--pressed);
+  border-color: var(--pressed-border);
+}
+
+.palette {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 2px 4px;
+}
+
+.palette-row {
+  display: flex;
+  gap: 2px;
+}
+
+.swatch {
+  display: block;
+  width: 18px;
+  height: 18px;
+  padding: 0;
+  border: 1px solid #a0a0a0;
+  box-shadow: inset 0 0 0 1px #fff;
+  background: transparent;
+}
+
+.swatch.large {
+  width: 30px;
+  height: 30px;
+}
+
+.palette .swatch:hover:not(:disabled) {
+  border-color: var(--accent);
+}
+
+.palette .swatch:disabled,
+.quick-colors .swatch:disabled {
+  opacity: 1;
+  background: #f6f6f6;
+}
+
+.rainbow {
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  background: conic-gradient(red, yellow, lime, cyan, blue, magenta, red);
+}

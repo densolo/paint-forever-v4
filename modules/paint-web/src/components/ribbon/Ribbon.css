@@ -1,0 +1,240 @@
+/* The title row, the tabs, and the groups and buttons of the ribbon. */
+
+.ribbon {
+  flex: none;
+  background: var(--panel);
+  border-bottom: 1px solid var(--border);
+}
+
+.quick-access {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  height: 28px;
+  padding: 0 6px;
+  background: #fff;
+}
+
+.app-icon {
+  margin: 0 4px 0 2px;
+}
+
+.quick-divider {
+  width: 1px;
+  height: 16px;
+  margin: 0 4px;
+  background: var(--border);
+}
+
+.app-title {
+  flex: 1;
+  text-align: center;
+  color: #444;
+  margin-right: 90px;
+}
+
+.tabs {
+  display: flex;
+  align-items: flex-end;
+  height: 24px;
+  padding-left: 4px;
+  background: #fff;
+  border-bottom: 1px solid var(--border);
+}
+
+.tab,
+.file-menu > .ribbon-button {
+  height: 24px;
+  padding: 0 14px;
+  border: 1px solid transparent;
+  border-bottom: none;
+  background: none;
+  cursor: default;
+}
+
+.file-menu > .ribbon-button {
+  background: var(--accent);
+  color: #fff;
+  margin-right: 4px;
+}
+
+.file-menu > .ribbon-button:hover {
+  background: #2a8ad8;
+}
+
+.file-menu .caret {
+  display: none;
+}
+
+.tab:hover {
+  background: var(--hover);
+}
+
+.tab.active {
+  background: var(--panel);
+  border-color: var(--border);
+  margin-bottom: -1px;
+  height: 25px;
+}
+
+.tab.accent {
+  color: #8a4b00;
+}
+
+.panel {
+  display: flex;
+  align-items: stretch;
+  height: 92px;
+  padding: 2px 0;
+  /* No overflow clipping: it would clip the dropdown menus. */
+  overflow: visible;
+  position: relative;
+  z-index: 10;
+}
+
+.group {
+  display: flex;
+  flex-direction: column;
+  padding: 0 4px;
+  border-right: 1px solid var(--border);
+}
+
+.group-body {
+  flex: 1;
+  display: flex;
+  align-items: flex-start;
+  gap: 2px;
+  padding-top: 2px;
+}
+
+.group-label {
+  height: 16px;
+  text-align: center;
+  color: #666;
+}
+
+.stack {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+
+.row {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.ribbon-button,
+.icon-button {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  height: 22px;
+  padding: 0 4px;
+  border: 1px solid transparent;
+  border-radius: 0;
+  background: none;
+  white-space: nowrap;
+  cursor: default;
+  /* Top, not the text baseline: a button whose icon has no text (Size)
+     would otherwise sit lower than its neighbours. */
+  vertical-align: top;
+}
+
+.icon-button {
+  width: 24px;
+  justify-content: center;
+  padding: 0;
+}
+
+.ribbon-button.large {
+  flex-direction: column;
+  justify-content: center;
+  height: 58px;
+  min-width: 46px;
+  gap: 2px;
+}
+
+.ribbon-button:hover:not(:disabled),
+.icon-button:hover:not(:disabled) {
+  background: var(--hover);
+  border-color: var(--hover-border);
+}
+
+.ribbon-button.active,
+.icon-button.active,
+.ribbon-button[aria-expanded='true'] {
+  background: var(--pressed);
+  border-color: var(--pressed-border);
+}
+
+.caret {
+  font-size: 9px;
+  color: #555;
+}
+
+.tool-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 24px);
+  gap: 1px;
+}
+
+/* A folded ribbon group: its usual buttons side by side in the popup. */
+.group-popup {
+  display: flex;
+  align-items: flex-start;
+  gap: 2px;
+  min-width: 0;
+  padding: 4px;
+}
+
+.check-row {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  height: 20px;
+}
+
+.big-text {
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.size-icon {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 3px;
+  width: 24px;
+  height: 20px; /* the height of the other ribbon icons, so labels line up */
+}
+
+.size-icon span,
+.size-item span {
+  display: block;
+  width: 100%;
+  background: #000;
+}
+
+/* The ? button at the right end of the tab row, as in MS Paint. */
+.help-button {
+  width: 18px;
+  height: 18px;
+  margin: 0 8px 3px auto;
+  padding: 0;
+  border: none;
+  border-radius: 50%;
+  background: var(--accent);
+  color: #fff;
+  font-weight: 700;
+  font-size: 12px;
+  line-height: 18px;
+  text-align: center;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.help-button:hover {
+  filter: brightness(1.15);
+}

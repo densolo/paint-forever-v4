@@ -7,6 +7,8 @@ Plans for larger tasks live in [plans/](plans/), named `YYYY-MM-DD-<slug>.md`. T
 ### paint-web source folders (2026-12-23, [plan](plans/2026-12-23-web-source-folders.md))
 - [x] Group `canvas/` and `components/` into subfolders; tests into `__tests__` folders. Moves and import paths only.
 - [x] Reviewed; committed.
+- [x] Split `App.css` into files next to the components.
+- [x] Styles reviewed; committed.
 
 ### Privacy policy per platform (2026-12-23)
 - [x] `/privacy` for the Mac app (the App Store URL), `/privacy-web` for the web version, with Cloudflare Web Analytics.

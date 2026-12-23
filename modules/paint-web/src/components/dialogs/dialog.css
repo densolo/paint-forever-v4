@@ -1,0 +1,52 @@
+/* What all dialogs share. Before the dialogs' own files. */
+
+.dialog-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(0, 0, 0, 0.15);
+}
+
+.dialog {
+  width: 280px;
+  padding: 12px 16px;
+  background: #fff;
+  border: 1px solid #999;
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.3);
+}
+
+.dialog h2 {
+  margin: 0 0 8px;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.dialog fieldset {
+  margin: 0 0 10px;
+  border: 1px solid var(--border);
+}
+
+.dialog .field {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin: 4px 0;
+}
+
+.dialog .field input {
+  width: 70px;
+}
+
+.dialog .buttons {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+.dialog .buttons button {
+  min-width: 70px;
+  height: 24px;
+}

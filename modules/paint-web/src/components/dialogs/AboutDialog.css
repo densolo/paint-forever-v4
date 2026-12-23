@@ -1,0 +1,32 @@
+.about-dialog {
+  width: 320px;
+  text-align: center;
+}
+
+.about-dialog .about-icon {
+  display: block;
+  margin: 4px auto 6px;
+}
+
+.about-dialog h2 {
+  font-size: 15px;
+}
+
+.about-dialog p {
+  margin: 0 0 8px;
+  line-height: 1.4;
+}
+
+.about-dialog .about-small {
+  color: #666;
+  font-size: 11px;
+}
+
+.about-dialog .about-version {
+  margin-top: -4px;
+  font-variant-numeric: tabular-nums;
+}
+
+.about-dialog .buttons {
+  justify-content: center;
+}

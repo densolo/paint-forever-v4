@@ -121,7 +121,7 @@ function Group({ label, className, children }: { label: string; className?: stri
  * outside Apple's systems are wider. */
 const FOLD_WIDTH = 960
 /** Up to this width, just under an iPad mini, the ribbon folds once more, for phones: one Edit button, a
- * stack of small buttons, and a short palette. App.css has the same width. */
+ * stack of small buttons, and a short palette. narrow.css has the same width. */
 const PHONE_WIDTH = 743
 
 /** A group that folds into one large button, with its content in the popup. */

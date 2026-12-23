@@ -1,0 +1,64 @@
+.status-bar {
+  flex: none;
+  display: flex;
+  align-items: center;
+  height: 24px;
+  /* Above the iPad's and iPhone's home bar, which would cover the text. */
+  padding: 0 6px env(safe-area-inset-bottom);
+  background: var(--panel);
+  border-top: 1px solid var(--border);
+  font-variant-numeric: tabular-nums;
+}
+
+.status-cell {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  width: 160px;
+  color: #444;
+}
+
+.status-tool {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: #444;
+}
+
+/* Only the tool's name fits next to the zoom slider on an upright iPad. */
+@media (max-width: 960px) {
+  .status-cell {
+    width: 112px;
+  }
+
+  .status-hint {
+    display: none;
+  }
+}
+
+.status-zoom {
+  margin-left: auto;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.status-zoom input {
+  width: 120px;
+}
+
+.zoom-step {
+  width: 18px;
+  height: 18px;
+  padding: 0;
+  border: none;
+  background: none;
+  font-size: 14px;
+  line-height: 1;
+}
+
+.zoom-step:hover {
+  background: var(--hover);
+}

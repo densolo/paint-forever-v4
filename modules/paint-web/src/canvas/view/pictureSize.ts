@@ -27,7 +27,7 @@ export function phoneSize(windowWidth: number, windowHeight: number): Size {
   return { width: side(windowWidth), height: side(windowHeight - CHROME) }
 }
 
-/** A phone: the phone ribbon's width (App.css) and fingers, so a narrow desktop window isn't one. */
+/** A phone: the phone ribbon's width (narrow.css) and fingers, so a narrow desktop window isn't one. */
 export function isPhone(): boolean {
   return typeof window.matchMedia === 'function' && window.matchMedia('(max-width: 743px) and (pointer: coarse)').matches
 }

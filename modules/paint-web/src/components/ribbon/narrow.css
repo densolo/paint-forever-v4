@@ -1,0 +1,200 @@
+/* The ribbon in narrow windows and on phones. After every other ribbon file:
+   it overrides them. */
+
+/* An iPad mini held upright: a little tighter, so Edit colors still fits. */
+@media (max-width: 800px) {
+  .group {
+    padding: 0 2px;
+  }
+
+  .palette {
+    padding: 2px;
+  }
+
+  .palette-row {
+    gap: 1px;
+  }
+
+  .palette .swatch {
+    width: 16px;
+  }
+}
+
+/* Phones (PHONE_WIDTH in Ribbon.tsx): folded further and a little taller,
+   for fingers. */
+@media (max-width: 743px) {
+  .panel {
+    height: 112px;
+  }
+
+  /* Popups use the full width below the ribbon, not their button's corner. */
+  .panel .dropdown {
+    position: static;
+  }
+
+  .panel .menu {
+    left: 4px;
+    box-sizing: border-box;
+    max-width: calc(100vw - 8px);
+  }
+
+  .menu-item {
+    height: 34px;
+  }
+
+  .menu.brush-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .brush-sample {
+    width: 100%;
+    height: auto;
+  }
+
+  .tool-grid {
+    grid-template-columns: repeat(3, 28px);
+  }
+
+  .tool-grid .icon-button {
+    width: 28px;
+    height: 44px;
+  }
+
+  .phone-stack .ribbon-button {
+    flex-direction: row;
+    justify-content: flex-start;
+    width: 100%;
+    height: 30px;
+    padding: 0 3px;
+  }
+
+  .shape-grid {
+    grid-template-columns: repeat(7, 30px);
+  }
+
+  .shape-item {
+    width: 30px;
+    height: 34px;
+  }
+
+  .shape-options .ribbon-button {
+    height: 34px;
+  }
+
+  .size-item {
+    height: 34px;
+  }
+
+  .phone-colors {
+    flex: 1;
+    min-width: 0;
+    border-right: none;
+  }
+
+  /* Color 1 in front of Color 2, as in the classic Paint. */
+  .phone-slots {
+    position: relative;
+    flex: none;
+    width: 38px;
+    height: 58px;
+  }
+
+  .phone-slots .color-slot {
+    position: absolute;
+    right: 0;
+    bottom: 4px;
+    min-width: 0;
+    width: 28px;
+    height: 28px;
+    padding: 0;
+    border: none;
+    background: none;
+  }
+
+  .phone-slots .color-slot:first-child {
+    inset: 4px auto auto 0;
+    z-index: 1;
+  }
+
+  /* Color 2 is partly covered: fingers may also hit the space around it. */
+  .phone-slots .color-slot:last-child::after {
+    content: '';
+    position: absolute;
+    inset: 0 0 -10px -10px;
+  }
+
+  .phone-slots .color-slot span:last-child {
+    display: none;
+  }
+
+  .phone-slots .swatch,
+  .phone-slots .swatch.large {
+    box-sizing: border-box;
+    width: 28px;
+    height: 28px;
+  }
+
+  /* The one the palette changes. */
+  .phone-slots .active .swatch {
+    border: 2px solid var(--accent);
+  }
+
+  .quick-colors {
+    flex: 1;
+    min-width: 0;
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 32px));
+    grid-auto-rows: 26px;
+    gap: 4px;
+    padding: 2px;
+  }
+
+  .quick-colors > .swatch {
+    width: auto;
+    height: auto;
+  }
+
+  /* The color circle, a cell of the grid. */
+  .more-colors {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0;
+    border: none;
+    background: none;
+  }
+
+  .more-colors .rainbow {
+    flex: none;
+    width: min(24px, 100%);
+    height: auto;
+    aspect-ratio: 1;
+  }
+
+  /* The tool's name and the zoom; the numbers need a wider window. */
+  .status-bar .status-cell {
+    display: none;
+  }
+}
+
+/* The smallest phones (320 px). */
+@media (max-width: 350px) {
+  .quick-colors {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .shape-grid {
+    grid-template-columns: repeat(7, 26px);
+  }
+
+  .shape-item {
+    width: 26px;
+  }
+
+  /* Four colors, one custom color and the circle. */
+  .quick-colors > .swatch:nth-child(5),
+  .quick-colors > .swatch:nth-child(6),
+  .quick-colors > .swatch:nth-child(8) {
+    display: none;
+  }
+}
