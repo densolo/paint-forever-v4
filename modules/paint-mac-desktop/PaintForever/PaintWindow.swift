@@ -44,7 +44,6 @@ private struct PaintWindowContent: View {
 
     init(pictureId: String) {
         self.pictureId = pictureId
-        WindowRegistry.shared.show(pictureId)
         _bridge = State(initialValue: DesktopBridge(windowId: pictureId, keep: WindowRegistry.shared.pictures))
     }
 
@@ -52,7 +51,11 @@ private struct PaintWindowContent: View {
         ZStack {
             // Hidden until the editor is ready: the web view paints itself white
             // until the page's first frame, over the loading screen.
-            PaintWebView(bridge: bridge) { WindowRegistry.shared.closed(pictureId) }
+            PaintWebView(
+                bridge: bridge,
+                onOpen: { WindowRegistry.shared.show(pictureId) },
+                onClose: { WindowRegistry.shared.closed(pictureId) }
+            )
                 .opacity(bridge.isReady ? 1 : 0)
             if !bridge.isReady {
                 LoadingView().transition(.opacity)

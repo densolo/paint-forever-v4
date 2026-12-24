@@ -59,6 +59,7 @@ Plans for larger tasks live in [plans/](plans/), named `YYYY-MM-DD-<slug>.md`. T
 
 ## Backlog
 
+- Restore closed pictures with thumbnails (web and Mac), and Open Recent for files (Mac) ([plan](plans/2026-12-24-restore-pictures.md)).
 - [ ] App theme in Settings: Light, Dark, Use system setting. Move the colors written in the style files into variables first.
 - [ ] Transparency, step 2: see-through colors (opacity slider, codes with alpha) ([plan](plans/2026-12-22-transparency.md)).
 - [ ] Phones, next: Share, the text box with the on-screen keyboard, a phone held sideways ([plan](plans/2026-12-22-iphone-layout.md)).
@@ -78,6 +79,7 @@ Plans for larger tasks live in [plans/](plans/), named `YYYY-MM-DD-<slug>.md`. T
 
 ## Done
 
+- 2026-12-24: The Mac app reopens only the windows that were open when it quit ([plan](plans/2026-12-24-restore-pictures.md)); its tests no longer write to the user's list of open pictures.
 - 2026-12-24: Paste puts the image at the top-left of the visible area, not of the picture (`visibleCorner`).
 - 2026-12-24: Dragging a large selection is smooth: rows instead of pixels in the core (`Bitmap::draw_scaled`), one redraw per frame, the image layer left alone, the frame drawn in the same frame as the pixels. A 2880 x 1800 paste went from 167 to 9 ms per move.
 - 2026-12-24: Shortcuts take only the system's key (⌘ or Ctrl); N, W and R are the browser's; the help page names the visitor's key.

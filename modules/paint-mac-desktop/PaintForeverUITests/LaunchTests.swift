@@ -10,7 +10,7 @@ final class LaunchTests: XCTestCase {
     func testLaunchShowsTheEditor() throws {
         let app = XCUIApplication()
         // A clean start: no windows restored, no pictures listed from earlier runs.
-        app.launchArguments = ["-ApplePersistenceIgnoreState", "YES", "-openPictures", "()"]
+        app.launchArguments = ["-ApplePersistenceIgnoreState", "YES", "-pictureList", "ui-tests-\(UUID().uuidString)"]
         app.launch()
         XCTAssertTrue(app.windows["Paint Forever"].waitForExistence(timeout: 10))
         let webView = app.webViews.firstMatch
@@ -45,7 +45,7 @@ final class LaunchTests: XCTestCase {
     @MainActor
     func testNewPictureAsksBeforeDiscardingADrawing() throws {
         let app = XCUIApplication()
-        app.launchArguments = ["-ApplePersistenceIgnoreState", "YES", "-openPictures", "()"]
+        app.launchArguments = ["-ApplePersistenceIgnoreState", "YES", "-pictureList", "ui-tests-\(UUID().uuidString)"]
         app.launch()
         let webView = app.webViews.firstMatch
         XCTAssertTrue(webView.checkBoxes["Pencil"].waitForExistence(timeout: 30))

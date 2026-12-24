@@ -6,12 +6,15 @@ import WebKit
 /// The window's content: the web app in a WKWebView.
 struct PaintWebView: NSViewRepresentable {
     let bridge: DesktopBridge
+    /// Called once, when the window's web view is made.
+    var onOpen: @MainActor () -> Void = {}
     /// Called when the window closes (by hand or because the app quits).
     var onClose: @MainActor @Sendable () -> Void = {}
 
     func makeCoordinator() -> WebViewCoordinator { WebViewCoordinator() }
 
     func makeNSView(context: Context) -> WKWebView {
+        onOpen()
         let webView = WebViewFactory.make(root: WebResource.bundledRoot, bridge: bridge)
         webView.navigationDelegate = context.coordinator
         webView.uiDelegate = context.coordinator
