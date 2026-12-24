@@ -362,7 +362,7 @@ cp -R \"${SRC}/\" \"${DEST}/\"
 					"$(inherited)",
 					"@executable_path/../Frameworks",
 				);
-				MARKETING_VERSION = 4.0.0;
+				MARKETING_VERSION = 4.0.1;
 				PRODUCT_BUNDLE_IDENTIFIER = app.dc8.paintforever;
 				PRODUCT_MODULE_NAME = PaintForever;
 				PRODUCT_NAME = "Paint Forever";
@@ -396,7 +396,7 @@ cp -R \"${SRC}/\" \"${DEST}/\"
 					"$(inherited)",
 					"@executable_path/../Frameworks",
 				);
-				MARKETING_VERSION = 4.0.0;
+				MARKETING_VERSION = 4.0.1;
 				PRODUCT_BUNDLE_IDENTIFIER = app.dc8.paintforever;
 				PRODUCT_MODULE_NAME = PaintForever;
 				PRODUCT_NAME = "Paint Forever";
@@ -414,7 +414,7 @@ cp -R \"${SRC}/\" \"${DEST}/\"
 				BUNDLE_LOADER = "$(TEST_HOST)";
 				CURRENT_PROJECT_VERSION = 1;
 				GENERATE_INFOPLIST_FILE = YES;
-				MARKETING_VERSION = 4.0.0;
+				MARKETING_VERSION = 4.0.1;
 				PRODUCT_BUNDLE_IDENTIFIER = app.dc8.paintforever.tests;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SWIFT_EMIT_LOC_STRINGS = NO;
@@ -431,7 +431,7 @@ cp -R \"${SRC}/\" \"${DEST}/\"
 				BUNDLE_LOADER = "$(TEST_HOST)";
 				CURRENT_PROJECT_VERSION = 1;
 				GENERATE_INFOPLIST_FILE = YES;
-				MARKETING_VERSION = 4.0.0;
+				MARKETING_VERSION = 4.0.1;
 				PRODUCT_BUNDLE_IDENTIFIER = app.dc8.paintforever.tests;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SWIFT_EMIT_LOC_STRINGS = NO;
@@ -447,7 +447,7 @@ cp -R \"${SRC}/\" \"${DEST}/\"
 				DEVELOPMENT_TEAM = JTK78BBZ2Y;
 				CURRENT_PROJECT_VERSION = 1;
 				GENERATE_INFOPLIST_FILE = YES;
-				MARKETING_VERSION = 4.0.0;
+				MARKETING_VERSION = 4.0.1;
 				PRODUCT_BUNDLE_IDENTIFIER = app.dc8.paintforever.uitests;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SWIFT_EMIT_LOC_STRINGS = NO;
@@ -463,7 +463,7 @@ cp -R \"${SRC}/\" \"${DEST}/\"
 				DEVELOPMENT_TEAM = JTK78BBZ2Y;
 				CURRENT_PROJECT_VERSION = 1;
 				GENERATE_INFOPLIST_FILE = YES;
-				MARKETING_VERSION = 4.0.0;
+				MARKETING_VERSION = 4.0.1;
 				PRODUCT_BUNDLE_IDENTIFIER = app.dc8.paintforever.uitests;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SWIFT_EMIT_LOC_STRINGS = NO;
