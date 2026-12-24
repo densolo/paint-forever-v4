@@ -14,14 +14,11 @@ struct WindowCloseTests {
         try await until { registry.pictures.count == 1 }
         let first = registry.pictures
 
-        let menu = try #require(NSApp.mainMenu?.items.first { $0.submenu?.title == "File" }?.submenu)
-        menu.update()
-        let before = Set(NSApp.windows.map(ObjectIdentifier.init))
-        menu.performActionForItem(at: try #require(menu.items.firstIndex { $0.title == "New Window" }))
-        try await until { registry.pictures.count == 2 }
-
-        let window = try #require(NSApp.windows.first { !before.contains(ObjectIdentifier($0)) && $0.styleMask.contains(.titled) })
-        window.performClose(nil)
+        let page = try #require(webViews().first)
+        try await ready(page)
+        let window = try #require(try await newWindow(besides: page).window)
+        #expect(registry.pictures.count == 2)
+        try await close(window) { !window.isVisible }
         #expect(registry.pictures == first)
         try await Task.sleep(for: .seconds(2)) // SwiftUI looks at the closed window again
         #expect(registry.pictures == first)
@@ -106,6 +103,36 @@ struct WindowCloseTests {
 
         // Undone back to what the file has.
         _ = try await drawn.evaluateJavaScript("window.paintForever.undo(); 1")
+        try await close(window) { !window.isVisible }
+        #expect(window.attachedSheet == nil)
+    }
+
+    /// A file from the Dock's menu gets a window of its own, is on the recent
+    /// list, and opened again only comes to the front.
+    @Test func aFileFromTheDockOpensInItsOwnWindow() async throws {
+        let first = try #require(webViews().first)
+        try await ready(first)
+        let image = try #require(NSBitmapImageRep(
+            bitmapDataPlanes: nil, pixelsWide: 33, pixelsHigh: 22, bitsPerSample: 8, samplesPerPixel: 4,
+            hasAlpha: true, isPlanar: false, colorSpaceName: .deviceRGB, bytesPerRow: 0, bitsPerPixel: 0
+        ))
+        let url = FileManager.default.temporaryDirectory.appending(path: "dock-\(UUID().uuidString).png")
+        try #require(image.representation(using: .png, properties: [:])).write(to: url)
+        defer { try? FileManager.default.removeItem(at: url) }
+
+        NSApp.delegate?.application?(NSApp, open: [url])
+        try await until { webViews().count == 2 }
+        let second = try #require(webViews().first { $0 !== first })
+        try await ready(second)
+        try await until(second, "window.paintForever.getState().width === 33")
+        try await until { RecentFiles.shared.urls.first == url }
+
+        NSApp.delegate?.application?(NSApp, open: [url])
+        try await Task.sleep(for: .seconds(1))
+        #expect(webViews().count == 2)
+
+        // Nothing was drawn, so it closes without asking.
+        let window = try #require(second.window)
         try await close(window) { !window.isVisible }
         #expect(window.attachedSheet == nil)
     }

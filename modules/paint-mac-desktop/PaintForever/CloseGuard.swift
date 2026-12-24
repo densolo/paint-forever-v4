@@ -10,7 +10,7 @@ import AppKit
 /// SwiftUI has no hook for this and is the window's delegate itself, so this
 /// takes the delegate's place and passes everything else on to it.
 final class CloseGuard: NSObject, NSWindowDelegate {
-    private let bridge: DesktopBridge
+    let bridge: DesktopBridge
     /// Set once, and only used by AppKit on the main thread.
     private nonisolated(unsafe) weak var original: (any NSWindowDelegate)?
     private var asking = false

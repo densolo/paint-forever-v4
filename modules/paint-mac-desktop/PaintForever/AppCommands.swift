@@ -15,17 +15,38 @@ struct AppCommands: Commands {
         Task { await bridge.run(command) }
     }
 
+    /// In this window, like Open…; in one of its own if none is open.
+    private func openRecent(_ url: URL) {
+        if OpenFiles.showWindow(of: url) { return }
+        if let bridge { Task { await bridge.open(url) } } else { OpenFiles.shared.open([url]) }
+    }
+
     private var noWindow: Bool { bridge == nil }
 
     var body: some Commands {
         CommandGroup(replacing: .newItem) {
-            Button("New Window") { openWindow(id: PaintForeverApp.windowId, value: UUID().uuidString) }
+            Button("New Window") {
+                if OpenFiles.shared.openWindow == nil {
+                    // The first one: without a picture, it takes those that were open last time.
+                    openWindow(id: PaintForeverApp.windowId)
+                } else {
+                    openWindow(id: PaintForeverApp.windowId, value: UUID().uuidString)
+                }
+            }
                 .keyboardShortcut("n")
             Button("New Picture") { run("newPicture") }
                 .disabled(noWindow)
             Button("Open…") { Task { await bridge?.open() } }
                 .keyboardShortcut("o")
                 .disabled(noWindow)
+            Menu("Open Recent") {
+                ForEach(RecentFiles.shared.urls, id: \.self) { url in
+                    Button(RecentFiles.shared.title(of: url)) { openRecent(url) }
+                }
+                Divider()
+                Button("Clear Menu") { RecentFiles.shared.clear() }
+                    .disabled(RecentFiles.shared.urls.isEmpty)
+            }
             Button("Restore Closed Picture…") { run("restorePicture") }
                 .disabled(noWindow)
         }

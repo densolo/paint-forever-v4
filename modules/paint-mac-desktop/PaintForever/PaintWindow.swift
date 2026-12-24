@@ -16,6 +16,7 @@ struct PaintWindow: View {
                 // The loading screen already, so the first frame isn't blank.
                 LoadingView().onAppear {
                     let (picture, others) = WindowRegistry.shared.claim()
+                    if !WindowRegistry.shared.pictures.contains(picture) { OpenFiles.shared.assignWaiting(to: picture) }
                     pictureId = picture
                     for other in others { openWindow(id: PaintForeverApp.windowId, value: other) }
                 }
@@ -63,7 +64,11 @@ private struct PaintWindowContent: View {
             }
         }
         .animation(.easeOut(duration: 0.2), value: bridge.isReady)
-        .onAppear { bridge.openPicture = { openWindow(id: PaintForeverApp.windowId, value: $0) } }
+        .onAppear {
+            let open: (String) -> Void = { openWindow(id: PaintForeverApp.windowId, value: $0) }
+            bridge.openPicture = open
+            if OpenFiles.shared.openWindow == nil { OpenFiles.shared.openWindow = open }
+        }
         .focusedSceneValue(\.desktopBridge, bridge)
         .navigationTitle(bridge.title)
     }

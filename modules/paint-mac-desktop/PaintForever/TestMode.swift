@@ -9,7 +9,9 @@ enum TestMode {
     /// Unit and integration tests, running inside the app.
     static let isHosted = ProcessInfo.processInfo.environment["XCTestConfigurationFilePath"] != nil
 
+    static var isOn: Bool { isHosted || pictureList != nil }
+
     /// Where the pages keep the pictures. The app's persistent store:
     /// IndexedDB survives quitting. In tests, one in memory for all windows.
-    static let dataStore: WKWebsiteDataStore = isHosted || pictureList != nil ? .nonPersistent() : .default()
+    static let dataStore: WKWebsiteDataStore = isOn ? .nonPersistent() : .default()
 }

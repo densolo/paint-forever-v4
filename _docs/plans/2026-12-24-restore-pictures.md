@@ -16,11 +16,12 @@ shortly after it closes, so the picture came back and the list only grew. Now
 the window adds it once, when its web view is made (`PaintWebView.onOpen`).
 `WindowCloseTests` closes a real window. Tests use a list of their own.
 
-## 2. Open Recent, Mac only (proposed)
+## 2. Open Recent, Mac only (done)
 File > Open Recent with the files opened or saved, and Clear Menu, from
-`NSDocumentController`'s recent documents. To check first: that a sandboxed
-app without documents can still read those files after a relaunch; otherwise
-keep security-scoped bookmarks ourselves.
+`NSDocumentController`'s recent documents (`RecentFiles`). Checked: the
+sandboxed app can still read those files after a relaunch. It opens in the
+current window like Open…, or brings the window already showing the file to
+the front. A file from the Dock gets its own window (`OpenFiles`).
 
 ## 3. Restore closed pictures, web and Mac (done)
 Closed tabs' and windows' pictures already stay in IndexedDB for 7 days

@@ -166,6 +166,11 @@ final class DesktopBridge: NSObject, WKScriptMessageHandler {
         panel.canChooseDirectories = false
         if let folder = fileURL?.deletingLastPathComponent() { panel.directoryURL = folder }
         guard await present(panel) == .OK, let url = panel.url else { return }
+        await open(url)
+    }
+
+    /// Opens a file from the open panel, File > Open Recent or the Dock.
+    func open(_ url: URL) async {
         do {
             let data = try Data(contentsOf: url)
             let type = UTType(filenameExtension: url.pathExtension)?.preferredMIMEType ?? ""
@@ -251,6 +256,7 @@ final class DesktopBridge: NSObject, WKScriptMessageHandler {
             // Not atomic: the sandbox allows the chosen file, not a temporary one beside it.
             try data.write(to: url)
             fileURL = url
+            RecentFiles.shared.add(url)
             await run("savedAs", url.lastPathComponent)
             return true
         } catch {
@@ -301,6 +307,7 @@ final class DesktopBridge: NSObject, WKScriptMessageHandler {
         guard let body = message.body as? [String: Any], let type = body["type"] as? String else { return }
         switch type {
         case "state":
+            if !isReady, let url = OpenFiles.shared.take(for: windowId) { Task { await open(url) } }
             isReady = true
             canUndo = body["canUndo"] as? Bool ?? false
             canRedo = body["canRedo"] as? Bool ?? false
@@ -317,6 +324,9 @@ final class DesktopBridge: NSObject, WKScriptMessageHandler {
             let asNew = body["saveAs"] as? Bool ?? false
             Task { await save(asNew: asNew) }
         case "file":
+            if let name = body["name"] as? String, let url = pendingOpenURL, name == url.lastPathComponent {
+                RecentFiles.shared.add(url)
+            }
             // File > Open names the file the open panel returned; New Picture names none.
             let name = body["name"] as? String
             fileURL = name != nil && name == pendingOpenURL?.lastPathComponent ? pendingOpenURL : nil
