@@ -51,14 +51,14 @@
 
   <h2>The everyday flow</h2>
   <ol>
-    <li>Paste a screenshot or picture (<kbd>Cmd</kbd>+<kbd>V</kbd>). It arrives selected: drag it to move it, or drag a corner to resize it.</li>
+    <li>Paste a screenshot or picture (<kbd class="mod">Cmd</kbd>+<kbd>V</kbd>). It arrives selected: drag it to move it, or drag a corner to resize it.</li>
     <li>Pick a shape or the Text tool and mark it up: a box, an arrow, a few words.</li>
-    <li>Select all (<kbd>Cmd</kbd>+<kbd>A</kbd>) and copy (<kbd>Cmd</kbd>+<kbd>C</kbd>), then paste it wherever you need it. Or save it as a PNG or JPEG.</li>
+    <li>Select all (<kbd class="mod">Cmd</kbd>+<kbd>A</kbd>) and copy (<kbd class="mod">Cmd</kbd>+<kbd>C</kbd>), then paste it wherever you need it. Or save it as a PNG or JPEG.</li>
   </ol>
 
   <h2>Good to know</h2>
   <ul>
-    <li><strong>Nothing is lost on reload.</strong> Each browser tab keeps its own drawing, undo history included, when you reload it, or reopen a closed tab with <kbd>Cmd</kbd>+<kbd>Shift</kbd>+<kbd>T</kbd>.</li>
+    <li><strong>Nothing is lost on reload.</strong> Each browser tab keeps its own drawing, undo history included, when you reload it, or reopen a closed tab with <kbd class="mod">Cmd</kbd>+<kbd>Shift</kbd>+<kbd>T</kbd>.</li>
     <li><strong>Nothing is uploaded.</strong> Everything runs in your browser; your pictures never leave your computer.</li>
     <li><strong>Left and right button.</strong> As in Paint, drawing with the left button uses Color 1 and the right button Color 2.</li>
     <li><strong>Transparent pictures.</strong> Choose <em>Transparent</em> in Edit colors, and the tools clear the picture instead of painting it: Fill clears an area, or a whole new page. The eraser uses Color 2. Checkers show what is transparent, and a saved PNG keeps it.</li>
@@ -67,16 +67,15 @@
 
   <h2>Shortcuts</h2>
   <table>
-    <tr><td><kbd>Cmd</kbd>+<kbd>Z</kbd> / <kbd>Cmd</kbd>+<kbd>Y</kbd></td><td>Undo / Redo</td></tr>
-    <tr><td><kbd>Cmd</kbd>+<kbd>C</kbd> / <kbd>X</kbd> / <kbd>V</kbd></td><td>Copy / Cut / Paste</td></tr>
-    <tr><td><kbd>Cmd</kbd>+<kbd>A</kbd></td><td>Select all</td></tr>
+    <tr><td><kbd class="mod">Cmd</kbd>+<kbd>Z</kbd> / <kbd class="mod">Cmd</kbd>+<kbd>Y</kbd></td><td>Undo / Redo</td></tr>
+    <tr><td><kbd class="mod">Cmd</kbd>+<kbd>C</kbd> / <kbd>X</kbd> / <kbd>V</kbd></td><td>Copy / Cut / Paste</td></tr>
+    <tr><td><kbd class="mod">Cmd</kbd>+<kbd>A</kbd></td><td>Select all</td></tr>
     <tr><td><kbd>Delete</kbd></td><td>Delete the selection</td></tr>
-    <tr><td><kbd>Cmd</kbd>+<kbd>Shift</kbd>+<kbd>X</kbd></td><td>Crop to the selection</td></tr>
-    <tr><td><kbd>Cmd</kbd>+<kbd>W</kbd></td><td>Resize and skew</td></tr>
-    <tr><td><kbd>Cmd</kbd>+<kbd>N</kbd> / <kbd>O</kbd> / <kbd>S</kbd></td><td>New / Open / Save</td></tr>
-    <tr><td><kbd>Cmd</kbd>+<kbd>Shift</kbd>+<kbd>S</kbd></td><td>Save as, in PNG or JPEG (in a browser it goes to your downloads folder)</td></tr>
-    <tr><td><kbd>Cmd</kbd>+<kbd>+</kbd> / <kbd>Cmd</kbd>+<kbd>−</kbd></td><td>Zoom in / out</td></tr>
-    <tr><td><kbd>Cmd</kbd>+<kbd>R</kbd> / <kbd>Cmd</kbd>+<kbd>G</kbd></td><td>Rulers / Gridlines</td></tr>
+    <tr><td><kbd class="mod">Cmd</kbd>+<kbd>Shift</kbd>+<kbd>X</kbd></td><td>Crop to the selection</td></tr>
+    <tr><td><kbd class="mod">Cmd</kbd>+<kbd>O</kbd> / <kbd>S</kbd></td><td>Open / Save</td></tr>
+    <tr><td><kbd class="mod">Cmd</kbd>+<kbd>Shift</kbd>+<kbd>S</kbd></td><td>Save as, in PNG or JPEG (in a browser it goes to your downloads folder)</td></tr>
+    <tr><td><kbd class="mod">Cmd</kbd>+<kbd>+</kbd> / <kbd class="mod">Cmd</kbd>+<kbd>−</kbd></td><td>Zoom in / out</td></tr>
+    <tr><td><kbd class="mod">Cmd</kbd>+<kbd>G</kbd></td><td>Gridlines</td></tr>
     <tr><td><kbd>Esc</kbd></td><td>Cancel what you are doing</td></tr>
     <tr><td><kbd>F1</kbd></td><td>This help</td></tr>
   </table>
@@ -87,5 +86,11 @@
   <footer>
     Paint Forever is an independent app by <a href="https://dc8.app">dc8</a>, made in the spirit of the classic Windows Paint. It is not affiliated with Microsoft. <a href="privacy">Privacy Policy</a>
   </footer>
+  <script>
+    // The visitor's own key: Cmd on Apple keyboards, Ctrl elsewhere.
+    if (!/Mac|iPhone|iPad|iPod/.test(navigator.platform || navigator.userAgent)) {
+      document.querySelectorAll('kbd.mod').forEach(function (key) { key.textContent = 'Ctrl' })
+    }
+  </script>
 </body>
 </html>

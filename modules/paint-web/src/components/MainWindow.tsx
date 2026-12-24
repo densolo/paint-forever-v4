@@ -2,7 +2,8 @@ import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore
 import { useEngine } from '../canvas/engine/engineContext'
 import { Tool } from '../canvas/engine/engine'
 import { canvasMeasure, renderText } from '../canvas/pixels/textRaster'
-import { zoomIn, zoomOut } from '../canvas/view/zoom'
+import { AREA_SHIFT } from '../canvas/view/rulers'
+import { visibleCorner, zoomIn, zoomOut, zoomScale } from '../canvas/view/zoom'
 import { TRANSPARENT } from '../canvas/pixels/codec'
 import type { ColorFormat } from '../canvas/pixels/colorCode'
 import { isPhone, startZoom } from '../canvas/view/pictureSize'
@@ -19,9 +20,10 @@ import { StatusBar } from './StatusBar'
 import { loadViewOptions, saveViewOptions } from './viewOptions'
 import { toolInfo } from './toolInfo'
 import { DEFAULT_TEXT_STYLE, fitTextBox, type TextBox, type TextStyle, type UiTool, type ViewOptions, openHelp } from './ui'
-import { useOverlay } from './workspace/useOverlay'
+import { useOverlaySize } from './workspace/useOverlay'
 import { runMenuCommand } from './commands/menuCommands'
 import { platform } from '../platform'
+import { hasShortcutKey } from '../shortcut'
 import { Workspace } from './workspace/Workspace'
 
 /**
@@ -35,7 +37,7 @@ import { Workspace } from './workspace/Workspace'
 export function MainWindow() {
   const engine = useEngine()
   const state = useSyncExternalStore(engine.subscribe, engine.getState)
-  const overlay = useOverlay(engine)
+  const selectionSize = useOverlaySize(engine)
   const [zoom, setZoom] = useState(() => startZoom(engine.width))
   const [view, setView] = useState<ViewOptions>(loadViewOptions)
   useEffect(() => saveViewOptions(view), [view])
@@ -142,6 +144,14 @@ export function MainWindow() {
     }
   }
 
+  // Every way to paste puts the image at the top-left of what shows: at the
+  // picture's own corner it could be scrolled out of view, as if nothing came.
+  const scrollerRef = useRef<HTMLDivElement>(null)
+  const pasteCorner = useCallback(() => {
+    const scroller = scrollerRef.current
+    return scroller ? visibleCorner(scroller.scrollLeft, scroller.scrollTop, zoomScale(zoom), AREA_SHIFT) : { x: 0, y: 0 }
+  }, [zoom])
+
   // A platform with its own menu bar (the Mac app) runs its commands here and
   // enables Undo, Redo, Cut, Copy and Crop from this state; a browser ignores both.
   useEffect(() => {
@@ -154,12 +164,13 @@ export function MainWindow() {
           setZoom,
           setView,
           openResize: () => setResizeOpen(true),
+          pasteCorner,
         },
         command,
         arg,
       ),
     )
-  }, [engine])
+  }, [engine, pasteCorner])
   useEffect(() => {
     platform.reportState({ canUndo: state.canUndo, canRedo: state.canRedo, hasSelection: state.hasSelection })
   }, [state.canUndo, state.canRedo, state.hasSelection])
@@ -174,16 +185,16 @@ export function MainWindow() {
       void import('../canvas/pixels/files').then(async ({ decodeImage }) => {
         commitTextRef.current()
         setUiTool(null)
-        commands.pasteImage(engine, await decodeImage(file))
+        commands.pasteImage(engine, await decodeImage(file), pasteCorner())
       })
     }
     window.addEventListener('paste', onPaste)
     return () => window.removeEventListener('paste', onPaste)
-  }, [engine])
+  }, [engine, pasteCorner])
 
   useEffect(() => {
     function onKeyDown(e: KeyboardEvent) {
-      const mod = e.ctrlKey || e.metaKey
+      const mod = hasShortcutKey(e)
       const key = e.key.toLowerCase()
       const editingText = (e.target as HTMLElement)?.tagName === 'TEXTAREA'
       const inField = editingText || (e.target as HTMLElement)?.tagName === 'INPUT' || (e.target as HTMLElement)?.tagName === 'SELECT'
@@ -210,9 +221,7 @@ export function MainWindow() {
       else if (mod && key === 'x') run(() => void commands.cut(engine))
       else if (mod && key === 's') run(() => save(e.shiftKey))
       else if (mod && key === 'o') run(() => void commands.openFile(engine))
-      else if (mod && key === 'n') run(newPicture)
-      else if (mod && key === 'w') run(() => setResizeOpen(true))
-      else if (mod && key === 'r') run(() => setView((v) => ({ ...v, rulers: !v.rulers })))
+      // N, W and R stay the browser's: new window, close tab, reload.
       else if (mod && key === 'g') run(() => setView((v) => ({ ...v, gridlines: !v.gridlines })))
       else if (mod && (key === '=' || key === '+')) run(() => setZoom((z) => zoomIn(z)))
       else if (mod && key === '-') run(() => setZoom((z) => zoomOut(z)))
@@ -220,7 +229,7 @@ export function MainWindow() {
     }
     window.addEventListener('keydown', onKeyDown)
     return () => window.removeEventListener('keydown', onKeyDown)
-  }, [engine, state.hasSelection, newPicture, save])
+  }, [engine, state.hasSelection, save])
 
   const resizeBase = resizeOpen ? engine.selectionOrImageSize() : null
 
@@ -241,6 +250,7 @@ export function MainWindow() {
         zoom={zoom}
         onZoom={setZoom}
         onNew={newPicture}
+        onPaste={() => (commitText(), setUiTool(null), void commands.paste(engine, pasteCorner))}
         onSave={save}
         onEditColors={() => setEditColorsOpen(true)}
         onResizeDialog={() => (commitText(), setResizeOpen(true))}
@@ -250,6 +260,7 @@ export function MainWindow() {
       />
       <Workspace
         engine={engine}
+        scrollerRef={scrollerRef}
         state={state}
         uiTool={uiTool}
         zoom={zoom}
@@ -263,7 +274,7 @@ export function MainWindow() {
         onGripSize={setGripSize}
       />
       {view.statusBar && (
-        <StatusBar pointer={pointer} size={gripSize ?? overlay.size} width={state.width} height={state.height} tool={toolInfo(state.tool, uiTool)} zoom={zoom} onZoom={setZoom} />
+        <StatusBar pointer={pointer} size={gripSize ?? selectionSize} width={state.width} height={state.height} tool={toolInfo(state.tool, uiTool)} zoom={zoom} onZoom={setZoom} />
       )}
       {editColorsOpen && (
         <EditColorsDialog

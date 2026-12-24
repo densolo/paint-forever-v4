@@ -433,3 +433,18 @@ fn picked_colors_are_events_not_pixels() {
     );
     assert!(d.take_patch().is_none());
 }
+
+#[test]
+fn dragging_a_selection_redraws_the_image_only_when_it_commits() {
+    let mut d = Document::new(100, 100);
+    d.take_image_dirty();
+    d.paste(Bitmap::new(20, 10, Rgba::BLACK), p(0.0, 0.0));
+    d.begin_stroke(p(10.0, 5.0), Button::Primary);
+    d.add_point(p(40.0, 35.0));
+    d.end_stroke(p(40.0, 35.0));
+    assert!(d.take_dirty().is_some(), "the preview changed");
+    assert_eq!(d.take_image_dirty(), None);
+
+    d.settle();
+    assert_eq!(d.take_image_dirty(), Rect::new(30, 30, 20, 10));
+}

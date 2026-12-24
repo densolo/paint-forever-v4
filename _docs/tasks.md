@@ -78,6 +78,9 @@ Plans for larger tasks live in [plans/](plans/), named `YYYY-MM-DD-<slug>.md`. T
 
 ## Done
 
+- 2026-12-24: Paste puts the image at the top-left of the visible area, not of the picture (`visibleCorner`).
+- 2026-12-24: Dragging a large selection is smooth: rows instead of pixels in the core (`Bitmap::draw_scaled`), one redraw per frame, the image layer left alone, the frame drawn in the same frame as the pixels. A 2880 x 1800 paste went from 167 to 9 ms per move.
+- 2026-12-24: Shortcuts take only the system's key (⌘ or Ctrl); N, W and R are the browser's; the help page names the visitor's key.
 - 2026-12-22: Rulers, gridlines and the status bar stay as they were left, after a reload and in new tabs (`components/viewOptions.ts`, `localStorage`).
 - 2026-12-22: Gridlines show at every zoom: spaced as in Windows 11 Paint (10 pixels at 100 %, 5 at 200-300 %, single pixels from 400 %, wider when zoomed out) (on a phone 5 pixels, single ones at 800 %), one device pixel thin (`gridStep` in `canvas/zoom.ts`).
 - 2026-12-22: Every color chosen in Edit colors goes first in the custom row, palette colors too, and the row survives a reload (`components/customColors.ts`, per tab), and a phone's ribbon shows the two newest next to the color circle.

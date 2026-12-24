@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { shortcut } from '../shortcut'
+import { hasShortcutKey, shortcut } from '../shortcut'
 
 describe('shortcut', () => {
   it('keeps labels on other keyboards', () => {
@@ -22,4 +22,11 @@ describe('shortcut', () => {
     expect(shortcut('F1', true)).toBe('F1')
     expect(shortcut('Delete', true)).toBe('Delete')
   })
+})
+
+it('hasShortcutKey takes Command on Apple keyboards and Ctrl elsewhere', () => {
+  const ctrl = { ctrlKey: true, metaKey: false }
+  const meta = { ctrlKey: false, metaKey: true }
+  expect([hasShortcutKey(ctrl, true), hasShortcutKey(meta, true)]).toEqual([false, true])
+  expect([hasShortcutKey(ctrl, false), hasShortcutKey(meta, false)]).toEqual([true, false])
 })

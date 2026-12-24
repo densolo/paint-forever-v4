@@ -156,6 +156,47 @@ impl Bitmap {
         }
     }
 
+    /// Draws `src` stretched to `dest` (nearest neighbor), replacing the
+    /// pixels there. Transparent pixels and those in the `skip` color leave
+    /// what was below. It runs on every frame of a dragged selection, so it
+    /// works on whole rows, and only on the part inside the bitmap.
+    pub fn draw_scaled(&mut self, src: &Bitmap, dest: Rect, skip: Option<Rgba>) {
+        let Some(shown) = self.clip(dest) else { return };
+        if src.width == 0 || src.height == 0 {
+            return;
+        }
+        let source = |i: i32, from: u32, to: i32| (i as i64 * from as i64 / to as i64) as usize;
+        let columns: Vec<usize> = (shown.x - dest.x..shown.right() - dest.x)
+            .map(|x| source(x, src.width, dest.w))
+            .collect();
+        let same_width = src.width as i32 == dest.w;
+        // Without a color to skip, a transparent one changes nothing.
+        let skip = skip.unwrap_or(Rgba::TRANSPARENT).0;
+        let put = |d: &mut [u8; 4], s: &[u8; 4]| {
+            if s[3] != 0 && *s != skip {
+                *d = *s;
+            }
+        };
+        for row in 0..shown.h {
+            let sy = source(shown.y + row - dest.y, src.height, dest.h);
+            let start = sy * src.width as usize * 4;
+            let line = src.data[start..start + src.width as usize * 4]
+                .as_chunks::<4>()
+                .0;
+            let range = self.row_range(&shown, row);
+            let out = self.data[range].as_chunks_mut::<4>().0;
+            if same_width {
+                for (d, s) in out.iter_mut().zip(&line[columns[0]..]) {
+                    put(d, s);
+                }
+            } else {
+                for (d, &x) in out.iter_mut().zip(&columns) {
+                    put(d, &line[x]);
+                }
+            }
+        }
+    }
+
     /// Removes `amounts` (one byte per pixel) from the pixels of row `y`
     /// starting at `x`; the range must be inside the bitmap.
     pub fn cut_row(&mut self, x: i32, y: i32, amounts: &[u8]) {

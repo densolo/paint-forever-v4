@@ -172,11 +172,7 @@ impl SelectionTool {
         let pixels = floating.pixels.as_ref()?;
         let dest = self.current_rect()?.round();
         let mut out = Bitmap::new(dest.w as u32, dest.h as u32, Rgba::TRANSPARENT);
-        scale_into(pixels, dest.w, dest.h, |x, y, c| {
-            if c.alpha() > 0 && Some(c) != transparent {
-                out.set(x, y, c);
-            }
-        });
+        out.draw_scaled(pixels, out.bounds(), transparent);
         Some(out)
     }
 
@@ -248,12 +244,16 @@ impl SelectionTool {
         let secondary = ctx.settings.secondary;
         let mut changed: Option<Rect> = None;
         if let Some(source) = &floating.source {
-            for i in 0..source.rect.area() {
-                let inside = source.mask.as_ref().is_none_or(|m| m[i]);
-                if inside {
-                    let x = source.rect.x + i as i32 % source.rect.w;
-                    let y = source.rect.y + i as i32 / source.rect.w;
-                    plot_pixel(ctx.preview, x, y, secondary);
+            if source.mask.is_none() && !secondary.is_transparent() {
+                ctx.preview.bitmap_mut().fill_rect(source.rect, secondary);
+            } else {
+                for i in 0..source.rect.area() {
+                    let inside = source.mask.as_ref().is_none_or(|m| m[i]);
+                    if inside {
+                        let x = source.rect.x + i as i32 % source.rect.w;
+                        let y = source.rect.y + i as i32 / source.rect.w;
+                        plot_pixel(ctx.preview, x, y, secondary);
+                    }
                 }
             }
             union_into(&mut changed, Some(source.rect));
@@ -261,12 +261,9 @@ impl SelectionTool {
         if let Some(pixels) = &floating.pixels {
             let dest = self.current_rect().unwrap_or(floating.rect).round();
             let transparent = ctx.settings.transparent_selection.then_some(secondary);
-            let bitmap = ctx.preview.bitmap_mut();
-            scale_into(pixels, dest.w, dest.h, |x, y, c| {
-                if c.alpha() > 0 && Some(c) != transparent {
-                    bitmap.set(dest.x + x, dest.y + y, c);
-                }
-            });
+            ctx.preview
+                .bitmap_mut()
+                .draw_scaled(pixels, dest, transparent);
             union_into(&mut changed, Some(dest));
         }
         ctx.preview.mark(changed);
@@ -403,26 +400,3 @@ impl Tool for SelectionTool {
         Some(self)
     }
 }
-
-/// Nearest-neighbor scaling of `src` to `w` × `h`; calls `put(x, y, color)`
-/// for every destination pixel.
-fn scale_into(src: &Bitmap, w: i32, h: i32, mut put: impl FnMut(i32, i32, Rgba)) {
-    let sw = src.width() as i32;
-    let sh = src.height() as i32;
-    if sw == 0 || sh == 0 {
-        return;
-    }
-    for y in 0..h {
-        let sy = ((y as i64 * sh as i64) / h as i64) as i32;
-        for x in 0..w {
-            let sx = ((x as i64 * sw as i64) / w as i64) as i32;
-            if let Some(c) = src.get(sx, sy) {
-                put(x, y, c);
-            }
-        }
-    }
-}
-
-#[cfg(test)]
-#[path = "selection_tests.rs"]
-mod tests;

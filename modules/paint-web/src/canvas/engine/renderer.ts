@@ -8,11 +8,15 @@ import type { Engine } from './engine'
  * puts only the dirty rectangle of each layer. When the image size changes
  * (crop, rotate, resize), it resizes both canvases and redraws them whole.
  * It never changes the drawing. While a tool draws with the transparent color,
- * the image canvas shows the image with the hole it is making.
+ * the image canvas shows the image with the hole it is making. Otherwise the
+ * image is redrawn only where it changed itself: while a large selection is
+ * dragged, only the preview changes.
  */
 export class Renderer {
   private frame = 0
   private lastVersion = -1
+  /** The image canvas shows a hole, so it needs a redraw once the hole is gone. */
+  private showsCut = false
   private readonly engine: Engine
   private readonly image: CanvasRenderingContext2D
   private readonly preview: CanvasRenderingContext2D
@@ -46,12 +50,17 @@ export class Renderer {
       }
       this.lastVersion = version
       const dirty = this.engine.takeDirty()
+      const imageDirty = this.engine.takeImageDirty()
       const rect = full ? { x: 0, y: 0, w: width, h: height } : dirty
       if (rect) {
         const { x, y, w, h } = rect
         const cut = this.engine.cutPixels(rect)
         if (cut) this.image.putImageData(new ImageData(new Uint8ClampedArray(cut), w, h), x, y)
-        else this.image.putImageData(this.engine.layerImageData('image'), 0, 0, x, y, w, h)
+        else {
+          const area = full || this.showsCut ? rect : imageDirty
+          if (area) this.image.putImageData(this.engine.layerImageData('image'), 0, 0, area.x, area.y, area.w, area.h)
+        }
+        this.showsCut = cut !== null
         this.preview.putImageData(this.engine.layerImageData('preview'), 0, 0, x, y, w, h)
       }
     }

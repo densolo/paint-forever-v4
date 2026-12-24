@@ -29,6 +29,7 @@ interface RibbonProps {
   zoom: number
   onZoom: (zoom: number) => void
   onNew: () => void
+  onPaste: () => void
   /** Save, or with `saveAs` Save as… (the page's dialog, or the platform's panel). */
   onSave: (saveAs: boolean) => void
   /** Opens the Edit colors window. */
@@ -70,7 +71,7 @@ export function Ribbon(props: RibbonProps) {
         <Dropdown label="File" title="File" className="file-menu">
           {(close) => (
             <>
-              <MenuItem shortcut="Ctrl+N" onClick={() => (close(), props.onNew())}>New</MenuItem>
+              <MenuItem onClick={() => (close(), props.onNew())}>New</MenuItem>
               <MenuItem onClick={() => (close(), commands.newTab())}>New tab</MenuItem>
               <MenuItem shortcut="Ctrl+O" onClick={() => (close(), void commands.openFile(engine))}>Open…</MenuItem>
               <MenuItem shortcut="Ctrl+S" onClick={() => (close(), props.onSave(false))}>Save</MenuItem>
@@ -154,7 +155,7 @@ function ToolButton({ active, title, onClick, children, large }: { active?: bool
   )
 }
 
-function HomeTab({ engine, state, uiTool, onTool, onResizeDialog, onEditColors, customColors }: RibbonProps) {
+function HomeTab({ engine, state, uiTool, onTool, onPaste, onResizeDialog, onEditColors, customColors }: RibbonProps) {
   const folded = useMaxWidth(FOLD_WIDTH)
   const phone = useMaxWidth(PHONE_WIDTH)
   const coreTool = uiTool ? null : state.tool
@@ -165,7 +166,7 @@ function HomeTab({ engine, state, uiTool, onTool, onResizeDialog, onEditColors, 
 
   const clipboard = (
     <>
-        <button type="button" className="ribbon-button large" title={`Paste (${shortcut('Ctrl+V')})`} onClick={() => void commands.paste(engine)}>
+        <button type="button" className="ribbon-button large" title={`Paste (${shortcut('Ctrl+V')})`} onClick={onPaste}>
           <Icon name="paste" />
           <span>Paste</span>
         </button>
@@ -209,7 +210,7 @@ function HomeTab({ engine, state, uiTool, onTool, onResizeDialog, onEditColors, 
           <button type="button" className="ribbon-button" title={`Crop (${shortcut('Ctrl+Shift+X')})`} disabled={!state.hasSelection} onClick={() => engine.crop()}>
             <Icon name="crop" /> Crop
           </button>
-          <button type="button" className="ribbon-button" title={`Resize and skew (${shortcut('Ctrl+W')})`} onClick={onResizeDialog}>
+          <button type="button" className="ribbon-button" title="Resize and skew" onClick={onResizeDialog}>
             <Icon name="resize" /> Resize
           </button>
           <Dropdown label={<><Icon name="rotate" /> Rotate</>} title="Rotate or flip">

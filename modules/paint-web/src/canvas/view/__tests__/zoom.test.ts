@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { DEFAULT_ZOOM, fitZoom, gridStep, scrollToKeep, ZOOM_LEVELS, zoomIn, zoomOut, zoomScale, WheelZoom, WHEEL_ZOOM_STEP, pinchZoom } from '../zoom'
+import { DEFAULT_ZOOM, fitZoom, gridStep, scrollToKeep, ZOOM_LEVELS, zoomIn, zoomOut, zoomScale, WheelZoom, WHEEL_ZOOM_STEP, pinchZoom, visibleCorner } from '../zoom'
 
 // Ported from ZoomTests.swift.
 describe('zoom', () => {
@@ -76,4 +76,10 @@ it('spaces gridlines like Windows 11 Paint, never closer than 4 points', () => {
   expect(steps).toEqual([100, 50, 20, 10, 5, 5, 1, 1, 1, 1, 1])
   expect(ZOOM_LEVELS.map((level) => gridStep(level / 100, true))).toEqual([100, 50, 20, 10, 5, 5, 5, 5, 5, 5, 1])
   ZOOM_LEVELS.forEach((level, i) => expect((steps[i] * level) / 100).toBeGreaterThanOrEqual(4))
+})
+
+it('visibleCorner is the first whole pixel in view', () => {
+  expect(visibleCorner(0, 0, 1, 5)).toEqual({ x: 0, y: 0 })
+  expect(visibleCorner(3, 105, 1, 5)).toEqual({ x: 0, y: 100 })
+  expect(visibleCorner(507, 505, 5, 5)).toEqual({ x: 101, y: 100 })
 })

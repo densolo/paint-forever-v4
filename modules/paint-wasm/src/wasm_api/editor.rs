@@ -369,6 +369,11 @@ impl Editor {
     pub fn take_dirty(&mut self) -> Vec<i32> {
         rect_to_js(self.doc.take_dirty())
     }
+
+    /// The part of it where the image layer changed, in the same form.
+    pub fn take_image_dirty(&mut self) -> Vec<i32> {
+        rect_to_js(self.doc.take_image_dirty())
+    }
 }
 
 fn rect_to_js(rect: Option<Rect>) -> Vec<i32> {

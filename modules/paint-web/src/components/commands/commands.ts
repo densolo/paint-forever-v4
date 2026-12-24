@@ -43,11 +43,11 @@ export async function cut(engine: Engine): Promise<void> {
   if (await copy(engine)) engine.deleteSelection()
 }
 
-/** Pastes the clipboard image at the top-left of the visible area. */
-export async function paste(engine: Engine, at = { x: 0, y: 0 }): Promise<void> {
+/** Pastes the clipboard image at `corner()`, the top-left of the visible area. */
+export async function paste(engine: Engine, corner: () => { x: number; y: number }): Promise<void> {
   try {
     const image = await platform.readClipboardImage()
-    if (image) pasteImage(engine, image, at)
+    if (image) pasteImage(engine, image, corner())
   } catch (error) {
     report('Paste', error)
   }

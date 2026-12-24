@@ -47,3 +47,40 @@ fn blend_from_only_touches_rect() {
     assert_eq!(dst.get(0, 0), Some(Rgba::WHITE));
     assert_eq!(dst.get(3, 3), Some(Rgba::WHITE));
 }
+
+/// The definition `draw_scaled` must match, one pixel at a time.
+fn draw_scaled_slowly(out: &mut Bitmap, src: &Bitmap, dest: Rect, skip: Option<Rgba>) {
+    for y in 0..dest.h {
+        for x in 0..dest.w {
+            let sx = x * src.width() as i32 / dest.w;
+            let sy = y * src.height() as i32 / dest.h;
+            let c = src.get(sx, sy).unwrap();
+            if c.alpha() > 0 && Some(c) != skip {
+                out.set(dest.x + x, dest.y + y, c);
+            }
+        }
+    }
+}
+
+#[test]
+fn draw_scaled_matches_its_definition() {
+    let red = Rgba::rgb(255, 0, 0);
+    let mut src = Bitmap::new(5, 4, red);
+    for i in 0..5 {
+        src.set(i, i % 4, Rgba::rgb(i as u8 * 40, 9, 200));
+    }
+    src.set(2, 0, Rgba::TRANSPARENT);
+    src.set(3, 1, Rgba::WHITE);
+    // As is, enlarged, reduced; inside, over each edge, and outside.
+    for (w, h) in [(5, 4), (5, 9), (13, 4), (12, 11), (3, 2), (1, 1)] {
+        for (x, y) in [(2, 3), (-3, 1), (1, -2), (8, 7), (-1, -1), (50, 0)] {
+            for skip in [None, Some(Rgba::WHITE)] {
+                let below = Bitmap::new(10, 9, Rgba::rgb(1, 2, 3));
+                let (mut fast, mut slow) = (below.clone(), below);
+                fast.draw_scaled(&src, rect(x, y, w, h), skip);
+                draw_scaled_slowly(&mut slow, &src, rect(x, y, w, h), skip);
+                assert_eq!(fast, slow, "{w}x{h} at {x},{y}, skip {skip:?}");
+            }
+        }
+    }
+}

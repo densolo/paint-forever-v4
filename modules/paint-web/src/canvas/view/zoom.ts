@@ -58,6 +58,12 @@ export function scrollToKeep(x: number, y: number, vx: number, vy: number, scale
   return { left: Math.max(0, margin + x * scale - vx), top: Math.max(0, margin + y * scale - vy) }
 }
 
+/** The first whole image pixel visible in the work area scrolled to `left`, `top`: where Paste puts an image. */
+export function visibleCorner(left: number, top: number, scale: number, margin: number) {
+  const first = (scroll: number) => Math.ceil(Math.max(0, scroll - margin) / scale)
+  return { x: first(left), y: first(top) }
+}
+
 /**
  * The zoom index for a pinch that started at index `start` and has spread the
  * fingers by `ratio` since; `current` is the index now. It steps halfway to

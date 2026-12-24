@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useRef, useState, type PointerEvent as ReactPointerEvent } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState, type PointerEvent as ReactPointerEvent, type RefObject } from 'react'
 import { Brush, Tool, type Engine, type EngineState } from '../../canvas/engine/engine'
 import { PointerFilter } from '../../canvas/view/pointerFilter'
 import { Renderer } from '../../canvas/engine/renderer'
@@ -13,6 +13,8 @@ import { useOverlay } from './useOverlay'
 interface WorkspaceProps {
   engine: Engine
   state: EngineState
+  /** The scrolling element, for the window to know which part of the picture shows. */
+  scrollerRef: RefObject<HTMLDivElement | null>
   uiTool: UiTool
   zoom: number
   /** Changes the zoom; `anchor` is an image point to keep under the pointer. */
@@ -48,12 +50,11 @@ const PINCH_PX = 24
  * and the magnifier are handled here, since the core has no such tools.
  */
 export function Workspace(props: WorkspaceProps) {
-  const { engine, state, uiTool, zoom, onZoom, view, text, onText, onCommitText, textStyle, onPointer, onGripSize } = props
+  const { engine, state, scrollerRef, uiTool, zoom, onZoom, view, text, onText, onCommitText, textStyle, onPointer, onGripSize } = props
   const scale = zoomScale(zoom)
   const imageRef = useRef<HTMLCanvasElement>(null)
   const previewRef = useRef<HTMLCanvasElement>(null)
   const pageRef = useRef<HTMLDivElement>(null)
-  const scrollerRef = useRef<HTMLDivElement>(null)
   const anchorRef = useRef<{ x: number; y: number; vx: number; vy: number } | null>(null)
   const overlay = useOverlay(engine)
   const [scroll, setScroll] = useState({ left: 0, top: 0 })
@@ -88,7 +89,7 @@ export function Workspace(props: WorkspaceProps) {
     const { left, top } = scrollToKeep(anchor.x, anchor.y, anchor.vx, anchor.vy, scale, AREA_SHIFT)
     scroller.scrollLeft = left
     scroller.scrollTop = top
-  }, [scale])
+  }, [scale, scrollerRef])
 
   useEffect(() => {
     const scroller = scrollerRef.current
@@ -96,7 +97,7 @@ export function Workspace(props: WorkspaceProps) {
     const observer = new ResizeObserver(() => setViewport({ w: scroller.clientWidth, h: scroller.clientHeight }))
     observer.observe(scroller)
     return () => observer.disconnect()
-  }, [view.rulers])
+  }, [view.rulers, scrollerRef])
 
   const toImage = (e: { clientX: number; clientY: number }) => {
     const rect = pageRef.current!.getBoundingClientRect()
@@ -315,8 +316,9 @@ export function Workspace(props: WorkspaceProps) {
       return
     }
     engine.setShift(e.shiftKey)
-    // Coalesced events keep fast strokes smooth.
-    const events = e.nativeEvent.getCoalescedEvents?.() ?? []
+    // Coalesced events keep fast strokes smooth. Dragging a selection or a
+    // shape only needs the latest: every point redraws all its pixels.
+    const events = press.current?.adjusting ? [] : (e.nativeEvent.getCoalescedEvents?.() ?? [])
     for (const ev of events.length > 0 ? events : [e.nativeEvent]) {
       const q = toImage(ev)
       engine.addPoint(q.x, q.y)

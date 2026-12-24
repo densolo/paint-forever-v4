@@ -56,6 +56,9 @@ const PERSIST_DEBOUNCE_MS = 300
  */
 export class CallLog {
   private entries: Entry[] = []
+  /** The entries no longer fit (a large pasted image): no more tries until
+   * some are dropped, since each one encodes megabytes and stalls the page. */
+  private full = false
   private timer: ReturnType<typeof setTimeout> | null = null
   private readonly key: string
   private readonly onPageHide = () => this.flush()
@@ -111,6 +114,7 @@ export class CallLog {
   }
 
   private schedule(): void {
+    if (this.full) return
     if (this.timer) clearTimeout(this.timer)
     this.timer = setTimeout(() => this.writeNow(), PERSIST_DEBOUNCE_MS)
   }
@@ -118,10 +122,12 @@ export class CallLog {
   private writeNow(): void {
     if (this.timer) clearTimeout(this.timer)
     this.timer = null
+    this.full = false
     try {
       sessionStorage.setItem(this.key, JSON.stringify(this.entries))
     } catch {
       // Quota exceeded: snapshots still cover everything up to the last save.
+      this.full = true
     }
   }
 }

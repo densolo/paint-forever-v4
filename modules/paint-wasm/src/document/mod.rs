@@ -46,6 +46,9 @@ pub struct Document {
     overlay_version: u32,
     /// Union of the changes not yet taken by the display.
     dirty: Option<Rect>,
+    /// The part of `dirty` where the image itself changed, not only the
+    /// preview above it.
+    image_dirty: Option<Rect>,
     /// Union of the image changes not yet taken by persistence.
     image_changes: Option<Rect>,
 }
@@ -66,6 +69,7 @@ impl Document {
             version: 0,
             overlay_version: 0,
             dirty: None,
+            image_dirty: None,
             image_changes: None,
         }
     }
@@ -143,6 +147,12 @@ impl Document {
     /// Returns the area changed since the last call, and forgets it.
     pub fn take_dirty(&mut self) -> Option<Rect> {
         self.dirty.take()
+    }
+
+    /// The area where the image layer changed since the last call; a dragged
+    /// selection changes only the preview, so the image needn't be redrawn.
+    pub fn take_image_dirty(&mut self) -> Option<Rect> {
+        self.image_dirty.take()
     }
 
     /// Returns the image area changed by commits and patches since the last
@@ -252,6 +262,7 @@ impl Document {
         let full = self.image.bitmap().bounds();
         // A size change makes every earlier rectangle meaningless.
         self.dirty = Some(full);
+        self.image_dirty = Some(full);
         self.image_changes = Some(full);
         self.version = self.version.wrapping_add(1);
         self.overlay_version = self.overlay_version.wrapping_add(1);
@@ -265,6 +276,7 @@ impl Document {
 
     fn collect_image_damage(&mut self) {
         let damage = self.image.take_damage();
+        union_into(&mut self.image_dirty, damage);
         self.add_dirty(damage);
     }
 

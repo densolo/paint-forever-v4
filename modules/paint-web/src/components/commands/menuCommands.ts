@@ -14,6 +14,8 @@ export interface MenuContext {
   setZoom: (update: (zoom: number) => number) => void
   setView: (update: (view: ViewOptions) => ViewOptions) => void
   openResize: () => void
+  /** The image pixel at the top-left of the visible area, where Paste puts an image. */
+  pasteCorner: () => { x: number; y: number }
 }
 
 const ROTATIONS: Record<string, Rotation> = {
@@ -98,7 +100,7 @@ export async function runMenuCommand(ctx: MenuContext, command: string, arg?: st
       if (!arg) return null
       ctx.commitText()
       ctx.setUiTool(null)
-      await commands.pastePng(engine, arg)
+      await commands.pastePng(engine, arg, ctx.pasteCorner())
       return null
     case 'pasteText':
       if (field && arg) replaceSelection(field, arg)

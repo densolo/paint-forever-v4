@@ -53,6 +53,29 @@ describe('CallLog', () => {
     expect(new CallLog().load().map(([seq]) => seq)).toEqual([3, 4])
   })
 
+  it('stops writing a log that does not fit until entries are dropped', async () => {
+    let tries = 0
+    const store = sessionStorage.setItem.bind(sessionStorage)
+    sessionStorage.setItem = (key, value) => {
+      tries++
+      if (value.length > 100) throw new Error('quota')
+      store(key, value)
+    }
+    const log = new CallLog()
+    const pause = () => new Promise((resolve) => setTimeout(resolve, 350))
+    log.record(1, ['paste', 0, 0, 1, 1, 'x'.repeat(200)])
+    await pause()
+    log.record(2, ['point', 1, 1])
+    await pause()
+    expect(tries).toBe(1)
+
+    log.trim(1)
+    expect(new CallLog().load()).toEqual([[2, ['point', 1, 1]]])
+    log.record(3, ['point', 2, 2])
+    await pause()
+    expect(tries).toBe(3)
+  })
+
   it('removes the legacy full log', () => {
     sessionStorage.setItem('paint-forever:call-log', '[]')
     new CallLog()

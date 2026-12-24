@@ -437,6 +437,11 @@ export class Engine {
     return toRect(this.editor.take_dirty())
   }
 
+  /** The part of it where the image layer itself changed, or `null`. */
+  takeImageDirty(): DirtyRect | null {
+    return toRect(this.editor.take_image_dirty())
+  }
+
   /**
    * A layer's pixels as `ImageData` backed directly by WASM memory (no copy).
    * Use it right away and never keep it: `memory.grow()` detaches the
