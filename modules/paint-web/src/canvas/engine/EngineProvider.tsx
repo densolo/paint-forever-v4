@@ -44,6 +44,7 @@ export function EngineProvider({ width, height, children }: EngineProviderProps)
       if (persistence) {
         autosaver = new Autosaver(e, persistence.store, persistence.tabId, log, { fullSave: !e.restored })
         autosaver.start()
+        persistence.autosaver = autosaver
       }
       // window.paintForever, for AI agents and scripts (docs: public/api.md).
       removeAgentApi = installAgentApi(e)

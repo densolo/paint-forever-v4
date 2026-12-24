@@ -1,3 +1,4 @@
+import type { CurrentFile } from './currentFile'
 import { STORAGE_NAME } from './storageName'
 import type { Settings } from '../engine/engine'
 import type { HistoryLayout, Step } from '../engine/history'
@@ -23,6 +24,8 @@ export interface Manifest extends HistoryLayout {
   savedAt: number
   /** Tool, colors and sizes (absent in saves from before they were stored). */
   settings?: Settings
+  /** The picture's file name, if it has one. */
+  file?: CurrentFile | null
 }
 
 export interface Snapshot {
@@ -78,6 +81,19 @@ export class SnapshotStore {
     return { manifest, tiles, steps }
   }
 
+  /** Every saved picture's manifest. */
+  manifests(): Promise<Manifest[]> {
+    return req<Manifest[]>(this.db.transaction('manifests', 'readonly').objectStore('manifests').getAll())
+  }
+
+  /** One picture's image tiles, without its undo steps. */
+  async tiles(tabId: string): Promise<Map<number, Uint8Array>> {
+    const store = this.db.transaction('tiles', 'readonly').objectStore('tiles')
+    const range = tabRange(tabId)
+    const [keys, values] = await Promise.all([req<IDBValidKey[]>(store.getAllKeys(range)), req<Uint8Array[]>(store.getAll(range))])
+    return new Map(keys.map((key, i) => [(key as [string, number])[1], values[i]]))
+  }
+
   save(tabId: string, delta: SnapshotDelta): Promise<void> {
     const tx = this.db.transaction(STORES, 'readwrite')
     const tiles = tx.objectStore('tiles')
@@ -113,11 +129,11 @@ export class SnapshotStore {
   /**
    * Deletes the records of other tabs saved more than `maxAgeMs` ago whose
    * pages are not open. Closed tabs are kept a while, because reopening one
-   * (Cmd+Shift+T) restores its tab id.
+   * (Cmd+Shift+T) restores its tab id, and File > Restore closed picture
+   * lists them.
    */
   async cleanup(currentTab: string, openTabs: Set<string>, maxAgeMs: number): Promise<number> {
-    const tx = this.db.transaction('manifests', 'readonly')
-    const manifests = await req<Manifest[]>(tx.objectStore('manifests').getAll())
+    const manifests = await this.manifests()
     const cutoff = Date.now() - maxAgeMs
     const stale = manifests.filter(
       (m) => m.tabId !== currentTab && !openTabs.has(m.tabId) && m.savedAt < cutoff,

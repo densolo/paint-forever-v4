@@ -1,0 +1,98 @@
+.restore-dialog {
+  display: flex;
+  flex-direction: column;
+  width: 560px;
+  max-width: calc(100vw - 16px);
+  max-height: calc(100dvh - 16px);
+  box-sizing: border-box;
+}
+
+.restore-dialog h2 {
+  font-size: 15px;
+}
+
+.closed-pictures {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  gap: 10px;
+  min-height: 0;
+  margin: 0;
+  padding: 2px;
+  overflow-y: auto;
+  list-style: none;
+}
+
+.closed-pictures li {
+  position: relative;
+}
+
+.closed-picture {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  width: 100%;
+  padding: 6px;
+  background: none;
+  border: 1px solid transparent;
+  text-align: left;
+}
+
+.closed-picture:hover,
+.closed-picture:focus-visible {
+  background: var(--hover);
+  border-color: var(--border);
+}
+
+.closed-picture .thumbnail {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 110px;
+  margin-bottom: 4px;
+  background: var(--panel);
+}
+
+.closed-picture img {
+  max-width: 100%;
+  max-height: 100%;
+  background: #fff;
+  box-shadow: 0 0 0 1px var(--border);
+}
+
+.closed-picture .name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.closed-picture .details,
+.restore-dialog .note {
+  color: #666;
+  font-size: 11px;
+}
+
+.closed-pictures .remove {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  background: #fff;
+  border: 1px solid var(--border);
+  font-size: 15px;
+  line-height: 1;
+}
+
+.restore-dialog .empty {
+  margin: 24px 0;
+  text-align: center;
+}
+
+.restore-dialog .note {
+  margin: 10px 0;
+}
+
+.restore-dialog .delete-all {
+  margin-right: auto;
+}

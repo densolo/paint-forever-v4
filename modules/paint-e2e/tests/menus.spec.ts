@@ -4,17 +4,17 @@ import { expect, test } from '@playwright/test'
 // link and Settings (its menu bar has them); its tests check that they're gone
 // (modules/paint-mac-desktop: WebAppLoadTests, LaunchTests).
 
-test('the File menu has New, New tab, Open, Save, Save as', async ({ page }) => {
+test('the File menu has New, New tab, Open, Restore, Save, Save as', async ({ page }) => {
   await page.goto('./')
   await page.waitForFunction(() => 'paintForever' in window)
   expect(await page.evaluate(() => 'paintDesktop' in window)).toBe(false)
 
   await page.getByRole('button', { name: 'File', exact: true }).click()
-  for (const item of [/^New(?! tab)/, /^New tab/, /^Open…/, /^Save(?! as)/, /^Save as…/]) {
+  for (const item of [/^New(?! tab)/, /^New tab/, /^Open…/, /^Restore closed picture…/, /^Save(?! as)/, /^Save as…/]) {
     await expect(page.getByRole('menuitem', { name: item })).toBeVisible()
   }
   // Help and About are at the right end of the tab row instead.
-  await expect(page.getByRole('menuitem')).toHaveCount(5)
+  await expect(page.getByRole('menuitem')).toHaveCount(6)
 })
 
 test('the gear has Settings, about saved pictures, and About', async ({ page }) => {

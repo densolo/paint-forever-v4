@@ -10,6 +10,7 @@ enum DesktopResult: Sendable, Equatable {
     case image(png: Data)
     case text(String)
     case file(Data)
+    case closing(unsaved: Bool, file: String?)
 
     /// Parses the page's `{kind: 'image', png}` / `{kind: 'text', text}`.
     init?(_ value: Any?) {
@@ -20,6 +21,8 @@ enum DesktopResult: Sendable, Equatable {
             self = .text(text)
         } else if kind == "file", let base64 = dict["data"] as? String, let data = Data(base64Encoded: base64) {
             self = .file(data)
+        } else if kind == "closing", let unsaved = dict["unsaved"] as? Bool {
+            self = .closing(unsaved: unsaved, file: dict["file"] as? String)
         } else {
             return nil
         }
@@ -78,6 +81,9 @@ final class DesktopBridge: NSObject, WKScriptMessageHandler {
     @ObservationIgnored var fileURL: URL?
     /// The file the open panel just returned, until the page says it opened it.
     @ObservationIgnored var pendingOpenURL: URL?
+
+    /// Opens a window for a picture (the window sets it): the page's Restore dialog.
+    @ObservationIgnored var openPicture: (String) -> Void = { _ in }
 
     init(windowId: String = UUID().uuidString, keep: [String] = [], pasteboard: NSPasteboard = .general) {
         self.windowId = windowId
@@ -184,19 +190,22 @@ final class DesktopBridge: NSObject, WKScriptMessageHandler {
     /// File > Save writes to the window's file; the first time, for a file
     /// Save can't write (GIF, HEIC...), and for File > Save As… the save
     /// panel asks where and in which format.
-    func save(asNew: Bool) async {
+    /// Returns whether the picture was written.
+    @discardableResult
+    func save(asNew: Bool) async -> Bool {
         if !asNew, let url = fileURL, let format = ImageFormat(url: url) {
-            await write(format, to: url)
+            return await write(format, to: url)
         } else if let (url, format) = await askWhereToSave() {
-            await write(format, to: url)
+            return await write(format, to: url)
         }
+        return false
     }
 
     /// The save panel, with a Format menu (PNG, JPEG) under the name.
     private func askWhereToSave() async -> (URL, ImageFormat)? {
         let panel = NSSavePanel()
         let format = fileURL.flatMap(ImageFormat.init(url:)) ?? .png
-        let base = fileURL?.deletingPathExtension().lastPathComponent ?? "Untitled"
+        let base = fileURL?.deletingPathExtension().lastPathComponent ?? pageFileName ?? "Untitled"
         let accessory = FormatAccessory(panel: panel, format: format)
         panel.accessoryView = accessory.view
         panel.allowedContentTypes = [format.type]
@@ -220,6 +229,13 @@ final class DesktopBridge: NSObject, WKScriptMessageHandler {
         return (target, chosen)
     }
 
+    /// The name in the page's title, without extension: a restored picture
+    /// remembers its file's name, but not where the file is.
+    private var pageFileName: String? {
+        guard title.hasSuffix(" - Paint") else { return nil }
+        return URL(filePath: "/" + title.dropLast(" - Paint".count)).deletingPathExtension().lastPathComponent
+    }
+
     /// `url` with the format's extension (`photo.jpg` → `photo.png`).
     static func url(_ url: URL, for format: ImageFormat) -> URL {
         if ImageFormat(url: url) == format { return url }
@@ -228,18 +244,21 @@ final class DesktopBridge: NSObject, WKScriptMessageHandler {
     }
 
     /// Asks the page for the picture in `format` and writes it to `url`.
-    func write(_ format: ImageFormat, to url: URL) async {
-        guard case let .file(data)? = await run("encodeImage", format.rawValue) else { return }
+    @discardableResult
+    func write(_ format: ImageFormat, to url: URL) async -> Bool {
+        guard case let .file(data)? = await run("encodeImage", format.rawValue) else { return false }
         do {
             // Not atomic: the sandbox allows the chosen file, not a temporary one beside it.
             try data.write(to: url)
             fileURL = url
             await run("savedAs", url.lastPathComponent)
+            return true
         } catch {
             Self.log.error("save failed: \(error.localizedDescription, privacy: .public)")
             _ = await WebViewCoordinator.ask(
                 "The picture couldn't be saved. \(error.localizedDescription)", buttons: ["OK"], in: webView?.window
             )
+            return false
         }
     }
 
@@ -252,7 +271,7 @@ final class DesktopBridge: NSObject, WKScriptMessageHandler {
         case let .text(text):
             pasteboard.clearContents()
             pasteboard.setString(text, forType: .string)
-        case .file, nil: break
+        case .file, .closing, nil: break
         }
     }
 
@@ -302,6 +321,8 @@ final class DesktopBridge: NSObject, WKScriptMessageHandler {
             let name = body["name"] as? String
             fileURL = name != nil && name == pendingOpenURL?.lastPathComponent ? pendingOpenURL : nil
             pendingOpenURL = nil
+        case "openPicture":
+            if let id = body["id"] as? String { openPicture(id) }
         case "log":
             let text = body["message"] as? String ?? "?"
             let stack = body["stack"] as? String ?? ""

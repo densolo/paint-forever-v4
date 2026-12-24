@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { EXTENSION, type ImageFormat } from '../../canvas/pixels/files'
-import type { CurrentFile } from '../commands/currentFile'
+import type { CurrentFile } from '../../canvas/persistence/currentFile'
 
 interface SaveDialogProps {
   /** The name and format to start from: the picture's file, or Untitled.png. */

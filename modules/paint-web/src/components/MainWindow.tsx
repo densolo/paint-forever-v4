@@ -12,9 +12,10 @@ import { AboutDialog } from './dialogs/AboutDialog'
 import { SettingsDialog } from './dialogs/SettingsDialog'
 import { EditColorsDialog, type ColorTab } from './dialogs/EditColorsDialog'
 import { loadCustomColors, saveCustomColors, withCustomColor } from './colors/customColors'
+import { RestoreDialog } from './dialogs/RestoreDialog'
 import { ResizeDialog } from './dialogs/ResizeDialog'
 import { SaveDialog } from './dialogs/SaveDialog'
-import { currentFile, showTitle, UNTITLED, type CurrentFile } from './commands/currentFile'
+import { currentFile, showTitle, UNTITLED, type CurrentFile } from '../canvas/persistence/currentFile'
 import { Ribbon, type RibbonTab } from './ribbon/Ribbon'
 import { StatusBar } from './StatusBar'
 import { loadViewOptions, saveViewOptions } from './viewOptions'
@@ -46,6 +47,7 @@ export function MainWindow() {
   const [text, setText] = useState<TextBox | null>(null)
   const [textStyle, setTextStyle] = useState<TextStyle>(DEFAULT_TEXT_STYLE)
   const [resizeOpen, setResizeOpen] = useState(false)
+  const [restoreOpen, setRestoreOpen] = useState(false)
   const [aboutOpen, setAboutOpen] = useState(false)
   const [settingsOpen, setSettingsOpen] = useState(false)
   /** The Save as dialog (browsers), open with the name it starts from. */
@@ -164,6 +166,7 @@ export function MainWindow() {
           setZoom,
           setView,
           openResize: () => setResizeOpen(true),
+          openRestore: () => setRestoreOpen(true),
           pasteCorner,
         },
         command,
@@ -251,6 +254,7 @@ export function MainWindow() {
         onZoom={setZoom}
         onNew={newPicture}
         onPaste={() => (commitText(), setUiTool(null), void commands.paste(engine, pasteCorner))}
+        onRestore={() => setRestoreOpen(true)}
         onSave={save}
         onEditColors={() => setEditColorsOpen(true)}
         onResizeDialog={() => (commitText(), setResizeOpen(true))}
@@ -311,6 +315,16 @@ export function MainWindow() {
           onSave={(file) => {
             setSaveAs(null)
             void commands.downloadPicture(engine, file)
+          }}
+        />
+      )}
+      {restoreOpen && (
+        <RestoreDialog
+          onClose={() => setRestoreOpen(false)}
+          onRestore={(id) => {
+            commitText()
+            setRestoreOpen(false)
+            commands.restorePicture(engine, id)
           }}
         />
       )}

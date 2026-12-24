@@ -26,6 +26,8 @@ struct AppCommands: Commands {
             Button("Open…") { Task { await bridge?.open() } }
                 .keyboardShortcut("o")
                 .disabled(noWindow)
+            Button("Restore Closed Picture…") { run("restorePicture") }
+                .disabled(noWindow)
         }
         CommandGroup(replacing: .saveItem) {
             Button("Save") { Task { await bridge?.save(asNew: false) } }

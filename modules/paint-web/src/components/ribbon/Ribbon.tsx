@@ -30,6 +30,8 @@ interface RibbonProps {
   onZoom: (zoom: number) => void
   onNew: () => void
   onPaste: () => void
+  /** File > Restore closed picture. */
+  onRestore: () => void
   /** Save, or with `saveAs` Save as… (the page's dialog, or the platform's panel). */
   onSave: (saveAs: boolean) => void
   /** Opens the Edit colors window. */
@@ -74,6 +76,7 @@ export function Ribbon(props: RibbonProps) {
               <MenuItem onClick={() => (close(), props.onNew())}>New</MenuItem>
               <MenuItem onClick={() => (close(), commands.newTab())}>New tab</MenuItem>
               <MenuItem shortcut="Ctrl+O" onClick={() => (close(), void commands.openFile(engine))}>Open…</MenuItem>
+              <MenuItem onClick={() => (close(), props.onRestore())}>Restore closed picture…</MenuItem>
               <MenuItem shortcut="Ctrl+S" onClick={() => (close(), props.onSave(false))}>Save</MenuItem>
               <MenuItem shortcut="Ctrl+Shift+S" onClick={() => (close(), props.onSave(true))}>Save as…</MenuItem>
             </>

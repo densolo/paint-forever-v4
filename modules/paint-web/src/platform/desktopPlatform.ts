@@ -71,6 +71,10 @@ export class DesktopPlatform implements Platform {
     this.post({ type: 'file', name })
   }
 
+  openPicture(id: string): void {
+    this.post({ type: 'openPicture', id })
+  }
+
   reportState(state: PlatformState): void {
     this.post({ type: 'state', ...state })
   }
@@ -106,6 +110,7 @@ export type DesktopMessage =
   | { type: 'open' }
   | { type: 'save'; saveAs: boolean }
   | { type: 'file'; name: string | null }
+  | { type: 'openPicture'; id: string }
 
 declare global {
   interface Window {

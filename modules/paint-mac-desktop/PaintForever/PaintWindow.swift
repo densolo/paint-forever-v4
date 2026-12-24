@@ -41,6 +41,7 @@ private extension View {
 private struct PaintWindowContent: View {
     let pictureId: String
     @State private var bridge: DesktopBridge
+    @Environment(\.openWindow) private var openWindow
 
     init(pictureId: String) {
         self.pictureId = pictureId
@@ -62,6 +63,7 @@ private struct PaintWindowContent: View {
             }
         }
         .animation(.easeOut(duration: 0.2), value: bridge.isReady)
+        .onAppear { bridge.openPicture = { openWindow(id: PaintForeverApp.windowId, value: $0) } }
         .focusedSceneValue(\.desktopBridge, bridge)
         .navigationTitle(bridge.title)
     }

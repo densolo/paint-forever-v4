@@ -11,9 +11,12 @@
  * (`platform/desktopPlatform.ts`).
  */
 
+import { LOG_KEY } from '../engine/callLog'
 import { STORAGE_NAME } from './storageName'
 
 const ID_KEY = `${STORAGE_NAME}:tab-id`
+const FILE_KEY = `${STORAGE_NAME}:file`
+const RESTORE_HASH = '#restore='
 const LOCK_PREFIX = `${STORAGE_NAME}:tab:`
 
 export interface TabIdentity {
@@ -34,8 +37,32 @@ export async function claimTabId(stored: string | null): Promise<TabIdentity> {
   return { tabId, duplicateOf: stored }
 }
 
+/**
+ * The address that opens a closed tab's picture (File > Restore closed
+ * picture). The id is in the hash, which browsers never send to a server.
+ */
+export function restoreUrl(tabId: string, from = location.href): string {
+  const url = new URL(from)
+  url.hash = RESTORE_HASH + encodeURIComponent(tabId)
+  return url.href
+}
+
+/**
+ * A page opened with `restoreUrl` becomes the closed tab: it takes its id, and
+ * drops what `sessionStorage` holds of the picture this tab showed before.
+ */
+function takeRestoredId(): void {
+  if (typeof location === 'undefined' || !location.hash.startsWith(RESTORE_HASH)) return
+  sessionStorage.setItem(ID_KEY, decodeURIComponent(location.hash.slice(RESTORE_HASH.length)))
+  sessionStorage.removeItem(LOG_KEY)
+  sessionStorage.removeItem(FILE_KEY)
+  // Off the address, so a reload or a copied link doesn't restore again.
+  history.replaceState(history.state, '', location.pathname + location.search)
+}
+
 /** A browser tab's identity: the id in `sessionStorage`, kept across reloads. */
 export async function sessionTabIdentity(): Promise<TabIdentity> {
+  takeRestoredId()
   const identity = await claimTabId(sessionStorage.getItem(ID_KEY))
   sessionStorage.setItem(ID_KEY, identity.tabId)
   return identity

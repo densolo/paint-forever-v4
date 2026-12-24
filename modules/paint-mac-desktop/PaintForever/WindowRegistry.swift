@@ -61,12 +61,11 @@ private extension UserDefaults {
     /// name it with `-pictureList <name>`, to find it again after a relaunch;
     /// tests running inside the app start with an empty one.
     static var openPictures: UserDefaults {
-        if let name = standard.string(forKey: "pictureList"), let defaults = UserDefaults(suiteName: name) {
+        if let name = TestMode.pictureList, let defaults = UserDefaults(suiteName: name) {
             return defaults
         }
         let tests = "app.dc8.paintforever.tests"
-        if ProcessInfo.processInfo.environment["XCTestConfigurationFilePath"] != nil,
-           let defaults = UserDefaults(suiteName: tests) {
+        if TestMode.isHosted, let defaults = UserDefaults(suiteName: tests) {
             defaults.removePersistentDomain(forName: tests)
             return defaults
         }

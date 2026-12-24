@@ -2,7 +2,8 @@ import { Rotation, type Engine } from '../../canvas/engine/engine'
 import { zoomIn, zoomOut } from '../../canvas/view/zoom'
 import type { MenuCommandResult } from '../../platform'
 import * as commands from './commands'
-import { baseName, formatOf, setCurrentFile } from './currentFile'
+import { baseName, formatOf } from '../../canvas/persistence/currentFile'
+import { deleteOwnPicture } from '../../canvas/persistence/session'
 import { fromBase64, toBase64 } from '../../canvas/pixels/codec'
 import { openHelp, type UiTool, type ViewOptions } from '../ui'
 
@@ -14,6 +15,7 @@ export interface MenuContext {
   setZoom: (update: (zoom: number) => number) => void
   setView: (update: (view: ViewOptions) => ViewOptions) => void
   openResize: () => void
+  openRestore: () => void
   /** The image pixel at the top-left of the visible area, where Paste puts an image. */
   pasteCorner: () => { x: number; y: number }
 }
@@ -60,6 +62,9 @@ export async function runMenuCommand(ctx: MenuContext, command: string, arg?: st
     case 'open':
       await commands.openFile(engine)
       return null
+    case 'restorePicture':
+      ctx.openRestore()
+      return null
     case 'openImage': {
       // The platform's open panel: `{name, type, data}`, the file's bytes in base64.
       if (!arg) return null
@@ -75,7 +80,14 @@ export async function runMenuCommand(ctx: MenuContext, command: string, arg?: st
       return { kind: 'file', data: toBase64(new Uint8Array(await blob.arrayBuffer())) }
     }
     case 'savedAs':
-      if (arg) setCurrentFile({ base: baseName(arg), format: formatOf(arg) })
+      if (arg) commands.setSavedFile({ base: baseName(arg), format: formatOf(arg) })
+      return null
+    case 'closing':
+      // The window is about to close: the platform asks if this says unsaved.
+      ctx.commitText()
+      return { kind: 'closing', ...commands.closingState(engine) }
+    case 'deletePicture':
+      await deleteOwnPicture()
       return null
     case 'undo':
     case 'redo':

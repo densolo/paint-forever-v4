@@ -22,18 +22,32 @@ File > Open Recent with the files opened or saved, and Clear Menu, from
 app without documents can still read those files after a relaunch; otherwise
 keep security-scoped bookmarks ourselves.
 
-## 3. Restore closed pictures, web and Mac (proposed)
+## 3. Restore closed pictures, web and Mac (done)
 Closed tabs' and windows' pictures already stay in IndexedDB for 7 days
 (`SnapshotStore.cleanup`). One dialog in paint-web shows them for both:
 - thumbnail, file name if any, size, and when it was last changed; newest
   first; blank pictures and those open elsewhere are left out;
-- the thumbnail and the file name go into the manifest at save time, so the
-  dialog needn't load whole pictures;
-- choosing one opens it in a new tab (web) or window (Mac), or here if the
-  current picture is blank; each can be deleted, and all at once;
+- thumbnails are made from the saved tiles while the dialog is open, one by
+  one, so pictures closed before this feature show too and saving costs
+  nothing more; the file name goes into the manifest;
+- choosing one opens it in a new tab (web) or window (Mac); on the web in the
+  same tab if nothing was done there yet. It is the same saved picture, not a
+  copy (`#restore=<id>` makes the page take the closed tab's id), so its undo
+  history comes back too; each can be deleted, and all at once;
 - the web's File menu and the Mac's File menu get "Restore closed picture…";
 - the privacy pages and Settings mention the file name and the list.
 
+## 4. The Mac app asks when a window closes (done)
+As in Preview, closing a window with unsaved drawing asks (`CloseGuard`):
+Save, Delete (red; Discard Changes if the picture has a file), Cancel. Either
+way the app's own copy is deleted, so Restore doesn't list it. Quitting, a
+crash and a restart don't ask: the windows come back.
+- "Unsaved" compares the newest undo step with the one the file includes
+  (`CurrentFile.step`), so undoing back to the saved state counts as saved.
+- Restore leaves out saved pictures without later changes, on the web too. (A
+  browser doesn't tell whether its download was really kept.)
+- Tests keep their pictures in memory (`TestMode`): they used to end up among
+  the user's.
+
 ## Open questions
-- Whether 2 and 3 are done together, or 3 first.
 - Whether 7 days is long enough.

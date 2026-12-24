@@ -2,7 +2,7 @@ import { newPictureSize } from '../../canvas/view/pictureSize'
 import type { Engine } from '../../canvas/engine/engine'
 import { fromBase64, toBase64 } from '../../canvas/pixels/codec'
 import { blankImage, decodeImage, download, encodeImage, encodePng, pickImageFile, type ImageFormat, type Pixels } from '../../canvas/pixels/files'
-import { baseName, fileName, formatOf, setCurrentFile, type CurrentFile } from './currentFile'
+import { baseName, currentFile, fileName, formatOf, isUnsaved, lastStep, setCurrentFile, type CurrentFile } from '../../canvas/persistence/currentFile'
 import { platform } from '../../platform'
 
 /**
@@ -83,7 +83,7 @@ export async function openImageFile(engine: Engine, blob: Blob, name: string): P
     const image = await decodeImage(blob)
     if (engine.getState().canUndo && !confirm(`Discard the current picture and open ${name}?`)) return false
     engine.loadImage(image.width, image.height, image.pixels)
-    setCurrentFile({ base: baseName(name), format: formatOf(name) })
+    setCurrentFile({ base: baseName(name), format: formatOf(name), step: lastStep(engine.history.layout()) })
     platform.fileOpened(name)
     return true
   } catch (error) {
@@ -92,9 +92,13 @@ export async function openImageFile(engine: Engine, blob: Blob, name: string): P
   }
 }
 
+/** The newest undo step in the last encoded picture; drawing may go on while its file is written. */
+let encodedStep = 0
+
 /** The whole picture encoded as PNG or JPEG, with pending tool work committed first. */
 export async function encodePicture(engine: Engine, format: ImageFormat): Promise<Blob> {
   engine.settle()
+  encodedStep = lastStep(engine.history.layout())
   return encodeImage(imagePixels(engine), format)
 }
 
@@ -106,10 +110,22 @@ export async function encodePicture(engine: Engine, format: ImageFormat): Promis
 export async function downloadPicture(engine: Engine, file: CurrentFile): Promise<void> {
   try {
     download(await encodePicture(engine, file.format), fileName(file))
-    setCurrentFile(file)
+    setSavedFile(file)
   } catch (error) {
     report('Save', error)
   }
+}
+
+/** The last encoded picture is now in this file. */
+export function setSavedFile({ base, format }: CurrentFile): void {
+  setCurrentFile({ base, format, step: encodedStep })
+}
+
+/** Whether closing the window would lose drawing: pending tool work is committed first. */
+export function closingState(engine: Engine): { unsaved: boolean; file: string | null } {
+  engine.settle()
+  const file = currentFile()
+  return { unsaved: isUnsaved(engine.history.layout(), file), file: file && fileName(file) }
 }
 
 /** Pastes a base64 PNG the platform read from the system clipboard (the `pasteImage` menu command). */
@@ -130,6 +146,15 @@ export async function selectionPng(engine: Engine): Promise<string | null> {
 /** Opens a new tab with a blank picture (File > New tab). `noopener` gives it no copy of this tab's `sessionStorage`, so its own tab id. */
 export function newTab(): void {
   window.open(location.href, '_blank', 'noopener')
+}
+
+/**
+ * Opens a closed tab's picture (File > Restore closed picture): in place of
+ * this one if nothing was done to it yet, otherwise in a new tab or window.
+ */
+export function restorePicture(engine: Engine, id: string): void {
+  const { canUndo, canRedo } = engine.getState()
+  platform.openPicture(id, !canUndo && !canRedo && !currentFile())
 }
 
 /** Starts a new picture; false if the user kept the current one. */

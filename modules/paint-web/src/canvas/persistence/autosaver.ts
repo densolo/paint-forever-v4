@@ -1,6 +1,7 @@
 import type { CallLog } from '../engine/callLog'
 import type { Engine } from '../engine/engine'
 import type { Step } from '../engine/history'
+import { currentFile, onFileChange } from './currentFile'
 import type { SnapshotStore } from './snapshotStore'
 import { allTiles, TILE_SIZE, tileAt, tilesTouching } from './tiles'
 
@@ -46,6 +47,7 @@ export class Autosaver {
   private firstChangeAt: number | null = null
   private saving: Promise<void> | null = null
   private unsubscribe: (() => void) | null = null
+  private stopWatchingFile: (() => void) | null = null
   private stopped = false
   private readonly onVisibility = () => {
     if (document.visibilityState === 'hidden') void this.saveNow()
@@ -69,6 +71,10 @@ export class Autosaver {
 
   start(): void {
     this.unsubscribe = this.engine.onAction(() => this.changed())
+    this.stopWatchingFile = onFileChange(() => {
+      this.pendingLayout = true
+      this.changed()
+    })
     document.addEventListener('visibilitychange', this.onVisibility)
     if (this.pendingTiles.size > 0) this.changed()
   }
@@ -76,9 +82,16 @@ export class Autosaver {
   stop(): void {
     this.stopped = true
     this.unsubscribe?.()
+    this.stopWatchingFile?.()
     document.removeEventListener('visibilitychange', this.onVisibility)
     if (this.timer) clearTimeout(this.timer)
     this.timer = null
+  }
+
+  /** Stops, and waits for a save already running. */
+  async finish(): Promise<void> {
+    this.stop()
+    await this.saving
   }
 
   /** Saves now if anything changed and no stroke is in progress. */
@@ -169,6 +182,7 @@ export class Autosaver {
       seq,
       savedAt: Date.now(),
       settings,
+      file: currentFile(),
       ...this.engine.history.layout(),
     }
     this.replaceTiles = false

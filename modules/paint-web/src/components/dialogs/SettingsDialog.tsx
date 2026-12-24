@@ -9,7 +9,8 @@ export function SettingsDialog({ onClose }: { onClose: () => void }) {
           <h3>Saved pictures</h3>
           <p>
             Your pictures are kept in this browser, on this device, so they come back after a reload. Those from closed
-            tabs are deleted after 7 days, the next time you open the app.
+            tabs are deleted after 7 days, the next time you open the app; until then, File &gt; Restore closed picture
+            brings them back or deletes them.
           </p>
           <p>
             To delete everything now, open your browser's settings, find the site data (usually under Privacy), and

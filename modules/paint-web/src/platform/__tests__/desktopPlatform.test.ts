@@ -45,11 +45,13 @@ describe('DesktopPlatform', () => {
     platform.requestSave(true)
     platform.fileOpened('photo.jpg')
     platform.fileOpened(null)
+    platform.openPicture('closed-id')
     expect(sent).toEqual([
       { type: 'open' },
       { type: 'save', saveAs: true },
       { type: 'file', name: 'photo.jpg' },
       { type: 'file', name: null },
+      { type: 'openPicture', id: 'closed-id' },
     ])
   })
 

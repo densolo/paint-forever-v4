@@ -19,11 +19,27 @@ struct PaintWebView: NSViewRepresentable {
         webView.navigationDelegate = context.coordinator
         webView.uiDelegate = context.coordinator
         context.coordinator.watchClose(of: webView, onClose)
+        (webView as? WindowWebView)?.onWindow = { [bridge, coordinator = context.coordinator] window in
+            coordinator.closeGuard = CloseGuard(window: window, bridge: bridge)
+        }
         webView.load(URLRequest(url: WebResource.startURL))
         return webView
     }
 
     func updateNSView(_ webView: WKWebView, context: Context) {}
+}
+
+/// Tells when it is put into its window.
+final class WindowWebView: WKWebView {
+    var onWindow: ((NSWindow) -> Void)?
+
+    override func viewDidMoveToWindow() {
+        super.viewDidMoveToWindow()
+        guard let window, let onWindow else { return }
+        self.onWindow = nil
+        // After SwiftUI has made itself the window's delegate.
+        DispatchQueue.main.async { onWindow(window) }
+    }
 }
 
 /// Builds the web view the window and the tests use.
@@ -34,9 +50,8 @@ enum WebViewFactory {
             configuration.setURLSchemeHandler(AppSchemeHandler(root: root), forURLScheme: WebResource.scheme)
         }
         bridge?.install(in: configuration)
-        // The persistent store: IndexedDB (reload recovery) survives quitting.
-        configuration.websiteDataStore = .default()
-        let webView = WKWebView(frame: .zero, configuration: configuration)
+        configuration.websiteDataStore = TestMode.dataStore
+        let webView = WindowWebView(frame: .zero, configuration: configuration)
         bridge?.webView = webView
         #if DEBUG
             // Safari > Develop > (this Mac) > Paint Forever.
@@ -54,6 +69,8 @@ final class WebViewCoordinator: NSObject, WKNavigationDelegate, WKUIDelegate, WK
     static let site = URL(string: "https://paint-forever.dc8.app")!
 
     private var closeObserver: NSObjectProtocol?
+    /// Asks before the window closes; the window holds its delegate weakly.
+    var closeGuard: CloseGuard?
 
     /// Calls `onClose` once when the web view's window closes.
     func watchClose(of webView: WKWebView, _ onClose: @escaping @MainActor @Sendable () -> Void) {
@@ -66,7 +83,20 @@ final class WebViewCoordinator: NSObject, WKNavigationDelegate, WKUIDelegate, WK
                 if let observer = self.closeObserver { NotificationCenter.default.removeObserver(observer) }
                 self.closeObserver = nil
                 onClose()
+                Self.release(webView)
             }
+        }
+    }
+
+    /// SwiftUI keeps a closed window's web view, and its page would go on
+    /// running and holding its picture, which Restore Closed Picture then
+    /// couldn't list. So the page is unloaded, after the time it needs to
+    /// save what was drawn last (1 s after a change).
+    private static func release(_ webView: WKWebView?) {
+        Task { @MainActor in
+            try? await Task.sleep(for: .seconds(2))
+            guard let webView, webView.window?.isVisible != true else { return }
+            webView.load(URLRequest(url: URL(string: "about:blank")!))
         }
     }
 

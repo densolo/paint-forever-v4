@@ -42,7 +42,7 @@ export type Call =
 /** An action with its sequence number (the engine numbers every action). */
 export type Entry = [seq: number, call: Call]
 
-const DEFAULT_KEY = `${STORAGE_NAME}:log-tail`
+export const LOG_KEY = `${STORAGE_NAME}:log-tail`
 const LEGACY_KEY = `${STORAGE_NAME}:call-log`
 const PERSIST_DEBOUNCE_MS = 300
 
@@ -63,7 +63,7 @@ export class CallLog {
   private readonly key: string
   private readonly onPageHide = () => this.flush()
 
-  constructor(key: string = DEFAULT_KEY) {
+  constructor(key: string = LOG_KEY) {
     this.key = key
     sessionStorage.removeItem(LEGACY_KEY) // the old full log, before snapshots
     // pagehide also fires on location.reload(), so pending entries survive it.

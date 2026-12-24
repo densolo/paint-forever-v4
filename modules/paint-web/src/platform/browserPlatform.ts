@@ -1,5 +1,5 @@
 import { copyToClipboard, readClipboardImage, type Pixels } from '../canvas/pixels/files'
-import { sessionTabIdentity, type TabIdentity } from '../canvas/persistence/tabIdentity'
+import { restoreUrl, sessionTabIdentity, type TabIdentity } from '../canvas/persistence/tabIdentity'
 import type { Platform } from './platform'
 
 /** A browser tab: the page has its own menus, the tab id lives in `sessionStorage`. */
@@ -31,6 +31,16 @@ export class BrowserPlatform implements Platform {
   requestSave(): void {}
 
   fileOpened(): void {}
+
+  openPicture(id: string, here: boolean): void {
+    if (!here) {
+      window.open(restoreUrl(id), '_blank', 'noopener')
+      return
+    }
+    // Only the hash changes, which alone wouldn't load the page again.
+    location.replace(restoreUrl(id))
+    location.reload()
+  }
 
   reportState(): void {}
 

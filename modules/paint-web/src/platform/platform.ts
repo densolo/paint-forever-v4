@@ -48,6 +48,13 @@ export interface Platform {
   /** The picture now comes from this file (File > Open), or from none (File > New). */
   fileOpened(name: string | null): void
 
+  /**
+   * Opens a closed picture (File > Restore closed picture): in a new tab or
+   * window, or with `here` in this tab, whose picture is then closed. The Mac
+   * app always opens a window.
+   */
+  openPicture(id: string, here: boolean): void
+
   /** Tells the platform the undo and selection state (its menu items enable from it). */
   reportState(state: PlatformState): void
 
@@ -64,12 +71,14 @@ export interface PlatformState {
   hasSelection: boolean
 }
 
-/** What a menu command returns: data for the platform to put on the clipboard. */
+/** What a menu command returns to the platform, mostly data for the clipboard. */
 export type MenuCommandResult =
   | { kind: 'image'; png: string }
   | { kind: 'text'; text: string }
   /** An encoded picture (`encodeImage`), base64. */
   | { kind: 'file'; data: string }
+  /** Whether closing the window would lose drawing, and the picture's file name (`closing`). */
+  | { kind: 'closing'; unsaved: boolean; file: string | null }
   | null
 
 export type MenuCommandRunner = (command: string, arg?: string) => Promise<MenuCommandResult>
