@@ -78,6 +78,7 @@ Plans for larger tasks live in [plans/](plans/), named `YYYY-MM-DD-<slug>.md`. T
 
 ## Done
 
+- 2026-12-31: A canvas grip whose release goes elsewhere (another window, the screenshot tool) resizes as far as it was dragged; its frame stayed on screen and nothing was resized.
 - 2026-12-24: Mac app: File > Open Recent ([plan](plans/2026-12-24-restore-pictures.md)).
 - 2026-12-24: File > Restore closed picture, web and Mac: thumbnails of closed tabs' and windows' pictures from the last 7 days ([plan](plans/2026-12-24-restore-pictures.md)).
 - 2026-12-24: The Mac app reopens only the windows that were open when it quit ([plan](plans/2026-12-24-restore-pictures.md)); its tests no longer write to the user's list of open pictures.

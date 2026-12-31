@@ -392,29 +392,37 @@ export function Workspace(props: WorkspaceProps) {
     e.stopPropagation()
     e.preventDefault()
     onCommitText()
-    e.currentTarget.setPointerCapture(e.pointerId)
-    const move = (ev: PointerEvent) => {
+    const target = e.currentTarget
+    target.setPointerCapture(e.pointerId)
+    const sizeAt = (ev: PointerEvent) => {
       const p = toImage(ev)
-      const size = {
+      return {
         w: grip === 'bottom' ? state.width : Math.max(1, Math.round(p.x)),
         h: grip === 'right' ? state.height : Math.max(1, Math.round(p.y)),
       }
-      setGripDrag(size)
-      onGripSize(size)
     }
-    const target = e.currentTarget
-    const up = (ev: PointerEvent) => {
-      target.removeEventListener('pointermove', move)
-      target.removeEventListener('pointerup', up)
-      const p = toImage(ev)
-      const w = grip === 'bottom' ? state.width : Math.max(1, Math.round(p.x))
-      const h = grip === 'right' ? state.height : Math.max(1, Math.round(p.y))
+    let last: { w: number; h: number } | null = null
+    const listeners = new AbortController()
+    const finish = (size: { w: number; h: number } | null) => {
+      listeners.abort()
       setGripDrag(null)
       onGripSize(null)
-      if (w !== state.width || h !== state.height) engine.setCanvasSize(w, h)
+      if (size && (size.w !== state.width || size.h !== state.height)) engine.setCanvasSize(size.w, size.h)
     }
-    target.addEventListener('pointermove', move)
-    target.addEventListener('pointerup', up)
+    const move = (ev: PointerEvent) => {
+      // The release never reached us: the mouse is back with no button held.
+      if (ev.pointerType === 'mouse' && ev.buttons === 0) return finish(last)
+      last = sizeAt(ev)
+      setGripDrag(last)
+      onGripSize(last)
+    }
+    const { signal } = listeners
+    target.addEventListener('pointermove', move, { signal })
+    target.addEventListener('pointerup', (ev: PointerEvent) => finish(sizeAt(ev)), { signal })
+    target.addEventListener('pointercancel', () => finish(null), { signal })
+    // Lost before the release (another window, the screenshot tool): resize as
+    // far as the drag got, as a stroke is kept.
+    target.addEventListener('lostpointercapture', () => finish(last), { signal })
   }
 
   // --- Rendering ---------------------------------------------------------------
