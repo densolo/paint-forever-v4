@@ -91,6 +91,11 @@
   pointer-events: all;
 }
 
+.overlay .line-area {
+  stroke: transparent;
+  pointer-events: stroke;
+}
+
 .overlay .outline {
   fill: none;
   stroke: #000;

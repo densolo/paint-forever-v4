@@ -7,6 +7,7 @@ import { LINE_HEIGHT, type TextStyle } from '../../canvas/pixels/textRaster'
 import { isPhone } from '../../canvas/view/pictureSize'
 import { gridStep, pinchZoom, scrollToKeep, zoomIn, zoomOut, zoomScale, WheelZoom } from '../../canvas/view/zoom'
 import { Ruler, RULER_SIZE } from './Ruler'
+import { resizeCursor } from '../../canvas/view/resizeCursor'
 import { textBoxFor, type TextBox, type UiTool, type ViewOptions } from '../ui'
 import { useOverlay } from './useOverlay'
 
@@ -510,10 +511,7 @@ export function Workspace(props: WorkspaceProps) {
                 <polyline className="outline" points={overlay.outline.map((p) => `${p.x * scale},${p.y * scale}`).join(' ')} />
               )}
               {overlay.frame && <SelectionFrame frame={overlay.frame} grips={overlay.grips} scale={scale} />}
-              {overlay.handles.map((p, i) => (
-                // Centered on the point, the size of a frame grip.
-                <rect key={`handle-${i}`} className="grip" x={Math.round(p.x * scale - GRIP_SIZE / 2) + 0.5} y={Math.round(p.y * scale - GRIP_SIZE / 2) + 0.5} width={GRIP_SIZE} height={GRIP_SIZE} />
-              ))}
+              {overlay.handles.length === 2 && <LineHandles ends={overlay.handles} thickness={state.lineThickness} scale={scale} />}
               {textPreview && <rect className="frame" x={textPreview.x * scale + 0.5} y={textPreview.y * scale + 0.5} width={textPreview.w * scale} height={textPreview.h * scale} />}
             </svg>
             {text && (
@@ -582,6 +580,26 @@ function SelectionFrame({ frame, grips, scale }: { frame: { x: number; y: number
         <g key={i}>
           <rect className="grip" x={gx} y={gy} width={g} height={g} />
           <rect className="grip-area" style={{ cursor: GRIP_CURSORS[i] }} x={gx - GRIP_SLACK} y={gy - GRIP_SLACK} width={g + 2 * GRIP_SLACK} height={g + 2 * GRIP_SLACK} />
+        </g>
+      ))}
+    </g>
+  )
+}
+
+/** An editable line's grips, one at each end, with the pointers for dragging them and the line. */
+function LineHandles({ ends, thickness, scale }: { ends: { x: number; y: number }[]; thickness: number; scale: number }) {
+  const [a, b] = ends.map((p) => ({ x: p.x * scale, y: p.y * scale }))
+  const cursor = resizeCursor(b.x - a.x, b.y - a.y)
+  const area = GRIP_SIZE + 2 * GRIP_SLACK
+  return (
+    <g>
+      {/* As far from the line as the core takes a press (`LINE_SLACK`). */}
+      <line className="line-area grip-area" style={{ cursor: 'move' }} x1={a.x} y1={a.y} x2={b.x} y2={b.y} strokeWidth={thickness * scale + 2 * GRIP_SLACK} />
+      {[a, b].map((p, i) => (
+        <g key={i}>
+          {/* Centered on the point, the size of a frame grip. */}
+          <rect className="grip" x={Math.round(p.x - GRIP_SIZE / 2) + 0.5} y={Math.round(p.y - GRIP_SIZE / 2) + 0.5} width={GRIP_SIZE} height={GRIP_SIZE} />
+          <rect className="grip-area" style={{ cursor }} x={p.x - area / 2} y={p.y - area / 2} width={area} height={area} />
         </g>
       ))}
     </g>
