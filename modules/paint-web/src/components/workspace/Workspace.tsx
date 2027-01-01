@@ -35,6 +35,10 @@ const AIRBRUSH_TICK_MS = 30
 const GRIP_SIZE = 5
 /** How far beside a selection grip a press still takes it (the core's `GRIP_SLACK`). */
 const GRIP_SLACK = 3
+/** How far outside its frame a press still moves the selection (the core's `BORDER_SLACK`). */
+const BORDER_SLACK = 4
+/** The pointer over each selection grip, in the order `SelectionFrame` draws them. */
+const GRIP_CURSORS = ['nwse-resize', 'ns-resize', 'nesw-resize', 'ew-resize', 'ew-resize', 'nesw-resize', 'ns-resize', 'nwse-resize']
 /** A finger draws only after this long or this far (screen pixels): a second
  * finger landing before that zooms, and nothing was drawn. */
 const TOUCH_WAIT_MS = 80
@@ -62,6 +66,8 @@ export function Workspace(props: WorkspaceProps) {
   const [scroll, setScroll] = useState({ left: 0, top: 0 })
   const [viewport, setViewport] = useState({ w: 800, h: 600 })
   const [pointer, setPointer] = useState<{ x: number; y: number } | null>(null)
+  // The dragged selection's pointer (move or resize): the canvas captures the drag, so its own would show.
+  const [gripCursor, setGripCursor] = useState<string | null>(null)
   const [gripDrag, setGripDrag] = useState<{ w: number; h: number } | null>(null)
   const [textDrag, setTextDrag] = useState<{ x0: number; y0: number; x1: number; y1: number } | null>(null)
   // One drawing pointer at a time, with Pencil palm rejection (touch screens).
@@ -129,6 +135,7 @@ export function Workspace(props: WorkspaceProps) {
   /** Ends the stroke in progress, committing it as a pointer-up would. */
   const finishGesture = (p = lastPoint.current) => {
     stopAirbrush()
+    setGripCursor(null)
     if (engine.inGesture() && p) engine.endStroke(p.x, p.y)
     lastPoint.current = null
   }
@@ -153,6 +160,7 @@ export function Workspace(props: WorkspaceProps) {
   const abandonGesture = () => {
     dropWaiting()
     stopAirbrush()
+    setGripCursor(null)
     setTextDrag(null)
     lastPoint.current = null
     if (!engine.inGesture()) return
@@ -269,6 +277,7 @@ export function Workspace(props: WorkspaceProps) {
     }
     // Captured from the start, so the owning pointer's up always arrives here.
     e.currentTarget.setPointerCapture(e.pointerId)
+    setGripCursor((e.target as Element).closest<SVGElement>('.grip-area')?.style.cursor ?? null)
     const p = toImage(e)
     press.current = { clientX: e.clientX, clientY: e.clientY, time: e.timeStamp, ...p, adjusting: false }
     // The text tool acts on release, so it needs no wait.
@@ -444,7 +453,7 @@ export function Workspace(props: WorkspaceProps) {
 
   const w = state.width * scale
   const h = state.height * scale
-  const cursor = uiTool === 'magnifier' ? 'zoom-in' : uiTool === 'text' ? 'text' : state.tool === Tool.None ? 'default' : 'crosshair'
+  const cursor = gripCursor ? gripCursor : uiTool === 'magnifier' ? 'zoom-in' : uiTool === 'text' ? 'text' : state.tool === Tool.None ? 'default' : 'crosshair'
   const textPreview = textDrag ? textBoxFor(textDrag.x0, textDrag.y0, textDrag.x1, textDrag.y1, state.width, state.height) : null
 
   return (
@@ -568,10 +577,11 @@ function SelectionFrame({ frame, grips, scale }: { frame: { x: number; y: number
   return (
     <g>
       <rect className="frame" x={x} y={y} width={w} height={h} />
+      {grips && <rect className="grip-area" style={{ cursor: 'move' }} x={x - BORDER_SLACK} y={y - BORDER_SLACK} width={w + 2 * BORDER_SLACK} height={h + 2 * BORDER_SLACK} />}
       {spots.map(([gx, gy], i) => (
         <g key={i}>
           <rect className="grip" x={gx} y={gy} width={g} height={g} />
-          <rect className="grip-area" x={gx - GRIP_SLACK} y={gy - GRIP_SLACK} width={g + 2 * GRIP_SLACK} height={g + 2 * GRIP_SLACK} />
+          <rect className="grip-area" style={{ cursor: GRIP_CURSORS[i] }} x={gx - GRIP_SLACK} y={gy - GRIP_SLACK} width={g + 2 * GRIP_SLACK} height={g + 2 * GRIP_SLACK} />
         </g>
       ))}
     </g>

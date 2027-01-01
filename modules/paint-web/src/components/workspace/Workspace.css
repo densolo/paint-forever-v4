@@ -85,7 +85,7 @@
   stroke-width: 1;
 }
 
-/* Takes presses on a grip that lies outside the canvas. */
+/* Takes presses on a grip or a selection's part outside the canvas, and shows the pointer for it. */
 .overlay .grip-area {
   fill: none;
   pointer-events: all;

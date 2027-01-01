@@ -80,3 +80,35 @@ test('a canvas grip whose release was missed stops following the mouse', async (
   await expect.poll(() => canvasSize(page)).toBe('300x250')
   await expect(page.locator('.grip-outline')).toHaveCount(0)
 })
+
+test('a selection shows resize and move arrows, also while dragged', async ({ page }) => {
+  const canvas = await openCanvas(page)
+  await page.keyboard.press('ControlOrMeta+a')
+  await expect(page.locator('.overlay .grip-area')).toHaveCount(9) // eight grips and the selection itself
+  // The pointer shown: that of the canvas while it holds the drag, else of what is under the mouse.
+  const cursorAt = (x: number, y: number) => page.evaluate(([cx, cy]) => getComputedStyle(document.elementFromPoint(cx, cy)!).cursor, canvas.at(x, y))
+  const grips = [
+    [-3, -3, 'nwse-resize'], [200, -3, 'ns-resize'], [402, -3, 'nesw-resize'],
+    [-3, 150, 'ew-resize'], [402, 150, 'ew-resize'],
+    [-3, 302, 'nesw-resize'], [200, 302, 'ns-resize'], [402, 302, 'nwse-resize'],
+  ] as const
+  for (const [x, y, cursor] of grips) expect(await cursorAt(x, y)).toBe(cursor)
+  expect(await cursorAt(100, 100)).toBe('move')
+
+  const held = () => page.locator('.page').evaluate((p) => getComputedStyle(p).cursor)
+  await canvas.move(402, 302, 1)
+  await page.mouse.down()
+  await canvas.move(300, 200)
+  await expect.poll(held).toBe('nwse-resize')
+  await page.mouse.up()
+  await expect.poll(held).toBe('crosshair')
+
+  // Scaled to 300 x 200, then moved.
+  await expect.poll(() => cursorAt(360, 260)).toBe('crosshair')
+  await canvas.move(100, 100, 1)
+  await page.mouse.down()
+  await canvas.move(130, 120)
+  await expect.poll(held).toBe('move')
+  await page.mouse.up()
+  await expect.poll(held).toBe('crosshair')
+})
