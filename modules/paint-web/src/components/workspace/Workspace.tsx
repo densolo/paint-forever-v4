@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useRef, useState, type PointerEvent as ReactPointerEvent, type RefObject } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState, type MouseEvent as ReactMouseEvent, type PointerEvent as ReactPointerEvent, type RefObject } from 'react'
 import { Brush, Tool, type Engine, type EngineState } from '../../canvas/engine/engine'
 import { PointerFilter } from '../../canvas/view/pointerFilter'
 import { Renderer } from '../../canvas/engine/renderer'
@@ -33,6 +33,8 @@ type Grip = 'right' | 'bottom' | 'corner'
 
 const AIRBRUSH_TICK_MS = 30
 const GRIP_SIZE = 5
+/** How far beside a selection grip a press still takes it (the core's `GRIP_SLACK`). */
+const GRIP_SLACK = 3
 /** A finger draws only after this long or this far (screen pixels): a second
  * finger landing before that zooms, and nothing was drawn. */
 const TOUCH_WAIT_MS = 80
@@ -196,6 +198,19 @@ export function Workspace(props: WorkspaceProps) {
     const { left, top } = scrollToKeep(anchor.x, anchor.y, anchor.vx, anchor.vy, scale, AREA_SHIFT)
     scroller.scrollLeft = left
     scroller.scrollTop = top
+  }
+
+  /** Whether the last press was on the gray area, not on the canvas or a canvas grip. */
+  const pressedBeside = useRef(false)
+  const isBeside = (target: EventTarget) => !pageRef.current?.contains(target as Node) && !(target as Element).closest('.canvas-grip')
+
+  // A click beside the canvas ends the selection, like one beside it on the
+  // canvas: a picture that fills the canvas leaves no other place to click.
+  const onAreaClick = (e: ReactMouseEvent<HTMLDivElement>) => {
+    if (!pressedBeside.current || !isBeside(e.target) || engine.inGesture() || !engine.overlay().grips) return
+    const p = toImage(e)
+    engine.beginStroke(p.x, p.y, 0)
+    engine.endStroke(p.x, p.y)
   }
 
   const trackTouch = (e: ReactPointerEvent<HTMLDivElement>) => {
@@ -444,7 +459,11 @@ export function Workspace(props: WorkspaceProps) {
       <div
         className="scroller"
         ref={scrollerRef}
-        onPointerDownCapture={trackTouch}
+        onPointerDownCapture={(e) => {
+          pressedBeside.current = isBeside(e.target)
+          trackTouch(e)
+        }}
+        onClick={onAreaClick}
         onPointerMoveCapture={trackTouch}
         onPointerDown={onAreaPointerDown}
         onPointerMove={onAreaPointerMove}
@@ -500,7 +519,8 @@ export function Workspace(props: WorkspaceProps) {
               />
             )}
           </div>
-          {!text && !engine.inGesture() && (
+          {/* As in MS Paint, not with a selection: its own grips can be in the same places. */}
+          {!text && !overlay.grips && !engine.inGesture() && (
             <>
               <div className="canvas-grip right" style={{ left: AREA_SHIFT + w, top: AREA_SHIFT + h / 2 - GRIP_SIZE / 2 }} onPointerDown={startGrip('right')} />
               <div className="canvas-grip bottom" style={{ left: AREA_SHIFT + w / 2 - GRIP_SIZE / 2, top: AREA_SHIFT + h }} onPointerDown={startGrip('bottom')} />
@@ -549,7 +569,10 @@ function SelectionFrame({ frame, grips, scale }: { frame: { x: number; y: number
     <g>
       <rect className="frame" x={x} y={y} width={w} height={h} />
       {spots.map(([gx, gy], i) => (
-        <rect key={i} className="grip" x={gx} y={gy} width={g} height={g} />
+        <g key={i}>
+          <rect className="grip" x={gx} y={gy} width={g} height={g} />
+          <rect className="grip-area" x={gx - GRIP_SLACK} y={gy - GRIP_SLACK} width={g + 2 * GRIP_SLACK} height={g + 2 * GRIP_SLACK} />
+        </g>
       ))}
     </g>
   )

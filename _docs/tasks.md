@@ -78,6 +78,7 @@ Plans for larger tasks live in [plans/](plans/), named `YYYY-MM-DD-<slug>.md`. T
 
 ## Done
 
+- 2027-01-01: With a selection the canvas grips are hidden, as in MS Paint, and the selection's grips work outside the canvas too: a pasted picture as large as the canvas scales instead of the canvas being cropped. A click on the gray area ends the selection.
 - 2026-12-31: A canvas grip whose release goes elsewhere (another window, the screenshot tool) resizes as far as it was dragged; its frame stayed on screen and nothing was resized.
 - 2026-12-24: Mac app: File > Open Recent ([plan](plans/2026-12-24-restore-pictures.md)).
 - 2026-12-24: File > Restore closed picture, web and Mac: thumbnails of closed tabs' and windows' pictures from the last 7 days ([plan](plans/2026-12-24-restore-pictures.md)).

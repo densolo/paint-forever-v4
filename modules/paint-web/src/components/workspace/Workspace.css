@@ -85,6 +85,12 @@
   stroke-width: 1;
 }
 
+/* Takes presses on a grip that lies outside the canvas. */
+.overlay .grip-area {
+  fill: none;
+  pointer-events: all;
+}
+
 .overlay .outline {
   fill: none;
   stroke: #000;
